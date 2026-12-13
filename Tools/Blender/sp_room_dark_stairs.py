@@ -73,5 +73,6 @@ R.meta = {'size': [HW * 2, 3.0, -exit_z], 'spawn': [0, 0, -1.5],            # �
           'cams': [{'p': [2.9, 1.3, 1.6], 't': [-.3, 4.2, -9], 'fov': 62}],        # 층계참에서 올려다본 구도 (참고 이미지)
           'tone': {'sat': 1.0, 'vig': .6, 'ink': .3}}   # 가는 난간이 잉크선에 묻히지 않게 잉크를 약하게
 R.export('sp_room_dark_stairs.js', '어둠 속 계단: 폭 1.6m 철계단, 8층(높이 23m·길이 48m)을 오름. 문 없음: (0,0,-1.5)에 나타나고, 계단은 -z 쪽으로 올라가다 뚝 끊김 → 끝을 넘으면 떨어짐(meta.fall). 검은 안개(4~24m)')
+R.export_fbx('SP_Room_DarkStairs')   # 유니티용 (Assets/_Project/Meshes/SP/Environment)
 R.preview({'1_up': ((2.9, 1.3, 1.6), (-.3, 4.2, -9), 62), '2_follow': ((3.4, 8.0, -12), (0, 7.3, -18.8), 58), '3_exit': ((2.2, exit_y + 1.6, exit_z + 5), (0, exit_y + 1.2, exit_z), 60)},
           fog=(4, 24), res=(960, 720))

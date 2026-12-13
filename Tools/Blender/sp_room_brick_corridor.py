@@ -73,5 +73,6 @@ R.meta = {'size': [W, H, L], 'door': {'x': 0, 'z': 0, 'w': DOOR_W, 'h': DOOR_H, 
           'cams': [{'p': [0, 1.7, -1.2], 't': [0, 1.6, -40], 'fov': 62}],  # 1점 투시 (참고 이미지 구도)
           'tone': {'sat': .85, 'vig': .5}}
 R.export('sp_room_brick_corridor.js', '벽돌 복도: 폭 4m·높이 6.9m·길이 63m. 들어온 문 = (0,0,0), 복도는 -z 쪽, 출구 문 = (0,0,-63). 안개(6~44m, 검정)를 걸어야 끝없어 보임')
+R.export_fbx('SP_Room_BrickCorridor')   # 유니티용 (Assets/_Project/Meshes/SP/Environment)
 R.preview({'1_front': ((0, 1.7, -1.2), (0, 1.75, -40), 78), '2_game': ((1.5, 3.4, -5.5), (-.6, 1.6, -14), 70), '3_door': ((-.8, 1.9, -7), (0, 1.3, 0), 60), '4_exit': ((.9, 1.9, -53), (0, 1.3, -63), 60)},
           fog=(6, 44))

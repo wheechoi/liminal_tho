@@ -1,0 +1,30 @@
+{
+ "key": "brickCorridor",
+ "title": "벽돌 복도",
+ "mats": [
+  {
+   "name": "wall",
+   "tex": "brick_white",
+   "kind": "lambert"
+  },
+  {
+   "name": "floor",
+   "tex": "brick_dark",
+   "kind": "lambert"
+  },
+  {
+   "name": "black",
+   "tex": "",
+   "kind": "basic"
+  },
+  {
+   "name": "wood",
+   "tex": "",
+   "kind": "lambert"
+  }
+ ],
+ "fogNear": 6,
+ "fogFar": 44,
+ "fogColor": "#000000",
+ "metaJson": "{\"size\": [4.0, 6.9, 63.0], \"door\": {\"x\": 0, \"z\": 0, \"w\": 1.1, \"h\": 2.15, \"faces\": \"-z\"}, \"exit\": {\"x\": 0, \"z\": -63.0, \"w\": 1.1, \"h\": 2.15, \"faces\": \"+z\"}, \"walk\": [-1.75, -62.6, 1.75, -0.4], \"fog\": {\"color\": \"#000000\", \"near\": 6, \"far\": 44}, \"background\": \"#000000\", \"cams\": [{\"p\": [0, 1.7, -1.2], \"t\": [0, 1.6, -40], \"fov\": 62}], \"tone\": {\"sat\": 0.85, \"vig\": 0.5}}"
+}

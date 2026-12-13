@@ -112,6 +112,41 @@ class Room:
             f.write('window.SP_MODELS=window.SP_MODELS||{};SP_MODELS.%s=%s;\n' % (self.key, json.dumps(data, separators=(',', ':'), ensure_ascii=False)))
         print('EXPORT', out, 'tris', tris, 'bytes', os.path.getsize(out))
 
+
+    # ---- 유니티용 내보내기: FBX(모델) + PNG(질감) + JSON(재질·안개·meta) ----
+    def export_fbx(self, name):
+        """Assets/_Project/Meshes/SP/Environment/<name>.fbx (+ .json), 질감은 Assets/_Project/Textures/SP/Rooms/T_<name>_<질감>.png
+        조각 이름 = 재질 이름 (유니티 쪽 SPDemoRoomsBuilder가 이 이름으로 재질을 붙임). 꼭짓점 색은 화면에 보일 값 그대로 (유니티 셰이더가 sRGB로 다룸).
+        좌표: 유니티에서는 목업의 (x, y, z)가 (x, y, -z)가 되도록 놓는다 (FBX를 Y축 180° 돌려서)."""
+        mesh_dir = os.path.join(ROOT, 'Assets', '_Project', 'Meshes', 'SP', 'Environment'); tex_dir = os.path.join(ROOT, 'Assets', '_Project', 'Textures', 'SP', 'Rooms')
+        os.makedirs(mesh_dir, exist_ok=True); os.makedirs(tex_dir, exist_ok=True)
+        for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
+        sc = bpy.context.scene
+        def add(mat, verts, faces, cols, uvs, smooth):
+            me = bpy.data.meshes.new(mat); me.from_pydata([B(*q) for q in verts], [], faces)
+            at = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', [c for k in cols for c in (*k, 1.0)])
+            if uvs: ul = me.uv_layers.new(name='UV'); ul.data.foreach_set('uv', [c for l in me.loops for c in uvs[l.vertex_index]])
+            if smooth: me.shade_smooth()
+            me.materials.append(bpy.data.materials.get(mat) or bpy.data.materials.new(mat))
+            sc.collection.objects.link(bpy.data.objects.new(mat, me))
+        for mat, qs in self.quads.items():
+            if not qs: continue
+            verts, faces, cols, uvs = [], [], [], []
+            for (p, uv, col) in qs:
+                o = len(verts); verts += list(p); faces.append((o, o + 1, o + 2, o + 3)); cols += [col] * 4; uvs += uv
+            add(mat, verts, faces, cols, uvs, False)
+        for (mname, verts, norms, tris, cols) in self.meshes: add(mname, verts, tris, cols, None, True)
+        bpy.ops.export_scene.fbx(filepath=os.path.join(mesh_dir, name + '.fbx'), object_types={'MESH'}, apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True,
+                                 colors_type='LINEAR', mesh_smooth_type='OFF', bake_anim=False, path_mode='STRIP')
+        for k, (img, _) in self.tex.items():
+            img.filepath_raw = os.path.join(tex_dir, 'T_%s_%s.png' % (name, k)); img.file_format = 'PNG'; img.save()
+        fog = self.meta.get('fog', {})
+        mats = [{'name': k, 'tex': v['tex'] or '', 'kind': v['kind']} for k, v in self.mats.items()] + [{'name': m[0], 'tex': '', 'kind': 'basic'} for m in self.meshes if m[0] not in self.mats]
+        with open(os.path.join(mesh_dir, name + '.json'), 'w', encoding='utf-8') as f:   # JsonUtility가 읽기 쉬운 모양 (목록·단순 값) + meta 원문
+            json.dump({'key': self.key, 'title': self.title, 'mats': mats, 'fogNear': fog.get('near', 38), 'fogFar': fog.get('far', 65), 'fogColor': fog.get('color', '#1a1414'),
+                       'metaJson': json.dumps(self.meta, ensure_ascii=False)}, f, ensure_ascii=False, indent=1)
+        print('FBX', name)
+
     # ---- 미리보기 그림 (목업처럼: 빛 없이 색 그대로 + 멀수록 어둠에 묻힘) ----
     def preview(self, shots, fog=(38, 65), fog_col=(0, 0, 0), res=(720, 960)):
         """shots: {이름: (카메라 위치, 보는 곳, 화각°)}  fog: 이 거리부터 어두워져 이 거리에서 완전히 묻힘"""

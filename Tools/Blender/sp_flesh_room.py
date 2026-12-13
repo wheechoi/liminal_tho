@@ -778,6 +778,26 @@ def export_js():
     print('EXPORT', OUT_JS, 'objects', len(objs), 'tris', tris, 'bytes', os.path.getsize(OUT_JS))
 export_js()
 
+# ---------------- 유니티용 내보내기: FBX + 질감 PNG + JSON (조각 이름 그대로, 재질 이름 = 재질 키) ----------------
+def export_fbx(name='SP_Room_Flesh'):
+    mesh_dir = os.path.join(ROOT, 'Assets', '_Project', 'Meshes', 'SP', 'Environment'); tex_dir = os.path.join(ROOT, 'Assets', '_Project', 'Textures', 'SP', 'Rooms')
+    os.makedirs(mesh_dir, exist_ok=True); os.makedirs(tex_dir, exist_ok=True)
+    keys = set()
+    for ob, key, flat, pivot in EXPORT:
+        me = ob.data; keys.add(key)
+        if ob.name in UVS and len(UVS[ob.name]) == len(me.vertices) and not me.uv_layers:
+            ul = me.uv_layers.new(name='UV'); ul.data.foreach_set('uv', [c for l in me.loops for c in UVS[ob.name][l.vertex_index]])
+        if not me.materials: me.materials.append(bpy.data.materials.get(key) or bpy.data.materials.new(key))
+    bpy.ops.export_scene.fbx(filepath=os.path.join(mesh_dir, name + '.fbx'), object_types={'MESH'}, apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True,
+                             colors_type='LINEAR', mesh_smooth_type='FACE', bake_anim=False, path_mode='STRIP')
+    img = bpy.data.images.get('meat')
+    if img: img.filepath_raw = os.path.join(tex_dir, 'T_%s_meat.png' % name); img.file_format = 'PNG'; img.save()
+    with open(os.path.join(mesh_dir, name + '.json'), 'w', encoding='utf-8') as f:
+        json.dump({'key': 'fleshRoom', 'title': '살덩이 방', 'mats': [{'name': k, 'tex': 'meat' if k in ('flesh', 'floor') else '', 'kind': 'phong'} for k in sorted(keys)],
+                   'fogNear': 38, 'fogFar': 65, 'fogColor': '#1a1414', 'metaJson': json.dumps({'size': [7, 5.6, 35], 'walk': [-2.5, -34.3, 2.5, -1.35], 'eyes': [list(e) for e in EYES]})}, f, ensure_ascii=False, indent=1)
+    print('FBX', name)
+export_fbx()
+
 # ---------------- 미리보기 그림 ----------------
 def preview(folder):
     os.makedirs(folder, exist_ok=True)
