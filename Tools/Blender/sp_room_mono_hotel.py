@@ -1,0 +1,145 @@
+# 방 모듈 1 「흑백 호텔 복도」 — 깨진 시뮬레이션 세상. 색이 빠진 호텔 복도에서 떼인 장기(심장·눈·간)를 되찾아 나간다.
+#   양옆으로 똑같은 객실 문이 늘어서 있고, 천장 등 아래만 밝고 그 사이는 어둡다. 무늬 카펫, 벽의 액자.
+#   문 10쌍 중 3개만 열려 있고, 그 객실마다 색이 남은 장기가 하나씩 있다. 괴물을 피해 숨는 곳 = 캐비닛·옷장 (복도 2개, 객실마다 1개).
+#   흑백은 모델이 아니라 화면 톤(meta.tone: 채도 0, 회색 4단계, 약한 점묘·입자)으로 낸다. keep = 1이면 아주 진한 색(장기)만 색이 남는다.
+# 사용: <블렌더>\blender.exe -b --factory-startup --python Tools\Blender\sp_room_mono_hotel.py -- [--preview <폴더>]
+#   → Docs/SurplusPerson/models/sp_room_mono_hotel.js (SP_MODELS.monoHotel). 아직 목업에는 안 붙임 (모듈 보관)
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sp_room_common import Room
+import numpy as np
+import math, sp_organs
+
+W, H = 3.2, 2.7
+BAY, NB = 5.0, 10                 # 객실 한 칸 길이, 칸 수
+L = BAY * NB                      # 50m
+ALC_W, ALC_D, ALC_H = 1.5, .35, 2.3   # 객실 문이 들어앉은 벽감 (폭·깊이·높이)
+hw = W / 2
+RM_D, RM_W, RM_H, WT = 4.2, 4.6, 2.5, .12       # 객실: 깊이(x)·폭(z)·높이, 벽 두께
+OPEN = {(1, -1): 'heart', (4, 1): 'eye', (7, -1): 'liver'}   # 열린 객실 (칸 번호, 어느 쪽 벽) → 그 방의 장기
+HALL_CABS = [(3, 1), (6, -1)]                                 # 복도 캐비닛 (칸 번호, 어느 쪽 벽) — 칸 사이 벽에 붙음
+
+R = Room('monoHotel', '흑백 호텔 복도')
+n = 32; Y, X = np.mgrid[0:n, 0:n]; rng = np.random.default_rng(4)
+wall = np.full((n, n, 3), .80); wall[:, ::8, :] = .72; wall += (rng.random((n, n, 1)) - .5) * .05              # 옅은 세로 줄무늬 벽지
+d = np.abs((X % 16) - 8) + np.abs((Y % 16) - 8)                                                              # 카펫: 어두운 바탕에 마름모 무늬
+carpet = np.where((d == 5) | (d < 2), .62, np.where(((X + Y) % 8 == 0), .30, .17))[..., None].repeat(3, 2) + (rng.random((n, n, 1)) - .5) * .06
+R.texture('wallpaper', wall); R.texture('carpet', carpet)
+R.material('wall', 'wallpaper', tile=1.0)
+R.material('floor', 'carpet', tile=1.0)
+R.material('plain', None)                    # 천장·몰딩·문·액자·가구 (색만)
+R.material('light', None, kind='basic')      # 천장 등 (스스로 빛남)
+R.material('wood', None)
+for k in ('heart', 'eye', 'liver'): R.material('item_' + k, None, kind='basic')   # 장기: 하나씩 따로 (주우면 숨길 수 있게), 색이 남는 유일한 것
+
+def glow(z):                                  # 천장 등(칸 가운데)에서 멀수록 어둡게 — 밝기를 모델에 구움
+    zc = -(int(-z // BAY) * BAY + BAY / 2)
+    return .30 + .70 * max(0.0, 1 - abs(z - zc) / 2.6) ** 1.3
+def segs(z0, z1, step=.5):                    # z0 → z1 (작아지는 쪽)을 step 길이로 나눔
+    out = []; z = z0
+    while z - 1e-6 > z1: out.append((z, max(z - step, z1))); z -= step
+    return out
+def bx(mat, xa, y0, z0, xb, y1, z1, **k): R.box(mat, min(xa, xb), y0, min(z0, z1), max(xa, xb), y1, max(z0, z1), **k)   # 좌표 순서 신경 안 쓰는 상자
+
+def cabinet(x, z, s, along='z', shade=1.0):
+    """숨을 수 있는 캐비닛 (폭 1.0·깊이 .55·높이 1.95). (x, z) = 벽에 붙는 뒷면 가운데, s = 방 안쪽을 향하는 방향(±1), along = 폭이 놓이는 축"""
+    body, line, knob = (.50, .49, .47), (.24, .23, .22), (.86, .85, .8)
+    if along == 'z':
+        bx('plain', x, 0, z - .5, x + s * .55, 1.95, z + .5, col=body, shade=shade)
+        bx('plain', x + s * .55, .08, z - .012, x + s * .562, 1.9, z + .012, col=line, shade=shade)                    # 두 문짝 사이 틈
+        for dz in (-.09, .09): bx('plain', x + s * .55, .92, z + dz - .02, x + s * .59, 1.06, z + dz + .02, col=knob, shade=shade)
+        for yy in (1.55, 1.63, 1.71): bx('plain', x + s * .55, yy, z - .4, x + s * .558, yy + .03, z + .4, col=line, shade=shade)   # 통풍구 (숨어서 내다보는 틈)
+    else:
+        bx('plain', x - .5, 0, z, x + .5, 1.95, z + s * .55, col=body, shade=shade)
+        bx('plain', x - .012, .08, z + s * .55, x + .012, 1.9, z + s * .562, col=line, shade=shade)
+        for dx in (-.09, .09): bx('plain', x + dx - .02, .92, z + s * .55, x + dx + .02, 1.06, z + s * .59, col=knob, shade=shade)
+        for yy in (1.55, 1.63, 1.71): bx('plain', x - .4, yy, z + s * .55, x + .4, yy + .03, z + s * .558, col=line, shade=shade)
+
+def organ(kind, x, y, z, yaw):
+    """색이 남은 장기 (블렌더로 만든 덩어리 모델, sp_organs.py). (x, y, z) = 놓인 자리의 바닥 가운데, yaw = 앞면이 향하는 방향"""
+    v, n, t, c = sp_organs.BUILD[kind](); cs, sn = math.cos(yaw), math.sin(yaw)
+    rot = lambda p: (p[0] * cs + p[2] * sn, p[1], -p[0] * sn + p[2] * cs)
+    R.mesh('item_' + kind, [tuple(q + o for q, o in zip(rot(p), (x, y, z))) for p in v], [rot(p) for p in n], t, c)
+
+for (a, b) in segs(0, -L):                    # 바닥·천장
+    g = glow((a + b) / 2)
+    R.flat_y('floor', 0, -hw, hw, b, a, shade=g); R.flat_y('plain', H, -hw, hw, b, a, shade=g * .8, col=(.74, .73, .70))
+walks, zones, items, hides, solids = [[-hw + .25, -L + .4, hw - .25, -.4]], [], [], [], []
+for i in range(NB):
+    z0 = -i * BAY; zc = z0 - BAY / 2; a, b = zc + ALC_W / 2, zc - ALC_W / 2
+    R.box('plain', -.3, H - .05, zc - .3, .3, H, zc + .3, col=(.5, .5, .48))                              # 천장 등 틀
+    R.flat_y('light', H - .06, -.24, .24, zc - .24, zc + .24, col=(1, 1, .96))
+    for s in (-1, 1):
+        x = s * hw; xo = s * (hw + ALC_D)
+        for (p, q) in segs(z0, a) + segs(b, z0 - BAY):                                                   # 벽감 사이의 벽 + 걸레받이·천장 몰딩
+            g = glow((p + q) / 2)
+            R.wall_x('wall', x, q, p, 0, H, shade=g * .9)
+            bx('plain', x, 0, q, x - s * .03, .12, p, col=(.42, .40, .38), shade=g)
+            bx('plain', x, H - .08, q, x - s * .04, H, p, col=(.66, .65, .62), shade=g)
+        g = glow(zc)
+        R.wall_x('wall', x, b, a, ALC_H, H, shade=g * .9)                                                # 벽감 위 벽
+        R.wall_z('wall', a, min(x, xo), max(x, xo), 0, ALC_H, shade=g * .62); R.wall_z('wall', b, min(x, xo), max(x, xo), 0, ALC_H, shade=g * .74)
+        R.flat_y('plain', ALC_H, min(x, xo), max(x, xo), b, a, shade=g * .5, col=(.7, .7, .68))
+        for (zz0, zz1) in ((zc - .54, zc - .46), (zc + .46, zc + .54)):                                   # 문틀
+            bx('plain', xo - s * .07, 0, zz0, xo, 2.16, zz1, col=(.36, .34, .33), shade=g)
+        bx('plain', xo - s * .07, 2.08, zc - .54, xo, 2.16, zc + .54, col=(.36, .34, .33), shade=g)
+        bx('plain', x - s * .015, 1.45, a + .16, x, 1.62, a + .4, col=(.94, .93, .88), shade=g)          # 객실 번호판
+        kind = OPEN.get((i, s))
+        if not kind:                                                                                    # 닫힌 객실: 벽감 안쪽 벽 + 흰 문 + 손잡이
+            R.wall_x('wall', xo, b, a, 0, ALC_H, shade=g * .8)
+            bx('plain', xo - s * .05, 0, zc - .46, xo, 2.08, zc + .46, col=(.95, .94, .90), shade=g * 1.2)
+            bx('plain', xo - s * .1, .98, zc - .38, xo - s * .05, 1.03, zc - .28, col=(.2, .2, .2), shade=g)
+            continue
+        # ---- 열린 객실: 문구멍 + 안으로 열린 문 + 방 (침대·협탁·옷장) + 장기 ----
+        xi, xf = xo + s * WT, xo + s * (WT + RM_D); za, zb = zc + RM_W / 2, zc - RM_W / 2; lo, hi = min(xi, xf), max(xi, xf)
+        R.wall_x('wall', xo, b, zc - .46, 0, ALC_H, shade=g * .8); R.wall_x('wall', xo, zc + .46, a, 0, ALC_H, shade=g * .8); R.wall_x('wall', xo, zc - .46, zc + .46, 2.08, ALC_H, shade=g * .8)
+        for zz in (zc - .46, zc + .46): R.wall_z('plain', zz, min(xo, xi), max(xo, xi), 0, 2.08, shade=.5, col=(.6, .6, .58))   # 문구멍 옆면
+        R.flat_y('plain', 2.08, min(xo, xi), max(xo, xi), zc - .46, zc + .46, shade=.4, col=(.6, .6, .58))
+        R.flat_y('floor', .001, min(xo, xi), max(xo, xi), zc - .46, zc + .46, shade=.6)
+        rs = .62                                                                                        # 방 안은 복도보다 어둑함
+        R.flat_y('floor', 0, lo, hi, zb, za, shade=rs); R.flat_y('plain', RM_H, lo, hi, zb, za, shade=rs * .7, col=(.74, .73, .70))
+        R.wall_x('wall', xi, zb, zc - .46, 0, RM_H, shade=rs * .8); R.wall_x('wall', xi, zc + .46, za, 0, RM_H, shade=rs * .8); R.wall_x('wall', xi, zc - .46, zc + .46, 2.08, RM_H, shade=rs * .8)
+        R.wall_x('wall', xf, zb, za, 0, RM_H, shade=rs * .95); R.wall_z('wall', za, lo, hi, 0, RM_H, shade=rs * .7); R.wall_z('wall', zb, lo, hi, 0, RM_H, shade=rs * .85)
+        bx('plain', xo, 0, zc + .47, xo - s * .92, 2.06, zc + .52, col=(.95, .94, .90), shade=g * 1.1)   # 복도 쪽(밖)으로 열린 문 — 방 안 동선을 안 막고, 복도에서 열린 방이 눈에 띔
+        bx('plain', xo - s * .82, .98, zc + .42, xo - s * .72, 1.03, zc + .47, col=(.2, .2, .2), shade=g)     # 손잡이
+        bx('plain', xf, 0, zc - .75, xf - s * 2.0, .32, zc + .75, col=(.34, .33, .32), shade=rs)         # 침대: 틀
+        bx('plain', xf - s * .05, .32, zc - .72, xf - s * 1.98, .52, zc + .72, col=(.9, .9, .87), shade=rs)   # 매트리스
+        bx('plain', xf - s * .75, .52, zc - .73, xf - s * 1.99, .56, zc + .73, col=(.55, .55, .54), shade=rs)  # 이불
+        bx('plain', xf - s * .12, .52, zc - .5, xf - s * .6, .62, zc + .5, col=(.96, .96, .93), shade=rs)      # 베개
+        bx('plain', xf, 0, zc - .8, xf - s * .07, 1.15, zc + .8, col=(.28, .27, .26), shade=rs)          # 머리판
+        tx, tz = xf - s * .3, zc - 1.25                                                                  # 협탁 (장기가 놓인 자리) + 그 위의 등
+        bx('plain', tx - .25, 0, tz - .25, tx + .25, .55, tz + .25, col=(.38, .37, .36), shade=rs)
+        bx('plain', tx - .26, .55, tz - .26, tx + .26, .58, tz + .26, col=(.95, .95, .92), shade=1.0)    # 장기 밑의 흰 쟁반 (밝게)
+        organ(kind, tx, .58, tz, math.atan2(-s * 3.5, -.75)); items.append({'id': kind, 'obj': 'item_' + kind, 'x': round(tx, 2), 'y': .58, 'z': round(tz, 2), 'r': 1.3})
+        cz = za - .02; cx = (xi + xf) / 2 - s * .6                                                        # 옷장 (숨는 곳): 방 옆벽에 붙음
+        cabinet(cx, cz, -1, along='x', shade=rs); hides.append({'x': round(cx, 2), 'z': round(cz - .9, 2), 'r': 1.1, 'ix': round(cx, 2), 'iz': round(cz - .3, 2)})
+        walks += [[min(s * (hw - .4), xi + s * .4), zc - .4, max(s * (hw - .4), xi + s * .4), zc + .4], [lo + .25, zb + .25, hi - .25, za - .25]]
+        zones.append({'rect': [lo, zb, hi, za], 'cam': {'p': [round(xi + s * .4, 2), 2.3, round(zc - 2.0, 2)], 't': [round(xf - s * .9, 2), .5, round(zc + .4, 2)], 'fov': 76}})   # 문 옆 구석 높은 곳에서 침대·협탁(장기)·옷장을 한 화면에
+        r4 = lambda x0, z0, x1, z1: [round(min(x0, x1), 2), round(min(z0, z1), 2), round(max(x0, x1), 2), round(max(z0, z1), 2)]
+        solids += [r4(xf, zc - .9, xf - s * 2.15, zc + .9), r4(tx - .4, tz - .4, tx + .4, tz + .4), r4(cx - .65, cz, cx + .65, cz - .7)]   # 침대·협탁·옷장은 못 지나감
+    s = -1 if i % 2 else 1; zp = z0 - .55; x = s * hw; g = glow(zp) * 1.3                                 # 칸 사이 벽의 액자 (좌우 번갈아)
+    bx('plain', x - s * .04, 1.15, zp - .32, x, 2.0, zp + .32, col=(.22, .21, .2), shade=g)
+    R.wall_x('plain', x - s * .045, zp - .26, zp + .26, 1.21, 1.94, col=(.86, .85, .8), shade=g)
+    R.wall_x('plain', x - s * .05, zp - .14, zp + .1, 1.4, 1.75, col=(.4, .4, .38), shade=g)
+for (i, s) in HALL_CABS:                                                                                  # 복도 캐비닛 (숨는 곳): 칸 사이 벽, 액자 맞은편
+    z = -i * BAY - .55; cs = -s if (i % 2 == 0) == (s > 0) else s; cs = s
+    if (-1 if i % 2 else 1) == s: z = -i * BAY - 1.3                                                       # 액자와 같은 벽이면 옆으로 비켜 놓음
+    solids.append([round(min(s * hw, s * (hw - .7)), 2), round(z - .65, 2), round(max(s * hw, s * (hw - .7)), 2), round(z + .65, 2)])
+    cabinet(s * hw, z, -s, along='z', shade=glow(z)); hides.append({'x': round(s * (hw - .95), 2), 'z': round(z, 2), 'r': 1.1, 'ix': round(s * (hw - .3), 2), 'iz': round(z, 2)})
+
+for (z, d) in ((0, -1), (-L, 1)):             # 양 끝벽 + 들어온 문 / 나가는 문
+    R.wall_z('wall', z, -hw, -.55, 0, H, shade=.6); R.wall_z('wall', z, .55, hw, 0, H, shade=.6); R.wall_z('wall', z, -.55, .55, 2.15, H, shade=.6)
+    R.door(z, d)
+
+R.meta = {'size': [W, H, L], 'door': {'x': 0, 'z': 0, 'w': 1.1, 'h': 2.15, 'faces': '-z'}, 'exit': {'x': 0, 'z': -L, 'w': 1.1, 'h': 2.15, 'faces': '+z'},
+          'walk': walks[0], 'walks': walks,                                   # walks: 걸을 수 있는 네모들 (복도 + 열린 객실 3개와 문구멍)
+          'solids': solids,                                                   # 못 지나가는 가구 자리 (x0, z0, x1, z1)
+          'zones': zones,                                                     # 객실 안에서는 고정 카메라
+          'items': items,                                                     # 장기 3개 (심장·눈·간): 가까이서 조사하면 줍는다. obj = 숨길 모델 조각 이름
+          'hides': hides,                                                     # 숨는 곳 5개 (복도 캐비닛 2, 객실 옷장 3): (x, z) 근처에서 조사하면 (ix, iz) 안으로 들어가 숨는다
+          'fog': {'color': '#000000', 'near': 5, 'far': 34}, 'background': '#000000',
+          'follow': {'p': [.9, 2.25, 4.2], 't': [-.2, 1.2, -4], 'fov': 66},
+          'cams': [{'p': [0, 1.5, -.8], 't': [0, 1.4, -30], 'fov': 66}],
+          'tone': {'sat': 0, 'keep': 1, 'levels': 4, 'dither': .5, 'grain': .035, 'ink': .5, 'vig': .5}}   # 흑백 4단계 + 약한 점묘·입자. keep = 1: 아주 진한 색(장기)만 색이 남음
+R.export('sp_room_mono_hotel.js', '흑백 호텔 복도: 폭 3.2m·높이 2.7m·길이 50m, 객실 10칸(열린 객실 3개에 심장·눈·간), 숨는 캐비닛 5개. 들어온 문 = (0,0,0), 나가는 문 = (0,0,-50). 화면 톤(meta.tone)으로 흑백, 장기만 색')
+R.preview({'1_front': ((0, 1.5, -.8), (0, 1.4, -30), 66), '2_game': ((.9, 2.25, -4), (-.2, 1.2, -12), 66)}, fog=(5, 34), res=(960, 720))

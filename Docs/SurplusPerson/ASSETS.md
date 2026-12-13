@@ -29,6 +29,17 @@ NPC 작업실(`Docs/SurplusPerson/SP_NPC_workshop.html`)에서 만든 모델. �
 |---|---|---|---|
 | `sp_flesh_room.js` | 살덩이 방: 길이 35m 내장 굴 + 얼굴 문(벌린 입·이빨·눈알 두 개, 유니티 이름 `SP_Flesh_FaceDoor`) + 살에 먹힌 입구 문(`SP_Flesh_EntranceDoor`) | `Tools/Blender/sp_flesh_room.py` | 2026-11-18 |
 
+### 방 모듈 — 「깨지고 오류 난 시뮬레이션 세상」 (세 방 모두 목업에 붙임 — 데모 단계 13 벽돌 복도 · 14 흑백 호텔(숫자키 `=`) · 15 계단. 흐름: `SP_1-1_NOTES.md` "데모 흐름")
+
+만들어 두었다가 "붙여 줘" 할 때 목업에 붙이는 방들. 공통 도구: `Tools/Blender/sp_room_common.py`. 방마다 들어오는 문 = (0,0,0), 방은 -z 쪽으로 뻗음. 붙일 때 필요한 값(크기·문·걷는 범위·안개·카메라)은 모델 파일의 `meta`에 있음.
+게임 화면 효과 그대로 보기: `Docs/SurplusPerson/SP_room_viewer.html` (http://localhost:8765/SurplusPerson/SP_room_viewer.html) — 방을 새로 만들면 이 페이지에 `<script src="models/…">` 한 줄 추가. 질감은 게임처럼 작은 픽셀 그림(32×32)으로, 줄눈 같은 무늬는 대비를 약하게 (잉크선 효과가 전부 테두리로 잡지 않게).
+
+| # | 방 | 파일 (`SP_MODELS` 이름) | 내용 | 만든 곳 | 만든 날 |
+|---|---|---|---|---|---|
+| 1 | 흑백 호텔 복도 | `sp_room_mono_hotel.js` (`monoHotel`) | 폭 3.2m·높이 2.7m·길이 50m, 객실 문 10쌍. **떼인 장기를 되찾아 나가는 방**: 열린 객실 3개(침대·협탁·옷장)에 색이 남은 장기 심장·눈·간(`meta.items`), 숨는 곳 5개 = 복도 캐비닛 2 + 객실 옷장 3(`meta.hides`), 걷는 범위 `meta.walks`·가구 `meta.solids`·객실 고정 카메라 `meta.zones`. 흑백은 화면 톤(`meta.tone`: 채도 0·회색 4단계, `keep` 1 = 진한 색만 남김) — 목업에 붙일 때 목업 셰이더에 미리보기 페이지의 "흑백 방용 덧붙임" 세 줄 필요. 괴물·출구 연출 설계: `SP_1-1_NOTES.md`의 "흑백 호텔 복도" | `sp_room_mono_hotel.py` + `sp_organs.py`(장기 3개: 덩어리를 복셀 리메시로 녹여 붙인 블렌더 모델) · **목업에 붙임** (x 113.7~126.3, z -51~-1) | 2026-12-13 |
+| 2 | 어둠 속 계단 | `sp_room_dark_stairs.js` (`darkStairs`) | 새까만 허공에 뜬 폭 1.6m 녹슨 철계단. 문 없음(맨 아래 층계참에 나타남). 8층(높이 23m·길이 48m)을 오르면 계단이 뚝 끊겨 있고, 끝을 넘으면 아래로 떨어짐(`meta.fall` → 다음 방으로 넘기는 지점). 아래로는 장식 계단이 어둠 속까지 이어짐, 검은 안개(4~24m). 바닥 높이는 `meta.height` | `sp_room_dark_stairs.py` | 2026-12-13 |
+| 5 | 벽돌 복도 | `sp_room_brick_corridor.js` (`brickCorridor`) | 폭 4m·높이 6.9m·길이 63m. 흰 벽돌 벽·천장, 검정에 가까운 벽돌 바닥, 양옆에 위아래 두 줄 창 구멍과 천장 네모 구멍이 반복. 검은 안개(6~44m)로 출발점에서는 끝이 안 보이고, 끝까지 걸어가면 출구 문 | `sp_room_brick_corridor.py` | 2026-12-13 |
+
 - 다시 뽑기 (블렌더 설치는 `CLAUDE.md`의 "블렌더 모델링" 참고): `<블렌더 폴더>\blender.exe -b --factory-startup --python Tools\Blender\sp_flesh_room.py` (뒤에 `-- --preview <폴더>`를 붙이면 확인용 그림도 그림)
 
 ## 그래픽 레퍼런스 — `Docs/SurplusPerson/refs/` (게임에 안 들어감)

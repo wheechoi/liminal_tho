@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>잉여인간 · 방 모듈 미리보기</title>
+<style>
+body{margin:0;background:#141010;color:#e8dccb;font:13px/1.6 "Malgun Gothic",sans-serif;padding:18px}
+h1{font-size:18px;margin:0 0 4px}p{margin:0 0 10px;color:#b9a99a}
+#game{width:960px;max-width:100%;aspect-ratio:4/3;image-rendering:pixelated;border:1px solid #6a4f45;display:block;background:#000}
+button{background:#241a18;color:#e8dccb;border:1px solid #6a4f45;padding:4px 10px;margin:0 4px 8px 0;font:inherit;cursor:pointer}
+button.on{background:#b98f8a;color:#1a1212}kbd{border:1px solid #6a4f45;padding:0 5px;border-radius:3px}
+</style></head><body>
+<h1>잉여인간 · 방 모듈 미리보기</h1>
+<p>보관 중인 방 모듈을 <b>게임 화면 효과 그대로</b>(480×360, 잉크선·점묘·색 수 제한) 보는 곳. 목업에는 아직 안 붙은 방들. 모델: <code>models/sp_room_*.js</code> (만든 곳 <code>Tools/Blender/sp_room_*.py</code>)</p>
+<div id="rooms"></div>
+<canvas id="game" width="480" height="360"></canvas>
+<p style="margin-top:8px"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 (서 있는 사람 = 소희 키 145cm 가늠용. 끊긴 계단 끝을 넘으면 떨어졌다가 처음 자리로) · <kbd>E</kbd> 줍기·숨기 · <kbd>C</kbd> 구도 바꾸기 · <kbd>F</kbd> 화면 효과 켜기/끄기 &nbsp; <span id="info"></span></p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- 방 모듈을 새로 만들면 여기에 한 줄 추가 -->
+<script src="models/sp_room_brick_corridor.js"></script>
+<script src="models/sp_room_dark_stairs.js"></script>
+<script src="models/sp_room_mono_hotel.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s),W=480,H=360,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const R=new THREE.WebGLRenderer({canvas:$('#game'),antialias:false,preserveDrawingBuffer:true});R.setPixelRatio(1);R.setSize(W,H,false);
+const RT=new THREE.WebGLRenderTarget(W,H,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:true});
+const cam=new THREE.PerspectiveCamera(60,4/3,.05,300);
+// ---- 화면 효과: SP_1-1_mockup.html의 것을 그대로 복사 (목업 쪽을 고치면 여기도 같이) ----
+const post=new THREE.ShaderMaterial({
+  uniforms:{tex:{value:RT.texture},px:{value:new THREE.Vector2(1/W,1/H)},res:{value:new THREE.Vector2(W,H)},
+    levels:{value:8},dither:{value:0.55},sat:{value:0.9},ink:{value:0.85},inkTh:{value:0.16},inkCol:{value:new THREE.Color(0.16,0.11,0.11)},
+    grain:{value:0.02},vig:{value:0.3},grad:{value:0},
+    g0:{value:new THREE.Color(0.12,0.06,0.05)},g1:{value:new THREE.Color(0.62,0.32,0.26)},g2:{value:new THREE.Color(0.95,0.86,0.72)},
+    warp:{value:0},time:{value:0},tintAmt:{value:0},tintCol:{value:new THREE.Color(0.55,0.05,0.05)}}, // 이야기 연출용: 화면 일렁임(두통) · 색 덧씌우기(붉게/푸르게)
+  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:`
+uniform sampler2D tex;uniform vec2 px,res;uniform float levels,dither,sat,ink,inkTh,grain,vig,grad,warp,time,tintAmt;uniform vec3 inkCol,g0,g1,g2,tintCol;varying vec2 vUv;
+float L(vec3 c){return dot(c,vec3(.299,.587,.114));}
+float b2(vec2 a){a=floor(a);return fract(dot(a,vec2(.5,a.y*.75)));}
+float bayer(vec2 a){return b2(.5*a)*.25+b2(a);}
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float lu(vec2 o){return L(texture2D(tex,vUv+o*px).rgb);}
+void main(){
+  vec2 p=floor(vUv*res);
+  vec2 wv=vUv+warp*vec2(sin(vUv.y*17.+time*2.7)*.012,sin(vUv.x*13.+time*2.1)*.009); // 두통: 화면이 일렁임
+  vec3 c=texture2D(tex,wv).rgb;c=mix(c,tintCol*(.4+.6*L(c)),tintAmt);
+  float gx=(lu(vec2(1,-1))+2.*lu(vec2(1,0))+lu(vec2(1,1)))-(lu(vec2(-1,-1))+2.*lu(vec2(-1,0))+lu(vec2(-1,1)));
+  float gy=(lu(vec2(-1,1))+2.*lu(vec2(0,1))+lu(vec2(1,1)))-(lu(vec2(-1,-1))+2.*lu(vec2(0,-1))+lu(vec2(1,-1)));
+  float e=smoothstep(inkTh,inkTh*1.6,sqrt(gx*gx+gy*gy));
+  float y=L(c);c=mix(vec3(y),c,sat);
+  vec3 gm=y<.5?mix(g0,g1,y*2.):mix(g1,g2,y*2.-1.);c=mix(c,gm,grad);
+  c*=mix(vec3(1.),vec3(1.,.97,.9),.6);
+  c+=(hash(p)-.5)*grain;
+  float n=levels-1.;c=floor(clamp(c,0.,1.)*n+.5+(bayer(p)-.5)*dither)/n;
+  c=mix(c,inkCol,e*ink);
+  vec2 d=vUv-.5;c*=1.-vig*smoothstep(.35,.75,length(d*vec2(1.1,1.)));
+  gl_FragColor=vec4(clamp(c,0.,1.),1.);}`,
+  depthTest:false,depthWrite:false});
+// 흑백 방용 덧붙임 (목업에 붙일 때 목업 셰이더에도 같은 세 줄이 필요함):
+//   keep = 1이면 아주 진한 색(장기)만 색이 남고, 채도 0인 톤에서는 나머지가 완전한 흑백이 된다 (따뜻한 종이 색 때문에 빨강·노랑 점이 섞이는 것 방지)
+post.uniforms.keep={value:0};
+post.fragmentShader=post.fragmentShader.replace('uniform float levels,','uniform float keep,levels,')
+  .replace('float y=L(c);c=mix(vec3(y),c,sat);','float y=L(c);float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b));float kp=keep*smoothstep(.58,.68,(mx-mn)/max(mx,.001))*step(.12,mx);c=mix(vec3(y),c,max(sat,kp));')
+  .replace('c+=(hash(p)-.5)*grain;','if(sat<.001&&kp<.5)c=vec3(L(c));c+=(hash(p)-.5)*grain;');
+if(post.fragmentShader.indexOf('kp<.5')<0)console.error('화면 효과 덧붙임 실패 — 목업 셰이더가 바뀌었는지 확인');
+const postScene=new THREE.Scene(),postCam=new THREE.Camera();postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),post));
+const b64u8=s=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;};
+let S=null,M=null,P={x:0,z:-3,a:Math.PI},fig=null,camI=0,fx=true,fallT=0,OBJ={},got=new Set(),hid=null;const K={};
+function spawn(){const m=M.meta,w=m.walk||[-2,-20,2,0];P=m.spawn?{x:m.spawn[0],z:m.spawn[2],a:Math.PI}:{x:(w[0]+w[2])/2,z:w[3]-9,a:Math.PI};fallT=0;hid=null;}
+const inR=(r,x,z)=>x>=r[0]&&x<=r[2]&&z>=r[1]&&z<=r[3];
+function canStand(x,z){const m=M.meta;return (m.walks||[m.walk||[-2,-20,2,0]]).some(r=>inR(r,x,z))&&!(m.solids||[]).some(r=>inR(r,x,z));} // 걸을 수 있는 네모들 중 하나 안에 있으면 됨
+function near(list){let b=null,bd=1e9;for(const o of list||[]){const d=Math.hypot(P.x-o.x,P.z-o.z);if(d<(o.r||1.2)&&d<bd){b=o;bd=d;}}return b;}
+function interact(){if(hid){P.x=hid.x;P.z=hid.z;hid=null;return;} // 숨어 있으면 나옴
+  const it=near((M.meta.items||[]).filter(o=>!got.has(o.id)));if(it){got.add(it.id);if(OBJ[it.obj])OBJ[it.obj].visible=false;return;} // 장기 줍기
+  const h=near(M.meta.hides);if(h){hid=h;P.x=h.ix;P.z=h.iz;}} // 캐비닛에 숨기
+function load(key){M=SP_MODELS[key];S=new THREE.Scene();OBJ={};got=new Set();const meta=M.meta||{},fog=meta.fog;
+  S.background=new THREE.Color(meta.background||'#000');if(fog)S.fog=new THREE.Fog(fog.color,fog.near,fog.far);
+  const tex={};for(const k in M.tex){const t=new THREE.TextureLoader().load(M.tex[k]);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;tex[k]=t;}
+  for(const o of M.objs){const g=new THREE.BufferGeometry(),mt=M.mats[o.m]||{};
+    g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(b64u8(o.v).buffer),3));
+    g.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(b64u8(o.nr).buffer),3,true));
+    g.setAttribute('color',new THREE.BufferAttribute(b64u8(o.c),3,true));
+    if(o.i)g.setIndex(new THREE.BufferAttribute(new Uint16Array(b64u8(o.i).buffer),1));
+    if(o.uv)g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(b64u8(o.uv).buffer),2));
+    S.add(OBJ[o.n]=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,map:mt.tex?tex[mt.tex]:null})));} // 밝기는 모델에 구워져 있음 (조명 없이)
+  fig=new THREE.Group();const dk=new THREE.MeshBasicMaterial({color:0x161112}),dr=new THREE.MeshBasicMaterial({color:0xe6cfc6}); // 소희 키 가늠용 인형
+  const b=(m,w,h,d,y)=>{const me=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);me.position.y=y;fig.add(me);};
+  b(dr,.36,.75,.2,.72);b(dk,.3,.34,.1,.18);b(dk,.26,.3,.26,1.3);S.add(fig);
+  spawn();camI=0;
+  const t=Object.assign({sat:.9,keep:0,vig:.3,dither:.55,ink:.85,grain:.02,grad:0,levels:8},meta.tone||{});for(const k in t)post.uniforms[k].value=t[k]; // 방마다 화면 톤 (없는 값은 목업 기본값으로 되돌림)
+  document.querySelectorAll('#rooms button').forEach(x=>x.classList.toggle('on',x.dataset.k===key));}
+for(const k in window.SP_MODELS||{}){if(!SP_MODELS[k].meta)continue;const b=document.createElement('button');b.textContent=SP_MODELS[k].title||k;b.dataset.k=k;b.onclick=()=>load(k);$('#rooms').appendChild(b);}
+addEventListener('keydown',e=>{K[e.code]=1;if(e.code==='KeyC')camI++;if(e.code==='KeyF')fx=!fx;if(e.code==='KeyE'&&!e.repeat&&S)interact();});addEventListener('keyup',e=>K[e.code]=0);
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;requestAnimationFrame(frame);if(!S)return;
+  const w=M.meta.walk||[-2,-20,2,0],dx=(K.KeyD?1:0)-(K.KeyA?1:0),dz=(K.KeyS?1:0)-(K.KeyW?1:0);
+  const fl=M.meta.fall,falling=fl&&P.z<fl.z; // 끊긴 끝을 넘으면 떨어짐 → 잠시 뒤 처음 자리로 (목업에서는 여기서 다음 방으로)
+  if(falling){fallT+=dt;if(fallT>2.4)spawn();}
+  else if((dx||dz)&&!hid){const nx=P.x+dx*2.6*dt,nz=P.z+dz*2.6*dt;if(canStand(nx,P.z))P.x=nx;if(canStand(P.x,nz))P.z=nz;P.a=Math.atan2(dx,dz);} // 벽에 닿으면 미끄러지듯 한 축만
+  const hp=M.meta.height,fy=!hp?0:(()=>{for(let i=1;i<hp.length;i++)if(P.z>=hp[i][0]){const a=hp[i-1],b=hp[i],t=(P.z-a[0])/((b[0]-a[0])||1);return a[1]+(b[1]-a[1])*t;}return hp[hp.length-1][1];})(); // 바닥 높이: meta.height = [[z, y], …] (z가 줄어드는 순서, 계단은 경사로로)
+  fig.position.set(P.x,fy-7*fallT*fallT,P.z);fig.rotation.y=P.a+fallT*3;
+  const size=M.meta.size||[4,4,20],mode=camI%3,zn=(M.meta.zones||[]).find(q=>inR(q.rect,P.x,P.z)); // zn: 고정 카메라가 있는 구역 (객실 안) // 0 소희 뒤 높은 곳(게임 구도) · 1 눈높이 정면 · 2 방에 적어 둔 고정 구도
+  if(zn&&mode!==1){const c=zn.cam;cam.position.set(...c.p);cam.lookAt(...c.t);cam.fov=c.fov;}
+  else if(mode===2&&M.meta.cams&&M.meta.cams[0]){const c=M.meta.cams[0];cam.position.set(...c.p);cam.lookAt(...c.t);cam.fov=c.fov;}
+  else if(mode===1){const sl=M.meta.slope||0;cam.position.set(P.x,fy+1.5,P.z+.3);cam.lookAt(P.x,fy+1.45+30*sl,P.z-30);cam.fov=70;}
+  else if(M.meta.follow){const f=M.meta.follow;cam.position.set(P.x+f.p[0],fy+f.p[1],P.z+f.p[2]);cam.lookAt(P.x+f.t[0],fy+f.t[1],P.z+f.t[2]);cam.fov=f.fov;} // 방이 정해 둔 따라가는 구도 (소희 기준 위치)
+  else{cam.position.set(clamp(P.x*.3+size[0]*.3,-size[0]/2+.3,size[0]/2-.3),Math.min(3.3,size[1]-.6),Math.min(P.z+5.5,w[3]));cam.lookAt(P.x*.6,1.0,P.z-4);cam.fov=62;}
+  cam.updateProjectionMatrix();fig.visible=mode!==1&&!hid;
+  const its=M.meta.items||[],hint=hid?'[E] 나오기':near(its.filter(o=>!got.has(o.id)))?'[E] 줍기':near(M.meta.hides)?'[E] 숨기':'';
+  $('#info').textContent='구도: '+['게임 시점','눈높이','방 고정 구도'][mode]+(fx?'':' · 화면 효과 꺼짐')+(its.length?' · 장기 '+got.size+'/'+its.length:'')+(hid?' · 숨는 중':'')+(hint?' · '+hint:'');
+  if(fx){R.setRenderTarget(RT);R.render(S,cam);R.setRenderTarget(null);post.uniforms.time.value=now/1000;R.render(postScene,postCam);}else{R.setRenderTarget(null);R.render(S,cam);}}
+const q=new URLSearchParams(location.search),first=q.get('room')||Object.keys(window.SP_MODELS||{}).find(k=>SP_MODELS[k].meta);if(first){load(first);if(q.get('cam'))camI=+q.get('cam');if(q.get('z'))P.z=+q.get('z');if(q.get('x'))P.x=+q.get('x');}requestAnimationFrame(frame); // 주소로 방·구도·위치 지정: ?room=brickCorridor&cam=1&z=-20 (캡처용)
+
+})();
+</script></body></html>

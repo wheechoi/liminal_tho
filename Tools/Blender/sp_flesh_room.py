@@ -1,6 +1,6 @@
 # 살덩이 방(내장 방)을 블렌더로 만들어 목업용 모델 파일로 내보낸다.
 #   좌우로 좁고 앞뒤로 긴 내장 굴 (폭 약 7m, 길이 35m). 한쪽 끝 = 들어오는 나무 문(식당 문이 살에 먹힌 모습),
-#   반대쪽 끝 = 살 벽을 밀고 나온 사람 얼굴 문 (비명 지르듯 벌린 입·이빨, 위에 따라 구르는 눈알 두 개, 입 안은 목구멍 → 연구소로 가는 길)
+#   반대쪽 끝 = 얼굴 문 — 얼굴 윤곽 없이 살 벽에 눈·코·입만 돋아 있음 (크게 벌린 사람 입·이빨, 위에 따라 구르는 눈알 두 개, 입 안은 목구멍 → 연구소로 가는 길)
 #
 # 사용 (프로젝트 폴더에서):
 #   C:\Users\ADmiN\Tools\Blender-5.2.4\blender.exe -b --factory-startup --python Tools\Blender\sp_flesh_room.py -- [--preview <폴더>] [--blend <파일.blend>]
@@ -26,7 +26,7 @@ MRX, MRY = MW, (MHU + MHD) / 2              # (어림값 — 입 안 깊이 계�
 MP, MQ = 2.4, .66                          # 입 구멍 윤곽: 입꼬리에서 위·아래 가장자리가 뾰족하게 만남 (MQ가 클수록 뾰족)
 DEPTH = 2.4                                 # 입 안 깊이 (입술 → 목구멍 벽)
 EYES = [(-1.5, 3.95), (1.5, 3.95)]
-EYE_R, EYE_D = 0.55, 0.78                   # 눈알 반지름 / 눈알 가운데가 벽에서 튀어나온 거리
+EYE_R, EYE_D = 0.55, 0.5                    # 눈알 반지름 / 눈알 가운데가 벽에서 튀어나온 거리
 
 random.seed(7)
 B = lambda x, y, z: Vector((x, -z, y))                       # 목업 좌표 → 블렌더 좌표
@@ -41,10 +41,12 @@ def gauss(x, y, cx, cy, sx, sy): return math.exp(-(((x - cx) / sx) ** 2 + ((y - 
 
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
 SC = bpy.context.scene
+UVS, SHELL, TEX = {}, {}, {}   # 질감 좌표(이름 → 꼭짓점마다 u,v) / 굴 벽 격자 / 질감 그림
 EXPORT = []   # (오브젝트, 재질 키, 각진 모양?, 기준점(목업 좌표) 또는 None)
 
-def mesh_obj(name, verts, faces, colors, key, flat=False, pivot=None, smooth=True):
+def mesh_obj(name, verts, faces, colors, key, flat=False, pivot=None, smooth=True, uv=None):
     """verts: 목업 좌표 목록, colors: 꼭짓점마다 (r,g,b) 0~1"""
+    if uv: UVS[name] = [uv(*v) for v in verts]                 # uv(x,y,z) → 고기 질감 그림을 입힐 좌표 (3m마다 반복)
     me = bpy.data.meshes.new(name)
     me.from_pydata([B(*v) for v in verts], [], faces)
     me.update()
@@ -93,8 +95,8 @@ def grid_faces(nu, nv, flip=False, skip=None):
     return out
 
 # ---------------- 색 ----------------
-C_DEEP = (0.36, 0.06, 0.08); C_FLESH = (0.66, 0.26, 0.27); C_PALE = (0.86, 0.58, 0.52)
-C_VEIN = (0.28, 0.05, 0.14); C_WET = (0.30, 0.05, 0.06); C_BLOOD = (0.16, 0.01, 0.02)
+C_DEEP = (0.20, 0.03, 0.03); C_FLESH = (0.70, 0.18, 0.12); C_PALE = (0.92, 0.52, 0.36)   # 짙은 주홍·검붉은 날고기 톤
+C_VEIN = (0.26, 0.03, 0.07); C_WET = (0.36, 0.06, 0.04); C_BLOOD = (0.13, 0.01, 0.01)
 C_SKIN = (0.74, 0.52, 0.47); C_SKIN_D = (0.52, 0.30, 0.30); C_LIP = (0.72, 0.32, 0.34); C_GUM = (0.80, 0.44, 0.44)
 C_MUC = (0.60, 0.22, 0.24); C_MUC_D = (0.36, 0.07, 0.09); C_PALATE = (0.52, 0.17, 0.20); C_TONGUE = (0.78, 0.40, 0.40)
 
@@ -140,7 +142,8 @@ def build_shell():
                 if nx * (-math.copysign(1, px)) > .2: d = min(d, lim / max(abs(nx), .3))
             verts.append((px + nx * d, py + ny * d, z))
             cols.append(flesh_col(px, py, z, d * .9 + rug * .1))
-    return mesh_obj('shell_tunnel', verts, grid_faces(NT, NZ), cols, 'flesh')
+    SHELL.update(NZ=NZ, NT=NT, v=verts)
+    return mesh_obj('shell_tunnel', verts, grid_faces(NT, NZ), cols, 'flesh', uv=lambda x, y, z: (math.atan2(y, x) / math.pi * 5, z / 3))
 
 def build_floor():
     NX, NZ = 44, 200
@@ -159,7 +162,7 @@ def build_floor():
             c = mix(c, C_PALE, sstep(.55, .7, n3(x * 3, 5, z * .6, 1.0)) * .35)   # 끈적한 점액 줄
             c = mix(c, C_VEIN, vein(x, 0, z, 1.0) * .6)
             cols.append(c)
-    return mesh_obj('shell_floor', verts, grid_faces(NX, NZ, flip=True), cols, 'floor')
+    return mesh_obj('shell_floor', verts, grid_faces(NX, NZ, flip=True), cols, 'floor', uv=lambda x, y, z: ((x + .4 * z) / 5 + .37, (z - .4 * x) / 5 + .21))   # 벽보다 크게, 비스듬히 (줄무늬가 벽돌처럼 안 보이게)
 
 # ---------------- 관 모양 (갈비뼈·창자·힘줄) ----------------
 def tube(name, pts, radius, key, colfn, ring=10, cap=True, pivot=None, flat=False):
@@ -311,46 +314,33 @@ def lip_v(x, y):
 def seg_d(x, y, ax, ay, bx, by):
     vx, vy = bx - ax, by - ay; t = max(0, min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy)))
     return math.hypot(x - ax - vx * t, y - ay - vy * t)
-FC, FRX, FRY = (0.0, 3.0), 3.0, 3.4
-def face_mask(x, y): return sstep(1.08, .78, math.hypot((x - FC[0]) / FRX, (y - FC[1]) / FRY))
+# (2026-12-06) 얼굴 윤곽(이마·볼·턱·피부색)을 없앰 — 울퉁불퉁한 살 벽에 눈·코·입만 돋아나 있다
+def nose_m(x, y): return gauss(x, y, 0, 3.4, .75, 1.0)                     # 코 둘레 (살이 살짝 솟은 자리)
 
 def face_D(x, y):
-    r2 = ((x - FC[0]) / FRX) ** 2 + ((y - FC[1]) / FRY) ** 2
-    m = face_mask(x, y)
-    wall = .12 + .28 * max(fbm(x, y, 0, .55, 3), -.3)
-    D = wall + m * (.95 * math.sqrt(max(0, 1 - r2)))
-    # 얼굴 가장자리: 살 벽에 당겨 늘어난 힘줄
-    ang = math.atan2(y - FC[1], x - FC[0])
-    D += .07 * (1 - abs(math.sin(ang * 11 + n3(x, y, 0, .7) * 2))) ** 3 * sstep(.6, .95, math.sqrt(r2)) * sstep(1.25, .95, math.sqrt(r2))
+    D = .16 + .42 * max(fbm(x, y, 0, .5, 3), -.3) + .07 * n3(x, y, 0, 2.2)     # 살 벽 (굴 벽과 같은 울퉁불퉁함)
+    calm = max(nose_m(x, y), gauss(x, y, 0, MOUTH_C[1], 1.9, 1.5), max(gauss(x, y, ex, ey, 1.0, .9) for ex, ey in EYES))
+    D = D * (1 - .6 * min(1, calm)) + .22 * min(1, calm)                     # 눈코입 둘레는 덜 울퉁불퉁하게 (모양이 읽히게)
     for s in (-1, 1):
-        D += m * .2 * gauss(x, y, s * 1.45, 4.68, .95, .2)                  # 눈썹뼈
-        D -= m * .05 * gauss(x, y, s * .2, 4.55, .05, .28)                 # 미간 주름
-        D += m * .3 * gauss(x, y, s * 2.0, 2.55, .85, .75)                 # 볼
-        D += m * .18 * gauss(x, y, s * 2.45, 3.5, .6, .4)                  # 광대
-        D -= m * .07 * math.exp(-(seg_d(x, y, s * .5, 2.85, s * 1.42, 1.45) / .11) ** 2)   # 팔자 주름
-        D += m * .05 * math.exp(-((seg_d(x, y, s * .5, 2.85, s * 1.42, 1.45) - .18) / .12) ** 2)
-        D += m * .26 * gauss(x, y, s * .33, 2.9, .17, .15)                 # 콧방울
-        D -= m * .22 * gauss(x, y, s * .17, 2.79, .075, .05)               # 콧구멍
-        D += m * .05 * gauss(x, y, s * .11, 2.5, .05, .14)                 # 인중
-    D += m * .03 * math.sin(y * 15) * gauss(x, y, 0, 5.3, 1.7, .45)        # 이마 주름
-    D += m * .35 * gauss(x, y, 0, MOUTH_C[1] + .05, 1.5, 1.2)              # 입 둘레가 앞으로 쏠림
+        D += .26 * gauss(x, y, s * .33, 2.9, .17, .15)                     # 콧방울
+        D -= .22 * gauss(x, y, s * .17, 2.79, .075, .05)                   # 콧구멍
     if 2.7 < y < 4.3:                                                      # 콧대
         t = max(0, min(1, (4.15 - y) / 1.25)); w = .15 + .13 * t
-        D += m * (.12 + .55 * t ** 1.5) * math.exp(-(x / w) ** 2) * sstep(4.3, 4.0, y) * sstep(2.72, 2.95, y)
-    D += m * .3 * gauss(x, y, 0, 2.98, .25, .2)                            # 코끝
-    D -= m * .1 * gauss(x, y, 0, 2.68, .3, .07)                            # 코 밑 그늘
-    # 입술: 입 구멍 둘레의 두툼한 고리 (윗입술 가운데 활 모양, 아랫입술이 더 두꺼움)
+        D += (.1 + .55 * t ** 1.5) * math.exp(-(x / w) ** 2) * sstep(4.3, 3.9, y) * sstep(2.72, 2.95, y)
+    D += .3 * gauss(x, y, 0, 2.98, .25, .2)                                # 코끝
+    D -= .1 * gauss(x, y, 0, 2.68, .3, .07)                                # 코 밑 그늘
+    D += .3 * gauss(x, y, 0, MOUTH_C[1] + .05, 1.5, 1.2)                   # 입 둘레가 벽에서 솟음
     lv = lip_v(x, y)                                                       # 입술: 가운데 두툼, 입꼬리로 갈수록 얇아져 사라짐
     if lv:
         v, up, k = lv
         D += (.2 if up else .27) * k ** .7 * math.sin(math.pi * (.25 + .75 * v)) ** .7
-    for s in (-1, 1): D -= m * .05 * gauss(x, y, s * (MW + .1), MOUTH_C[1], .12, .18)   # 입꼬리 옆 오목한 자리
-    # 눈: 눈알이 보이는 아몬드 모양 구멍 + 눈알을 덮는 눈꺼풀
+    for s in (-1, 1): D -= .05 * gauss(x, y, s * (MW + .1), MOUTH_C[1], .12, .18)   # 입꼬리 옆 오목한 자리
+    # 눈: 눈알이 보이는 아몬드 모양 구멍 + 눈알을 덮는 눈꺼풀 (벽에서 혹처럼 솟음)
     for (ex, ey) in EYES:
         dx, dy = x - ex, y - ey; rr = math.hypot(dx, dy)
         sph = EYE_D + math.sqrt(max(0, EYE_R ** 2 - rr ** 2))
         alm = (dx / .56) ** 2 + (dy / (.27 if dy > 0 else .2)) ** 2
-        w = sstep(EYE_R + .38, EYE_R - .02, rr)
+        w = sstep(EYE_R + .45, EYE_R - .02, rr)
         lid = sph + .07 + .05 * math.exp(-((alm - 1) / .25) ** 2)
         D = D * (1 - w) + lid * w
         if alm < 1: D = min(D, sph - .2)                                   # 구멍 (눈알이 보임)
@@ -359,17 +349,16 @@ def face_D(x, y):
     return D
 
 def face_col(x, y, z):
-    m = face_mask(x, y); e = mouth_e(x, y)
-    c = mix(C_SKIN_D, C_SKIN, .5 + n3(x, y, 0, 1.4) * .4 + (-z - .7) * .5)
-    c = mix(flesh_col(x, y, z, -.1), c, m)                                 # 얼굴 바깥은 살 벽
+    e = mouth_e(x, y)
+    c = flesh_col(x, y, z, (-z - .45) * .5)                                # 굴 벽과 같은 살색
+    c = mix(c, C_PALE, .3 * nose_m(x, y) * sstep(.3, .9, -z))              # 코는 솟은 만큼 살짝 밝게
     lv = lip_v(x, y)
-    if lv: c = mix(c, mix((0.62, 0.20, 0.24), (0.76, 0.30, 0.33), sstep(0, .5, lv[0])), sstep(1.0, .88, lv[0]) * sstep(0, .2, lv[2]))   # 입술 (안쪽일수록 붉고 촉촉, 입꼬리에선 피부색)
-    elif e < 1.02: c = mix(c, (0.62, 0.22, 0.25), .8)
+    if lv: c = mix(c, mix((0.50, 0.10, 0.12), (0.80, 0.34, 0.34), sstep(0, .5, lv[0])), sstep(1.0, .88, lv[0]) * sstep(0, .2, lv[2]))   # 입술 (안쪽일수록 붉고 촉촉)
+    elif e < 1.02: c = mix(c, (0.50, 0.10, 0.12), .8)
     for (ex, ey) in EYES:                                                  # 눈 둘레는 검붉게 짓무름
         de = math.hypot(x - ex, (y - ey) * 1.3)
-        c = mix(c, (0.42, 0.16, 0.20), sstep(1.0, .55, de) * .75)
-    c = mix(c, (0.62, 0.30, 0.30), gauss(x, y, 0, 2.95, .3, .25) * .5)     # 빨간 코끝
-    return mix(c, C_VEIN, vein(x, y, z, 1.8) * (.35 + .5 * (1 - m)))
+        c = mix(c, (0.24, 0.04, 0.06), sstep(1.0, .5, de) * .7)
+    return mix(c, C_VEIN, vein(x, y, z, 1.8) * .6)
 
 def build_face():
     NX, NY = 150, 118
@@ -388,7 +377,7 @@ def build_face():
             verts.append((x, y, z)); cols.append(face_col(x, y, z)); inside.append(ins)
     W = NX + 1
     skip = lambda i, j: all(inside[a] for a in (i * W + j, i * W + j + 1, (i + 1) * W + j, (i + 1) * W + j + 1))
-    mesh_obj('face_main', verts, grid_faces(NX, NY, skip=skip), cols, 'skin')
+    mesh_obj('face_main', verts, grid_faces(NX, NY, skip=skip), cols, 'flesh', uv=lambda x, y, z: (x / 3, y / 3))
 
 def rim(a, e=1.0):  # 입 구멍 테두리 위의 점 (각도 a)
     r = rim_r(a) * e
@@ -400,13 +389,15 @@ THROAT_Y = MOUTH_C[1] - .4                                                  # �
 # ---- 입 안: 입술 안쪽 → 볼 안쪽·입천장 → 목젖 쪽으로 처진 입천장 → 목구멍 벽 (가운데 아래가 검은 목구멍 구멍) ----
 def build_mouth_inside():
     NT = 72
-    ts = [0, .03, .07, .12, .2, .3, .42, .55, .68, .8, .9, 1.0, 1.12, 1.26, 1.4, 1.55, 1.7, 1.85, 2.0]
+    ts = [-1, 0, .03, .07, .12, .2, .3, .42, .55, .68, .8, .9, 1.0, 1.12, 1.26, 1.4, 1.55, 1.7, 1.85, 2.0]
     verts, cols, faces = [], [], []
     for t in ts:
         for j in range(NT):
             a = 2 * math.pi * j / NT
             rx, ry = rim(a); Dr = face_D(rx, ry)
             top = max(0.0, math.sin(a)) ** 1.5
+            if t < 0:                                                     # 맨 바깥 고리: 얼굴 살 바로 뒤에 겹쳐 넣어 입술 둘레에 틈이 안 생기게
+                x, y = rim(a, 1.14); verts.append((x, y, -face_D(x, y) + .1)); cols.append(C_MUC); continue
             if t <= 1:
                 s = 1 - .03 * sstep(0, .07, t) + .3 * sstep(.07, .3, t) - .1 * sstep(.75, 1, t)   # 입술이 안으로 말렸다가 바로 볼 안쪽으로 넓어짐 (입술 뒤가 관처럼 안 보이게)
                 cx, cy = MOUTH_C[0], MOUTH_C[1] + .1 * sstep(.1, .6, t)
@@ -596,7 +587,7 @@ def build_end_wall():
     def skip(i, j):
         cx = x0 + (x1 - x0) * (j + .5) / NX; cy = y0 + (y1 - y0) * (i + .5) / NY
         return abs(cx) < DOOR_W / 2 + .1 and 0 < cy < DOOR_H + .1
-    mesh_obj('door_wall', verts, grid_faces(NX, NY, flip=True, skip=skip), cols, 'flesh')
+    mesh_obj('door_wall', verts, grid_faces(NX, NY, flip=True, skip=skip), cols, 'flesh', uv=lambda x, y, z: (x / 3, y / 3))
 
 def box(verts, faces, cols, x0, y0, z0, x1, y1, z1, colfn):
     o = len(verts)
@@ -639,8 +630,108 @@ def build_door():
         pts = [(-hw - .1 + (DOOR_W + .2) * t, ya + (yb - ya) * t - .12 * math.sin(math.pi * t), z + .07 + .02 * math.sin(math.pi * t)) for t in [j / 10 for j in range(11)]]
         tube('door_vein%d' % k, pts, [.025 + .015 * math.sin(math.pi * j / 10) for j in range(11)], 'gut', lambda *a: (0.38, 0.08, 0.14), ring=6)
 
+
+# ---------------- 참고 이미지 느낌: 힘줄 그물·벽 핏줄·창자 더미·날고기 질감 ----------------
+def merged(name, items, key, colfn, ring=6):
+    """관 여러 개(items = [(경로, 반지름), …])를 메시 하나로"""
+    verts, faces, cols = [], [], []
+    for pts, rad in items:
+        ob = tube('tmp', pts, rad, key, colfn, ring=ring)
+        o = len(verts); verts.extend(tv(ob))
+        cols.extend(tuple(c.color[:3]) for c in ob.data.color_attributes['Col'].data)
+        faces.extend(tuple(i + o for i in p.vertices) for p in ob.data.polygons)
+        EXPORT.pop(); bpy.data.objects.remove(ob, do_unlink=True)
+    return mesh_obj(name, verts, faces, cols, key)
+
+def build_sinew():
+    """벽 밑에서 뿌리처럼 솟아 천장으로 퍼지는 힘줄 다발 + 다발 사이를 잇는 가는 힘줄 (그물)"""
+    items = []
+    for k in range(14):
+        side = 1 if k % 2 else -1
+        z = -33 + k * 2.35 + random.uniform(-.6, .6)
+        if z > -3.5: continue
+        xb = side * random.uniform(2.78, 3.0)
+        strands = []
+        for s in range(random.randint(4, 6)):
+            xt = side * random.uniform(.2, 2.4) * (1 if random.random() < .8 else -1)   # 몇 가닥은 반대편 천장까지
+            zt = z + random.uniform(-1.4, 1.4); top = H(zt) - .15
+            x0 = xb + random.uniform(-.1, .1); z0 = z + random.uniform(-.5, .5); ph = random.uniform(0, 6)
+            r0 = random.uniform(.035, .07); pts, rad = [], []
+            for i in range(13):
+                t = i / 12; w = sstep(.58, 1, t) ** 1.3                    # 걸어 다니는 높이(2.3m)까지는 벽에 붙어 있음
+                pts.append((x0 + (xt - x0) * w + .1 * math.sin(t * 7 + ph) * w, top * t, z0 + (zt - z0) * t + .1 * math.cos(t * 6 + ph) * math.sin(math.pi * t)))
+                rad.append(r0 * (1 + .9 * (1 - t) ** 3 + .5 * t ** 4))
+            items.append((pts, rad)); strands.append(pts)
+        for c in range(len(strands) * 2):                                  # 가닥 사이를 잇는 가는 힘줄
+            a, b = random.sample(strands, 2); ia = random.randint(2, 10); ib = min(12, max(1, ia + random.randint(-2, 2)))
+            pa, pb = a[ia], b[ib]
+            items.append(([(pa[0] + (pb[0] - pa[0]) * t, pa[1] + (pb[1] - pa[1]) * t - .08 * math.sin(math.pi * t), pa[2] + (pb[2] - pa[2]) * t) for t in [j / 4 for j in range(5)]], [.018] * 5))
+    merged('shell_sinew', items, 'gut', lambda x, y, z, t: mix((0.30, 0.04, 0.03), (0.84, 0.42, 0.24), .35 + n3(x, y, z, 3) * .5))
+
+def build_wall_veins():
+    """벽·천장 살에 가지 치며 뻗은 청록색 핏줄"""
+    NZ, NT, V = SHELL['NZ'], SHELL['NT'], SHELL['v']
+    items = []
+    def walk(i, j, dj, n, r):
+        pts, rad = [], []
+        for k in range(n):
+            v = Vector(V[i * (NT + 1) + j]); c = Vector((0, 1.6, v.z))
+            pts.append(tuple(v + (c - v).normalized() * .05)); rad.append(r * (1 - .7 * k / n))
+            if k and k % 9 == 0 and n > 14: walk(i, j, -dj if random.random() < .5 else dj, n // 2, rad[-1] * .8)
+            i = max(1, min(NZ - 1, i + random.choice((-2, -1, 0, 1, 2)))); j = max(5, min(NT - 5, j + (dj if random.random() < .75 else 0)))
+        if len(pts) > 2: items.append((pts, rad))
+    for k in range(12):
+        walk(random.randint(8, NZ - 12), random.randint(34, 62), random.choice((-1, 1)), 36, random.uniform(.04, .065))
+    merged('shell_veins', items, 'gut', lambda x, y, z, t: mix((0.04, 0.26, 0.27), (0.14, 0.52, 0.47), .4 + n3(x, y, z, 4) * .5), ring=5)
+
+def build_gut_piles():
+    """벽 밑에 똬리를 튼 창자 더미"""
+    items = []
+    for k, z in enumerate([-30.5, -25.2, -19.6, -15.8, -10.4, -6.2]):
+        side = -1 if k % 2 else 1; cx = side * 3.02; pts = []
+        for i in range(70):
+            t = i / 69; r = .42 * (1 - t) ** .7 + .06; a = t * 15 + k
+            pts.append((cx + r * math.cos(a) * .8, .09 + .3 * t + .04 * math.sin(a * 3), z + r * math.sin(a) * 1.3))
+        items.append((pts, [.085 + .015 * math.sin(i * .9) for i in range(70)]))
+    merged('shell_gutpile', items, 'gut', gut_col, ring=8)
+
+def make_meat_texture(n=512):
+    """이어 붙여도 티 안 나는 날고기 질감 그림: 결을 따라 흐르는 흰 지방·힘줄 줄무늬, 검붉은 골, 얼룩. 꼭짓점 색에 곱해지므로 밝게 만든다."""
+    import numpy as np
+    rng = np.random.default_rng(11)
+    def pn(cx, cy):                                                        # 반복되는 부드러운 무늬
+        g = rng.random((cy, cx))
+        xs = np.arange(n) * cx / n; ys = np.arange(n) * cy / n
+        x0 = np.floor(xs).astype(int); y0 = np.floor(ys).astype(int)
+        fx = xs - x0; fy = ys - y0; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy)
+        a = g[np.ix_(y0 % cy, x0 % cx)]; b = g[np.ix_(y0 % cy, (x0 + 1) % cx)]
+        c = g[np.ix_((y0 + 1) % cy, x0 % cx)]; d = g[np.ix_((y0 + 1) % cy, (x0 + 1) % cx)]
+        return (a * (1 - fx) + b * fx) * (1 - fy)[:, None] + (c * (1 - fx) + d * fx) * fy[:, None]
+    def fbm(cx, cy, octs=5):
+        v = np.zeros((n, n)); amp, tot = 1.0, 0.0
+        for o in range(octs): v += pn(cx << o, cy << o) * amp; tot += amp; amp *= .5
+        return v / tot
+    Y, X = np.mgrid[0:n, 0:n]
+    def warp(img, dx, dy): return img[(Y + dy.astype(int)) % n, (X + dx.astype(int)) % n]
+    wx = (fbm(3, 3) - .5) * n * .22; wy = (fbm(3, 3) - .5) * n * .22
+    fib = warp(fbm(3, 14), wx, wy)                                        # 한쪽으로 길게 늘어난 근육 결
+    streak = (1 - np.abs(2 * fib - 1)) ** 7                               # 흰 지방·힘줄 줄
+    crack = (1 - np.abs(2 * warp(fbm(4, 9), wy, wx) - 1)) ** 9            # 검붉은 골
+    blot = fbm(4, 4); fine = fbm(32, 32, 3)
+    lum = .62 + .26 * blot + .12 * (fine - .5)
+    rgb = np.stack([lum, lum * .9, lum * .86], -1)
+    rgb = rgb * (1 - .62 * crack[..., None]) * (1 - .35 * np.clip((.42 - blot) * 4, 0, 1)[..., None])
+    rgb = rgb + streak[..., None] * np.array([.55, .5, .44])
+    rgba = np.concatenate([np.clip(rgb, 0, 1), np.ones((n, n, 1))], -1).astype(np.float32)
+    img = bpy.data.images.new('meat', n, n); img.pixels.foreach_set(rgba.ravel())
+    tmp = os.path.join(PREVIEW or bpy.app.tempdir, 'meat_texture.jpg')
+    os.makedirs(os.path.dirname(tmp), exist_ok=True)
+    img.filepath_raw = tmp; img.file_format = 'JPEG'; img.save()
+    TEX['meat'] = 'data:image/jpeg;base64,' + base64.b64encode(open(tmp, 'rb').read()).decode('ascii')
+
 # ---------------- 만들기 ----------------
 build_shell(); build_floor(); build_ribs(); build_guts(); build_strands(); build_pulses()
+build_sinew(); build_wall_veins(); build_gut_piles(); make_meat_texture()
 build_face(); build_mouth_inside(); build_teeth(); build_eyes()
 build_end_wall(); build_door()
 
@@ -673,6 +764,7 @@ def export_js():
         nb = struct.pack('<%db' % (len(N) * 3), *[max(-127, min(127, round(c * 127))) for p in N for c in p])
         cb = bytes([max(0, min(255, round(c * 255))) for p in C for c in p])
         o = {'n': ob.name, 'm': key, 'p': [round(c, 4) for c in (pivot or (0, 0, 0))], 'v': b64(vb), 'nr': b64(nb), 'c': b64(cb)}
+        if ob.name in UVS and not flat and len(UVS[ob.name]) == len(V): o['uv'] = b64(struct.pack('<%df' % (len(V) * 2), *[round(c, 4) for p in UVS[ob.name] for c in p]))
         if not flat:
             big = len(V) > 65535
             o['i'] = b64(struct.pack('<%d%s' % (len(I), 'I' if big else 'H'), *I)); o['i32'] = 1 if big else 0
@@ -682,7 +774,7 @@ def export_js():
     with open(OUT_JS, 'w', encoding='utf-8') as f:
         f.write('// 자동 생성 파일 — 손으로 고치지 말 것. 만든 곳: Tools/Blender/sp_flesh_room.py (블렌더)\n')
         f.write('// 살덩이 방: 길이 35m 내장 굴 + 얼굴 문(입·이빨·눈알 두 개) + 입구 문. 목업에서 (67,0,-1)에 놓음\n')
-        f.write('window.SP_MODELS=window.SP_MODELS||{};SP_MODELS.fleshRoom=' + json.dumps({'objs': objs}, separators=(',', ':')) + ';\n')
+        f.write('window.SP_MODELS=window.SP_MODELS||{};SP_MODELS.fleshRoom=' + json.dumps({'objs': objs, 'tex': TEX}, separators=(',', ':')) + ';\n')
     print('EXPORT', OUT_JS, 'objects', len(objs), 'tris', tris, 'bytes', os.path.getsize(OUT_JS))
 export_js()
 

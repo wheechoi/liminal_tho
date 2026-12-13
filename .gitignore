@@ -78,3 +78,6 @@ Thumbs.db
 /Assets/TextMesh Pro/Examples & Extras/
 /Assets/TextMesh Pro/Examples & Extras.meta
 /Packages/com.febucci.text-animator-unity/Samples~/
+
+# Python (Tools/Blender)
+__pycache__/
