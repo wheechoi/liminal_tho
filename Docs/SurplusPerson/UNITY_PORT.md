@@ -14,7 +14,10 @@
 - [x] 유니티 6000.6.4f1 설치·MCP 연결 (2026-12-14, 이 컴퓨터)
 - [x] 방 4개(살덩이 방·흑백 호텔·벽돌 복도·계단)와 장기를 FBX로 뽑아 넣기 (2026-12-14)
 - [x] `Liminal/RoomUnlit` 셰이더, `SPDemoRoomsBuilder` (메뉴 Surplus Person > Build Demo Rooms → `Scenes/SP_Demo_Rooms.unity`, 확인용 카메라만 있음) (2026-12-14)
-- [ ] 화면 효과를 데모 씬에 연결 (480×360 RenderTexture + IllustratedScreen) + keep·흑백·방별 톤(json의 meta.tone)
+- [x] 화면 효과를 데모 씬에 연결 (480×360 RenderTexture + IllustratedScreen) + keep·흑백·방별 톤(json의 meta.tone) (2026-12-14)
+  - 셰이더에 keep·완전 흑백·warp(일렁임)·tint(색 덧씌우기)·`_GammaMath`(목업 three.js r128처럼 감마 색으로 계산, 데모 재질만 켬 — 예전 씬 1-1 재질은 그대로) 추가. 새 스크립트 `Rendering/ScreenTone` = 목업의 applyTone (기본 톤 TONE_DEF + 방별 톤, 연출용 warp·tintAmount·gradAdd). 빌더가 GameCamera → `SP_GameView` → 4:3 화면(`M_SP_DemoScreen`)을 만든다.
+  - 확인: 컴파일·셰이더 오류 없음. 방 4곳을 카메라로 찍어 톤을 씌운 그림을 직접 봄 (호텔 = 흑백 + 심장만 붉게, 벽돌 복도·계단·살덩이 방 톤, 붉은 덧씌우기+일렁임).
+  - 못 한 것: 플레이 모드에서 방을 옮길 때 톤이 바뀌는지(지금은 카메라 위치 기준 — 소희를 넣으면 `ScreenTone.target`을 소희로 바꿀 것), 목업 화면과 나란히 비교, 목업의 밝기(bright — 조명 없는 재질이라 쓸 곳이 없음).
 - [ ] 소희(TankController)를 데모 씬에 넣기: 걷는 범위(meta.walks·solids → 콜라이더 또는 범위 제한), 계단 높이(meta.height)
 - [ ] 카메라 구역: 목업의 복도 구역·객실 고정 카메라(meta.zones)·계단 구역 → CameraZone
 - [ ] 조사(E): 장기 줍기, 캐비닛 숨기, 방 사이 문 (입 → 벽돌 복도 → 호텔 → 계단), 호텔 문은 장기 3개 필요

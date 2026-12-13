@@ -4,6 +4,10 @@
 //  - 색 수 제한 + 4x4 Bayer 디더링
 //  - 종이 질감 그레인, 약한 비네트
 //  - _GradientAmount: 0이면 원래 색, 1이면 3색 그라데이션 맵 (뒤쪽 공포 장면용 손잡이)
+//  - _Keep: 1이면 아주 진한 색(장기)만 색이 남음 — 흑백 방(_Saturation 0)에서 사용
+//  - _Warp: 화면 일렁임(두통), _TintAmount·_TintColor: 색 덧씌우기(붉게/푸르게) — 이야기 연출용
+//  - _GammaMath: 1이면 목업(three.js r128)처럼 감마 색으로 계산 — 데모 화면 재질이 켬. 0은 예전 씬 1-1의 모습 그대로
+// 목업(SP_1-1_mockup.html)의 post 셰이더와 같은 순서·같은 숫자. 방별 값은 ScreenTone이 넣는다.
 Shader "Liminal/IllustratedScreen"
 {
     Properties
@@ -22,6 +26,11 @@ Shader "Liminal/IllustratedScreen"
         _GradShadow ("Gradient Shadow", Color) = (0.12, 0.06, 0.05, 1)
         _GradMid ("Gradient Mid", Color) = (0.62, 0.32, 0.26, 1)
         _GradLight ("Gradient Light", Color) = (0.95, 0.86, 0.72, 1)
+        _Keep ("Keep Vivid Colors", Range(0, 1)) = 0
+        _Warp ("Warp", Range(0, 2)) = 0
+        _TintAmount ("Tint Amount", Range(0, 1)) = 0
+        _TintColor ("Tint Color", Color) = (0.55, 0.05, 0.05, 1)
+        [Toggle] _GammaMath ("Gamma Math (like mockup)", Float) = 0
     }
     SubShader
     {
@@ -38,8 +47,8 @@ Shader "Liminal/IllustratedScreen"
 
             sampler2D _MainTex;
             float4 _MainTex_TexelSize;
-            float _Levels, _Dither, _Saturation, _Ink, _InkThreshold, _Grain, _Vignette, _GradientAmount;
-            float4 _InkColor, _PaperTint, _GradShadow, _GradMid, _GradLight;
+            float _Levels, _Dither, _Saturation, _Ink, _InkThreshold, _Grain, _Vignette, _GradientAmount, _Keep, _Warp, _TintAmount, _GammaMath;
+            float4 _InkColor, _PaperTint, _GradShadow, _GradMid, _GradLight, _TintColor;
 
             struct appdata { float4 vertex : POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; };
             struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; };
@@ -54,6 +63,16 @@ Shader "Liminal/IllustratedScreen"
             }
 
             float Luma(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }
+
+            // 계산에 쓸 색 (_GammaMath면 감마 색으로 바꿔서)
+            float3 Work(float3 c)
+            {
+            #ifndef UNITY_COLORSPACE_GAMMA
+                if (_GammaMath > 0.5) c = LinearToGammaSpace(c);
+            #endif
+                return c;
+            }
+            float3 Sample(float2 uv) { return Work(tex2D(_MainTex, uv).rgb); }
 
             float Bayer4(float2 p)
             {
@@ -70,31 +89,41 @@ Shader "Liminal/IllustratedScreen"
                 // 게임 화면 픽셀 중심에 맞춰 샘플 (포인트 필터 느낌 유지)
                 float2 px = floor(i.uv * _MainTex_TexelSize.zw);
                 float2 uv = (px + 0.5) * texel;
-                float3 c = tex2D(_MainTex, uv).rgb;
+                // 두통: 화면이 일렁임
+                float2 wuv = i.uv + _Warp * float2(sin(i.uv.y * 17 + _Time.y * 2.7) * 0.012, sin(i.uv.x * 13 + _Time.y * 2.1) * 0.009);
+                float3 c = Sample((floor(wuv * _MainTex_TexelSize.zw) + 0.5) * texel);
+                c = lerp(c, Work(_TintColor.rgb) * (0.4 + 0.6 * Luma(c)), _TintAmount);
 
                 // 잉크 선 (Sobel)
-                float l00 = Luma(tex2D(_MainTex, uv + texel * float2(-1, -1)).rgb);
-                float l10 = Luma(tex2D(_MainTex, uv + texel * float2( 0, -1)).rgb);
-                float l20 = Luma(tex2D(_MainTex, uv + texel * float2( 1, -1)).rgb);
-                float l01 = Luma(tex2D(_MainTex, uv + texel * float2(-1,  0)).rgb);
-                float l21 = Luma(tex2D(_MainTex, uv + texel * float2( 1,  0)).rgb);
-                float l02 = Luma(tex2D(_MainTex, uv + texel * float2(-1,  1)).rgb);
-                float l12 = Luma(tex2D(_MainTex, uv + texel * float2( 0,  1)).rgb);
-                float l22 = Luma(tex2D(_MainTex, uv + texel * float2( 1,  1)).rgb);
+                float l00 = Luma(Sample(uv + texel * float2(-1, -1)));
+                float l10 = Luma(Sample(uv + texel * float2( 0, -1)));
+                float l20 = Luma(Sample(uv + texel * float2( 1, -1)));
+                float l01 = Luma(Sample(uv + texel * float2(-1,  0)));
+                float l21 = Luma(Sample(uv + texel * float2( 1,  0)));
+                float l02 = Luma(Sample(uv + texel * float2(-1,  1)));
+                float l12 = Luma(Sample(uv + texel * float2( 0,  1)));
+                float l22 = Luma(Sample(uv + texel * float2( 1,  1)));
                 float gx = (l20 + 2 * l21 + l22) - (l00 + 2 * l01 + l02);
                 float gy = (l02 + 2 * l12 + l22) - (l00 + 2 * l10 + l20);
                 float edge = smoothstep(_InkThreshold, _InkThreshold * 1.6, sqrt(gx * gx + gy * gy));
 
-                // 채도
+                // 채도. _Keep = 1(흑백 방): 아주 진한 색(장기)만 색이 남음 (진한 정도는 목업처럼 감마 색으로 잰다)
                 float y = Luma(c);
-                c = lerp(y.xxx, c, _Saturation);
+                float3 cg = c;
+            #ifndef UNITY_COLORSPACE_GAMMA
+                if (_GammaMath < 0.5) cg = LinearToGammaSpace(c);
+            #endif
+                float mx = max(cg.r, max(cg.g, cg.b)), mn = min(cg.r, min(cg.g, cg.b));
+                float kp = _Keep * smoothstep(0.58, 0.68, (mx - mn) / max(mx, 0.001)) * step(0.12, mx);
+                c = lerp(y.xxx, c, max(_Saturation, kp));
 
                 // 그라데이션 맵 (공포 장면용)
-                float3 grad = y < 0.5 ? lerp(_GradShadow.rgb, _GradMid.rgb, y * 2) : lerp(_GradMid.rgb, _GradLight.rgb, y * 2 - 1);
+                float3 grad = y < 0.5 ? lerp(Work(_GradShadow.rgb), Work(_GradMid.rgb), y * 2) : lerp(Work(_GradMid.rgb), Work(_GradLight.rgb), y * 2 - 1);
                 c = lerp(c, grad, _GradientAmount);
 
                 // 종이 질감
-                c *= lerp(1, _PaperTint.rgb, 0.6);
+                c *= lerp(1, Work(_PaperTint.rgb), 0.6);
+                if (_Saturation < 0.001 && kp < 0.5) c = Luma(c).xxx;   // 채도 0 = 종이 색도 빼고 완전 흑백
                 c += (Hash(px) - 0.5) * _Grain;
 
                 // 색 수 제한 + 디더링
@@ -102,13 +131,17 @@ Shader "Liminal/IllustratedScreen"
                 c = floor(saturate(c) * L + 0.5 + (Bayer4(px) - 0.5) * _Dither) / L;
 
                 // 잉크
-                c = lerp(c, _InkColor.rgb, edge * _Ink);
+                c = lerp(c, Work(_InkColor.rgb), edge * _Ink);
 
                 // 비네트
                 float2 d = i.uv - 0.5;
                 c *= 1 - _Vignette * smoothstep(0.35, 0.75, length(d * float2(1.1, 1)));
 
-                return float4(saturate(c), i.color.a);
+                c = saturate(c);
+            #ifndef UNITY_COLORSPACE_GAMMA
+                if (_GammaMath > 0.5) c = GammaToLinearSpace(c);
+            #endif
+                return float4(c, i.color.a);
             }
             ENDHLSL
         }
