@@ -69,6 +69,15 @@ namespace Liminal.Editor
             player.move = SPScene11Builder.Action("Move"); player.run = SPScene11Builder.Action("Run");
             girl.transform.SetPositionAndRotation(new Vector3(67, 0, 32.8f), Quaternion.Euler(0, 180, 0));
 
+            // 살덩이 방: 소희를 따라 구르는 눈알, 숨 쉬는 혹
+            var fleshT = root.Find("SP_Room_Flesh");
+            if (fleshT)
+            {
+                var flesh = fleshT.gameObject.AddComponent<DemoFleshRoom>(); flesh.target = girl.transform;
+                flesh.eyes = fleshT.Cast<Transform>().Where(c => c.name.StartsWith("eye")).ToArray();
+                flesh.pulses = fleshT.Cast<Transform>().Where(c => c.name.StartsWith("pulse")).ToArray();
+            }
+
             // 게임 카메라: 소희가 있는 구역의 고정 구도. 480×360 그림에 찍는다
             var rt = GameViewTexture();
             var cam = new GameObject("GameCamera", typeof(UnityEngine.Camera)).GetComponent<UnityEngine.Camera>();
@@ -530,6 +539,7 @@ namespace Liminal.Editor
         static DemoGame BuildHud(Transform screen, DemoWorld world, DemoPlayer player, DemoCamera rig, ScreenTone tone)
         {
             var game = screen.root.gameObject.AddComponent<DemoGame>();
+            game.sfx = new GameObject("DemoAudio").AddComponent<DemoAudio>();
             game.world = world; game.player = player; game.rig = rig; game.tone = tone; game.interact = SPScene11Builder.Action("Interact");
 
             game.fade = UiNode("Fade", screen, typeof(Image)).GetComponent<Image>();

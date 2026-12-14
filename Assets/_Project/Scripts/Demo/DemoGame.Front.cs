@@ -73,12 +73,13 @@ namespace Liminal.Demo
             ShowEye(false);
             if (pizzaClosed) pizzaClosed.SetActive(false); if (pizzaOpen) pizzaOpen.SetActive(false);
             if (tone) { tone.warp = 0; tone.tintAmount = 0; }
+            if (sfx) { sfx.Beep(0); sfx.Birds(0); }
             Lock("front", "|현관문. 지금은 나갈 일이 없다."); Lock("hallA", "|잠겨 있다."); Lock("hallB", "|잠겨 있다.");
         }
 
         void BeginHouse()
         {
-            Front = FrontStage.Wake;
+            Front = FrontStage.Wake; if (sfx) sfx.Birds(0.45f);
             if (mom) mom.Place(M(10.4f, Y1, -9.6f), M(14.5f, Y1, -6.8f));
             if (mihee) mihee.Place(M(8.7f, Y1, -4.7f), M(9.8f, Y1, -6.3f));
             StartCoroutine(Room(DemoStage.House, world.houseStart, world.houseYaw, null, null, "방을 둘러보고 거실로 내려가자"));
@@ -124,6 +125,7 @@ namespace Liminal.Demo
             {
                 tone.warp = 0.3f + 0.35f * gaze;
                 tone.tintAmount = Mathf.Clamp01(0.22f + gaze * (0.5f + 0.5f * Mathf.Sin(Time.time * 5)) * 0.35f);
+                if (sfx) sfx.Beep(0.2f + 0.35f * gaze);
             }
             if (!free || hiding != null) return;
             if (monster && monster.gameObject.activeSelf) monster.Step(Time.deltaTime);
@@ -204,12 +206,12 @@ namespace Liminal.Demo
             mihee.Walk(1.65f, M(16.6f, Y1, -6.2f), M(19.2f, Y1, -6.5f), M(22.8f, Y1, -6.5f));
             while (mom.Walking || mihee.Walking)
             {
-                if (mom.transform.position.x > 17.7f) DoorSet("front", 1);
+                if (mom.transform.position.x > 17.7f && world.Door("front").target <= 0) { DoorSet("front", 1); if (sfx) sfx.Door(); }
                 yield return null;
             }
             mom.Hide(); mihee.Hide();
             yield return Wait(0.5f);
-            DoorSet("front", 0);
+            DoorSet("front", 0); if (sfx) sfx.Slam();
             yield return Wait(0.9f);
             CamBack();
             yield return SayAndWait(LQuiet);
@@ -222,7 +224,7 @@ namespace Liminal.Demo
         void PhoneOrder()
         {
             if (phoneDone) return;
-            phoneDone = true;
+            phoneDone = true; if (sfx) sfx.Click();
             if (phoneText) phoneText.text = "\n\n주문 완료!\n\n<size=80%>곧 도착합니다</size>";
             StartCoroutine(AfterOrder());
         }
@@ -232,7 +234,9 @@ namespace Liminal.Demo
             Busy = true;
             yield return Wait(1.3f);
             phoneOpen = false; if (phonePanel) phonePanel.SetActive(false); SetGoal("");
-            yield return Wait(1.6f);   // (초인종)
+            yield return Wait(0.5f);
+            if (sfx) sfx.Bell();   // 초인종
+            yield return Wait(1.1f);
             yield return SayAndWait(LBell);
             Front = FrontStage.Deliver; SetGoal("현관문에서 피자를 받자");
             Busy = false;
@@ -243,7 +247,7 @@ namespace Liminal.Demo
         {
             Busy = true; SetGoal("");
             Cam(15.2f, Y1 + 2.3f, -3.4f, 19.8f, Y1 + 0.9f, -6.6f, 50);
-            DoorSet("front", 1);
+            DoorSet("front", 1); if (sfx) sfx.Door();
             pizzaClosed.transform.position = M(21.2f, Y1 + 0.02f, -6.5f); pizzaClosed.SetActive(true);
             player.transform.rotation = Quaternion.Euler(0, Yaw(Mathf.PI / 2), 0);
             yield return Wait(1.3f);
@@ -258,7 +262,7 @@ namespace Liminal.Demo
             yield return Wait(1.2f);
 
             // 두통
-            Front = FrontStage.Eat;
+            Front = FrontStage.Eat; if (sfx) sfx.Beep(0.35f);
             for (float t = 0; t < 2.6f; t += Time.deltaTime) { float k = t / 2.6f; tone.warp = k * 0.55f; tone.tintAmount = k * 0.22f; yield return null; }
             yield return SayAndWait(LBeep);
             yield return Wait(0.8f);
@@ -284,6 +288,7 @@ namespace Liminal.Demo
             yield return SayAndWait(LLocked);
             Front = FrontStage.Chase;
             DoorSet("bedroom", 0);
+            if (sfx) { sfx.Roar(); sfx.Birds(0); }   // 이때부터 새소리 끔
             monster.Appear(M(18.6f, Y1, -2.6f), player.transform.position);          // 현관 북쪽 구석에서 나옴 (동선을 안 막게)
             monster.checkpoint = M(16, Y1, -6.5f); monster.checkpointYaw = Yaw(-Mathf.PI / 2); monster.persist = true;
             Cam(15.2f, Y1 + 2.1f, -10.2f, 19.3f, Y1 + 0.7f, -4.6f, 60);
@@ -316,6 +321,7 @@ namespace Liminal.Demo
         {
             Busy = true; SetGoal("");
             yield return Fade(0, 1, 0.35f);
+            if (sfx) { sfx.Slam(); sfx.Beep(0); }
             monster.Off(); ShowEye(false); tone.warp = 0; tone.tintAmount = 0;
             Front = FrontStage.Backrooms;
             SetEmpty(true);
@@ -356,6 +362,7 @@ namespace Liminal.Demo
             yield return Wait(0.3f);
             yield return Fade(1, 0, 0.6f);
             yield return Wait(0.3f);
+            if (sfx) sfx.Slam();
             yield return SayAndWait(LBack);
             yield return Wait(0.4f);
             yield return SayAndWait(LAlone);
@@ -369,7 +376,7 @@ namespace Liminal.Demo
         {
             Busy = true;
             yield return Fade(0, 1, 0.3f);
-            DoorSet("hallA", 0, true);
+            DoorSet("hallA", 0, true); if (sfx) sfx.Slam();
             Put(4.7f, 0, 1.0f, Mathf.PI / 2); rig.Refresh();
             yield return Wait(0.3f);
             yield return Fade(1, 0, 0.5f);
@@ -381,10 +388,11 @@ namespace Liminal.Demo
         IEnumerator EvDoorB()
         {
             Busy = true; doneB = true;
-            DoorSet("hallB", 1);
+            DoorSet("hallB", 1); if (sfx) sfx.Door();
             Put(9.5f, 0, 0.8f, 0);
             yield return Wait(0.7f);
             monster.Appear(M(9.5f, 0, 2.5f), player.transform.position);
+            if (sfx) sfx.Roar();
             monster.checkpoint = M(4.9f, 0, 1); monster.checkpointYaw = Yaw(Mathf.PI / 2); monster.persist = false; monster.lose = 9;
             yield return SayAndWait(LDoorB);
             DoorSet("hallB", 0); Lock("hallB", "|닫혀서 열리지 않는다.");
@@ -396,7 +404,7 @@ namespace Liminal.Demo
         IEnumerator StFlesh()
         {
             Busy = true; SetGoal("");
-            DoorSet("dining", 1);
+            DoorSet("dining", 1); if (sfx) sfx.Door();
             yield return Fade(0, 1, 0.5f);
             Begin(DemoStage.Flesh);
         }

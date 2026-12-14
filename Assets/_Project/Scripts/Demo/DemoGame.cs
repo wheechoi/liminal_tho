@@ -22,6 +22,7 @@ namespace Liminal.Demo
         public DemoPlayer player;
         public DemoCamera rig;
         public ScreenTone tone;
+        public DemoAudio sfx;
         public InputActionReference interact;
         public DemoStage startStage = DemoStage.House;
         [Tooltip("단계 순서대로(집·살덩이 방·벽돌 복도·흑백 호텔·계단·연구소) — 지금 있는 방만 켠다 (어둠 속에서 옆방이 비쳐 보이지 않게)")] public GameObject[] rooms;
@@ -135,7 +136,7 @@ namespace Liminal.Demo
             switch (s.kind)
             {
                 case SpotKind.Organ:   // 장기 줍기 (나중에: 주울 때마다 괴물이 빨라지고 똑똑해짐)
-                    s.on = false; if (s.obj) s.obj.SetActive(false); Organs++;
+                    s.on = false; if (s.obj) s.obj.SetActive(false); Organs++; if (sfx) sfx.Click();
                     Toast($"{s.label} 되찾음 ({Organs}/3)");
                     if (Stage == DemoStage.Hotel) SetGoal(Organs < 3 ? $"떼인 것들을 되찾자 ({Organs}/3)" : "복도 끝의 문으로 가자");
                     break;
@@ -145,7 +146,7 @@ namespace Liminal.Demo
                 case SpotKind.HouseDoor:
                     var hd = world.doors[s.door];
                     if (hd.locked) { if (hd.lockedLines != null && hd.lockedLines.Length > 0) Say(hd.lockedLines); }
-                    else { hd.target = hd.target > 0 ? 0 : 1; s.prompt = hd.target > 0 ? "[E] 문 닫기" : "[E] 문 열기"; }
+                    else { if (sfx) sfx.Door(); hd.target = hd.target > 0 ? 0 : 1; s.prompt = hd.target > 0 ? "[E] 문 닫기" : "[E] 문 열기"; }
                     break;
                 case SpotKind.Hide:
                     hiding = s; s.prompt = "[E] 나오기"; player.Show(false);
@@ -176,6 +177,7 @@ namespace Liminal.Demo
             yield return Fade(fade ? fade.color.a : 0, 1, 0.6f);
             Stage = s;
             ShowRoom((int)s);
+            if (sfx) sfx.Beep(s == DemoStage.Stairs ? 0.12f : 0);   // 계단: 멀리서 삐— 소리
             rig.GetComponent<UnityEngine.Camera>().backgroundColor = s == DemoStage.House ? world.houseSky : Color.black;
             player.Warp(pos, yaw); rig.Refresh();
             yield return new WaitForSeconds(0.4f);
@@ -198,7 +200,7 @@ namespace Liminal.Demo
             {
                 float k = t / 1.2f;
                 player.transform.position = p0 + Vector3.down * 12 * k * k;
-                SetFade(k); if (tone) tone.warp = k * 0.8f;
+                SetFade(k); if (tone) tone.warp = k * 0.8f; if (sfx) sfx.Beep(0.12f + 0.55f * k);   // 삐 소리가 커짐
                 yield return null;
             }
             SetFade(1); player.Show(false);
@@ -213,11 +215,12 @@ namespace Liminal.Demo
             yield return SayAndWait(LWake1);
             for (float t = 0; t < 1.6f; t += Time.deltaTime) { float k = t / 1.6f; SetFade(1 - 0.55f * k); if (tone) tone.warp = 0.6f - 0.2f * k; yield return null; }   // 눈꺼풀이 열렸다가
             yield return Fade(0.45f, 1, 0.5f);                                                                                                                         // 다시 감김
-            for (float t = 0; t < 2.2f; t += Time.deltaTime) { float k = t / 2.2f; SetFade(1 - k); if (tone) tone.warp = 0.4f * (1 - k); yield return null; }           // 눈을 뜸
+            for (float t = 0; t < 2.2f; t += Time.deltaTime) { float k = t / 2.2f; SetFade(1 - k); if (tone) tone.warp = 0.4f * (1 - k); if (sfx) sfx.Beep(0.67f - 0.45f * k); yield return null; }           // 눈을 뜸
             SetFade(0); if (tone) tone.warp = 0;
             yield return SayAndWait(LWake2);
             yield return new WaitForSeconds(1f);
             yield return Fade(0, 1, 1.4f);
+            if (sfx) sfx.Beep(0);
             if (endCard) { endCard.text = "…눈을 떴다. (데모 끝)\n<size=60%>[E] 처음부터</size>"; endCard.gameObject.SetActive(true); }
             Busy = false;
         }

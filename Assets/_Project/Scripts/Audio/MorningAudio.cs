@@ -23,7 +23,7 @@ namespace Liminal.Audio
         [Tooltip("인트로 클립에서 알람 루프로 넘어가는 시점 (초)")]
         public float introToAlarm = 3.95f;
 
-        const int Rate = 44100;
+        internal const int Rate = 44100;
         AudioSource intro, alarm, birds, oneShot;
         AudioLowPassFilter alarmLpf, birdsLpf;
         bool morning; // 알람이 이미 꺼졌으면 다시 켜지지 않게
@@ -137,7 +137,7 @@ namespace Liminal.Audio
         }
 
         /// <summary>사인↔각진 소리를 섞은 짧은 삐 (부드러운 시작·끝).</summary>
-        static void Beep(float[] d, float start, float freq, float square, float dur, float amp)
+        internal static void Beep(float[] d, float start, float freq, float square, float dur, float amp)
         {
             int s0 = (int)(start * Rate), n = (int)(dur * Rate);
             for (int i = 0; i < n && s0 + i < d.Length; i++)
@@ -152,7 +152,7 @@ namespace Liminal.Audio
         }
 
         /// <summary>12초 루프: 띄엄띄엄 새 지저귐 + 아주 작은 방 소음.</summary>
-        static AudioClip MakeBirds()
+        internal static AudioClip MakeBirds()
         {
             int n = Rate * 12;
             var d = new float[n];
@@ -187,7 +187,7 @@ namespace Liminal.Audio
             return Clip("SP Birds", d);
         }
 
-        static AudioClip MakeClick()
+        internal static AudioClip MakeClick()
         {
             var d = new float[(int)(Rate * 0.04f)];
             var rng = new System.Random(3);
@@ -201,7 +201,7 @@ namespace Liminal.Audio
         }
 
         /// <summary>실내 슬리퍼 발소리: 낮게 깎은 노이즈 0.07초.</summary>
-        static AudioClip MakeStep()
+        internal static AudioClip MakeStep()
         {
             var d = new float[(int)(Rate * 0.08f)];
             var rng = new System.Random(5);
@@ -215,7 +215,7 @@ namespace Liminal.Audio
             return Clip("SP Step", d);
         }
 
-        static AudioClip Clip(string name, float[] data)
+        internal static AudioClip Clip(string name, float[] data)
         {
             var c = AudioClip.Create(name, data.Length, 1, Rate, false);
             c.SetData(data, 0);
