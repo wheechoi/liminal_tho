@@ -1,9 +1,11 @@
 # 방 모듈 공통 도구 — "깨지고 오류 난 시뮬레이션 세상" 방들(sp_room_*.py)이 같이 쓴다.
-#   Room: 네모 판(벽·바닥·천장)을 쌓아 방을 만들고 → models/<파일>.js 로 내보내고 → 미리보기 그림을 그린다.
+#   Room: 네모 판(벽·바닥·천장)을 쌓고, 가구·소품은 다듬은 모양(shape: 모서리를 굴린 상자·물레 모양·대롱 — sp_furniture의 것)으로 놓아 방을 만들고 → models/<파일>.js 로 내보내고 → 미리보기 그림을 그린다.
 #   방은 목업에 바로 붙이지 않고 모듈로 보관한다 (목록: Docs/SurplusPerson/ASSETS.md). 붙일 때 필요한 정보(크기·문·걷는 범위·안개)는 meta에 적어 둔다.
 # 좌표: 목업(three.js) 기준 (y가 위). 들어오는 문 = (0, 0, 0), 방은 -z 쪽으로 뻗는다. 블렌더 안에서는 (x, -z, y).
-import bpy, math, os, sys, base64, json, struct
+import bpy, bmesh, math, os, sys, base64, json, struct
 from mathutils import Vector
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sp_furniture as F
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 MODELS = os.path.join(ROOT, 'Docs', 'SurplusPerson', 'models')
@@ -20,6 +22,8 @@ class Room:
         self.mats = {}     # 재질 이름 → {'tex': 질감 이름 또는 None, 'kind': 'lambert'|'basic', 'tile': 질감 한 장이 덮는 크기(m)}
         self.tex = {}      # 질감 이름 → (블렌더 이미지, data URL)
         self.quads = {}    # 재질 이름 → [(네 꼭짓점, 네 uv, 색)]
+        self.shapes = {}   # 재질 이름 → (꼭짓점, 법선, 색, uv) — 다듬은 모양들 (세모 단위)
+        self.tint = lambda mat, p, col: col   # 자리마다 밝기를 다르게 칠하고 싶을 때 바꿔 끼움 (연구소의 등불)
         self.meshes = []   # 블렌더로 만든 덩어리 모델 (장기 등): (이름, 꼭짓점, 법선, 삼각형, 꼭짓점 색)
         self.meta = {}
 
@@ -65,16 +69,42 @@ class Room:
         self.quad(mat, c(a, -1, -1), c(a, 1, -1), c(b, 1, -1), c(b, -1, -1), shade=s * .5, **k)   # 아랫면
         self.quad(mat, c(a, -1, -1), c(a, -1, 1), c(b, -1, 1), c(b, -1, -1), shade=s * .78, **k)  # 옆면
         self.quad(mat, c(a, 1, -1), c(a, 1, 1), c(b, 1, 1), c(b, 1, -1), shade=s * .78, **k)
+    def shape(self, mat, bm, at=(0, 0, 0), rot=None, col=(1, 1, 1), shade=1.0, sharp=50):
+        """다듬은 모양 하나 (sp_furniture의 rbox·lathe·tube·ball … 로 만든 것)를 at에 놓는다. rot = 모양을 돌릴 세 방향.
+        면이 향한 쪽에 따라 밝기를 칠한다 (상자와 같은 규칙: 윗면 밝게, 아랫면 어둡게). 꺾인 각이 sharp보다 크면 각진 모서리"""
+        bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.normal_update()
+        R3 = rot or (Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))); L = lambda v: R3[0] * v.x + R3[1] * v.y + R3[2] * v.z
+        cs = math.cos(math.radians(sharp)); at = Vector(at); t = self.mats[mat]['tile']; S = self.shapes.setdefault(mat, ([], [], [], []))
+        area = {f: f.calc_area() for f in bm.faces}
+        for f in bm.faces:
+            if area[f] < 1e-10: continue
+            fn = L(f.normal); ax = max(range(3), key=lambda i: abs(fn[i]))
+            for l in f.loops:
+                v = l.vert; n = Vector()
+                for g in v.link_faces:
+                    if g.normal.dot(f.normal) >= cs: n += g.normal * area[g]
+                n = L(n.normalized() if n.length > 1e-12 else f.normal); p = L(v.co) + at
+                k = shade * ((1.0 if n.y > 0 else .5) * n.y * n.y + .78 * n.x * n.x + .64 * n.z * n.z)
+                uv = (p[2], p[1]) if ax == 0 else (p[0], p[2]) if ax == 1 else (p[0], p[1])
+                S[0].append(tuple(p)); S[1].append(tuple(n)); S[2].append(tuple(self.tint(mat, p, tuple(c * k for c in col)))); S[3].append((uv[0] / t, uv[1] / t))
+        bm.free()
+    def rb(self, mat, x0, y0, z0, x1, y1, z1, r=.012, seg=2, **k):
+        """모서리를 굴린 상자 (두 구석으로). r = 둥글기"""
+        self.shape(mat, F.rbox(abs(x1 - x0) / 2, abs(y1 - y0) / 2, abs(z1 - z0) / 2, r, seg), ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), **k)
     def door(self, z, d, y=0.0, x=0.0, w=1.1, h=2.15, mat='wood'):
         """문틀 + 닫힌 문짝 (집 문 규격). d = 문 앞면이 향하는 방향 (-1: -z 쪽, +1: +z 쪽). 벽은 따로 세울 것 (벽 없이 홀로 세워도 됨)"""
         wood, dark = (.42, .27, .19), (.26, .16, .12); dw = w / 2
         zz = lambda a, b: (min(z + d * a, z + d * b), max(z + d * a, z + d * b))
         (a0, a1), (b0, b1), (c0, c1), (e0, e1) = zz(-.06, .08), zz(0, .04), zz(.04, .055), zz(.04, .1)
-        self.box(mat, x - dw - .1, y, a0, x - dw, y + h + .1, a1, col=wood); self.box(mat, x + dw, y, a0, x + dw + .1, y + h + .1, a1, col=wood)
-        self.box(mat, x - dw - .1, y + h, a0, x + dw + .1, y + h + .1, a1, col=wood)
+        self.rb(mat, x - dw - .1, y, a0, x - dw, y + h + .1, a1, .015, col=wood); self.rb(mat, x + dw, y, a0, x + dw + .1, y + h + .1, a1, .015, col=wood)
+        self.rb(mat, x - dw - .13, y + h, a0 - .01, x + dw + .13, y + h + .12, a1 + .01, .018, col=wood)
         self.box(mat, x - dw, y, b0, x + dw, y + h, b1, col=wood, shade=1.15)
-        for (y0, y1) in ((.25, 1.0), (1.2, 1.95)): self.box(mat, x - dw + .14, y + y0, c0, x + dw - .14, y + y1, c1, col=dark)
-        self.box(mat, x + dw - .2, y + 1.0, e0, x + dw - .12, y + 1.08, e1, col=(.7, .55, .28))
+        for (y0, y1) in ((.25, 1.0), (1.2, 1.95)):
+            self.rb(mat, x - dw + .14, y + y0, c0, x + dw - .14, y + y1, c1 + d * .004, .012, col=dark)
+            self.rb(mat, x - dw + .2, y + y0 + .06, c0, x + dw - .2, y + y1 - .06, c1 + d * .012, .01, col=wood, shade=.9)
+        kx = x + dw - .16; gold = (.7, .55, .28); zf = z + d * .04
+        self.shape(mat, F.lathe([(.034, 0), (.034, .008), (.014, .016), (.012, .05)], 10), (kx, y + 1.04, zf), rot=(Vector((1, 0, 0)), Vector((0, 0, d)), Vector((0, -d, 0))), col=gold)
+        self.shape(mat, F.ball(.03, .03, 6, 10), (kx, y + 1.04, zf + d * .065), col=gold, sharp=80)
 
     def mesh(self, name, verts, norms, tris, cols):
         """덩어리 모델 하나 (name = 재질 이름이자 조각 이름). 좌표는 이미 방 안의 자리로 옮겨진 것"""
@@ -84,13 +114,18 @@ class Room:
     def export(self, filename, note):
         objs, tris = [], 0
         for mat, qs in self.quads.items():
-            if not qs: continue
+            sh = self.shapes.get(mat)
+            if not qs and not sh: continue
             V, N, C, U = [], [], [], []
             for (p, uv, col) in qs:
                 n = (Vector(p[1]) - Vector(p[0])).cross(Vector(p[3]) - Vector(p[0])); n.normalize()
                 for i in (0, 1, 2, 0, 2, 3):
                     V += p[i]; N += [max(-127, min(127, round(c * 127))) for c in n]; C += [max(0, min(255, round(c * 255))) for c in col]; U += uv[i]
                 tris += 2
+            if sh:
+                for p, n, col, uv in zip(*sh):
+                    V += p; N += [max(-127, min(127, round(c * 127))) for c in n]; C += [max(0, min(255, round(c * 255))) for c in col]; U += uv
+                tris += len(sh[0]) // 3
             objs.append({'n': mat, 'm': mat, 'p': [0, 0, 0],
                          'v': base64.b64encode(struct.pack('<%df' % len(V), *[round(c, 4) for c in V])).decode('ascii'),
                          'nr': base64.b64encode(struct.pack('<%db' % len(N), *N)).decode('ascii'),
@@ -137,10 +172,20 @@ class Room:
                 o = len(verts); verts += list(p); faces.append((o, o + 1, o + 2, o + 3)); cols += [col] * 4; uvs += uv
             add(mat, verts, faces, cols, uvs, False)
         for (mname, verts, norms, tris, cols) in self.meshes: add(mname, verts, tris, cols, None, True)
+        for mat, (V, N, C, U) in self.shapes.items():                    # 다듬은 모양: 같은 자리 꼭짓점을 합치고(그늘 지도가 잘게 쪼개지지 않게) 법선·색은 모서리마다 따로
+            me = bpy.data.meshes.new(mat + '_s'); me.from_pydata([B(*q) for q in V], [], [(i, i + 1, i + 2) for i in range(0, len(V), 3)])
+            me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER').data.foreach_set('color', [c for k in C for c in (*k, 1.0)])
+            me.uv_layers.new(name='UV').data.foreach_set('uv', [c for k in U for c in k])
+            me.attributes.new('sp_n', 'FLOAT_VECTOR', 'CORNER').data.foreach_set('vector', [c for k in N for c in B(*k)])
+            bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5); bm.to_mesh(me); bm.free()
+            ln = [0.0] * (len(me.loops) * 3); me.attributes['sp_n'].data.foreach_get('vector', ln); me.attributes.remove(me.attributes['sp_n'])
+            me.shade_smooth(); me.normals_split_custom_set([ln[i:i + 3] for i in range(0, len(ln), 3)])
+            me.materials.append(bpy.data.materials.get(mat) or bpy.data.materials.new(mat))
+            sc.collection.objects.link(bpy.data.objects.new(mat + '_s', me))
         if shade:
             import sp_bake
             objs = [o for o in sc.collection.objects if o.type == 'MESH']
-            skip = [o for o in objs if o.name.startswith('item_') or self.mats.get(o.name, {}).get('kind') == 'basic']
+            skip = [o for o in objs if o.name.startswith('item_') or self.mats.get(o.data.materials[0].name, {}).get('kind') == 'basic']
             still = [o for o in objs if o not in skip]
             bpy.context.view_layer.update()
             sp_bake.unwrap(still, margin=3.5 / shade); sp_bake.blank_uv(skip)
@@ -165,8 +210,11 @@ class Room:
         sc = bpy.context.scene; fogged = []   # (메시, 꼭짓점 위치, 원래 색) — 안개는 구도마다 꼭짓점 색에 직접 섞는다 (판을 2m 이하로 잘게 나눠서)
         lerp3 = lambda p, q, t: tuple(p[i] + (q[i] - p[i]) * t for i in range(len(p)))
         for mat, qs in self.quads.items():
-            if not qs: continue
+            sh = self.shapes.get(mat)
+            if not qs and not sh: continue
             me = bpy.data.meshes.new(mat); verts, faces, cols, uvs = [], [], [], []
+            if sh:
+                verts += sh[0]; cols += sh[2]; uvs += sh[3]; faces += [(i, i + 1, i + 2) for i in range(0, len(sh[0]), 3)]
             for (p, uv, col) in qs:
                 nu = max(1, math.ceil((Vector(p[1]) - Vector(p[0])).length / 2)); nv = max(1, math.ceil((Vector(p[3]) - Vector(p[0])).length / 2))
                 bil = lambda c, s, t: lerp3(lerp3(c[0], c[1], s), lerp3(c[3], c[2], s), t)

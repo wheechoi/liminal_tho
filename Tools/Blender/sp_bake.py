@@ -6,6 +6,7 @@ import bpy, math, time
 import numpy as np
 
 
+NO_LM = set()       # 그늘을 굽지 않을 재질 이름 (책처럼 자잘한 것): 그늘 지도에 자리를 주지 않고 흰 구석을 가리키게 한다
 ONE_SIDED = set()   # 한쪽 면만 그리는 재질 이름 (집의 벽: 뒤에서는 안 보임) — 뒤쪽에서는 그늘·그림자도 만들지 않게 한다
 
 
@@ -35,8 +36,12 @@ def _select(objs):
 
 def unwrap(objs, pad=0.03, margin=0.0012):
     """조각들을 한 장에 겹치지 않게 펼친다 (크기 비율 유지). 왼쪽·아래 pad만큼은 비워 둠 — (0,0) 구석은 '그늘 없음(흰색)' 자리"""
+    skipped = []
     for o in objs:
         me = o.data; lm = me.uv_layers.get('LM') or me.uv_layers.new(name='LM', do_init=False); me.uv_layers.active = lm
+        no = {i for i, m in enumerate(me.materials) if m and m.name in NO_LM}
+        for p in me.polygons:                                # 그늘을 안 굽는 재질의 면은 숨겨 두면 펼칠 때 빠진다
+            if p.material_index in no: p.hide = True; skipped.append((o, p.index))
     _select(objs)
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
@@ -46,6 +51,9 @@ def unwrap(objs, pad=0.03, margin=0.0012):
         d = o.data.uv_layers['LM'].data; a = np.empty(len(d) * 2, np.float32); d.foreach_get('uv', a)
         d.foreach_set('uv', a * (1 - pad) + pad)
         o.data.uv_layers.active = o.data.uv_layers[0]
+    for o, i in skipped:
+        p = o.data.polygons[i]; p.hide = False
+        for li in p.loop_indices: o.data.uv_layers['LM'].data[li].uv = (0.008, 0.008)
 
 
 def blank_uv(objs):

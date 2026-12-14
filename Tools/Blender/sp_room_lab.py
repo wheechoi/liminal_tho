@@ -8,6 +8,8 @@
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sp_room_common import Room
+import sp_furniture as F
+from mathutils import Vector
 import numpy as np
 import math
 
@@ -31,15 +33,15 @@ R.material('glow', None, kind='basic')       # 화면·불빛·창·붉은 선 (
 # ---- 밝기를 모델에 굽기: 가운데 위 큰 등 + 구석 등 둘. 기둥 밑동 근처는 붉은 빛이 돈다 ----
 LAMPS = [((CX, 6.0, CZ), 15.0, 1.0), ((X0 + 2, 4.0, Z0 + 2), 10.0, .55), ((X1 - 2, 4.0, Z1 - 2), 10.0, .55)]
 _quad = R.quad
-def lit_quad(mat, a, b, c, d, shade=1.0, col=(1, 1, 1)):
-    if R.mats[mat]['kind'] == 'basic': return _quad(mat, a, b, c, d, shade=shade, col=col)
-    p = [(a[i] + b[i] + c[i] + d[i]) / 4 for i in range(3)]
+def lamp_col(mat, p, col):                   # 그 자리에 닿는 등불 밝기로 색을 칠한다
+    if R.mats[mat]['kind'] == 'basic': return col
     k = .34
     for (lp, rng_, pw) in LAMPS: k += pw * .8 * max(0.0, 1 - math.dist(p, lp) / rng_) ** 1.3
     red = .22 * max(0.0, 1 - math.dist(p, (CX, .4, CZ)) / 6.5) ** 1.5
-    col = (min(col[0] * min(k, 1.12) + red, 1.0), col[1] * min(k, 1.12), col[2] * min(k, 1.12))
-    _quad(mat, a, b, c, d, shade=shade, col=col)
-R.quad = lit_quad
+    return (min(col[0] * min(k, 1.12) + red, 1.0), col[1] * min(k, 1.12), col[2] * min(k, 1.12))
+def lit_quad(mat, a, b, c, d, shade=1.0, col=(1, 1, 1)):
+    _quad(mat, a, b, c, d, shade=shade, col=lamp_col(mat, [(a[i] + b[i] + c[i] + d[i]) / 4 for i in range(3)], col))
+R.quad = lit_quad; R.tint = lamp_col         # 다듬은 모양(shape)은 꼭짓점마다 칠한다
 
 STEEL, DARK, PALE, WOOD = (.40, .44, .42), (.19, .21, .20), (.85, .87, .84), (.30, .19, .13)
 SCREENS = [(.62, .91, .85), (.50, .82, 1.0), (.72, 1.0, .69), (1.0, .82, .50)]
@@ -54,6 +56,12 @@ def obox(mat, T, x0, y0, z0, x1, y1, z1, col, shade=1.0):
     q((x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0), .78); q((x1, y0, z0), (x1, y0, z1), (x1, y1, z1), (x1, y1, z0), .78)
     q((x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1), .5); q((x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1), 1.0)
     q((x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), .64); q((x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1), .64)
+def axes(T):                                 # 돌려 놓은 물건의 세 방향
+    c, s = math.cos(T[2]), math.sin(T[2]); return (Vector((c, 0, -s)), Vector((0, 1, 0)), Vector((s, 0, c)))
+def orb(T, x0, y0, z0, x1, y1, z1, col, r=.03, shade=1.0, seg=2):
+    """돌려 놓은, 모서리를 굴린 상자 (obox의 다듬은 꼴)"""
+    R.shape('plain', F.rbox((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2, r, seg), xf(T)((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), rot=axes(T), col=col, shade=shade)
+def pipe(pts, r, col, seg=8): R.shape('plain', F.tube(pts, r, seg), col=col, sharp=80)      # 점들을 잇는 둥근 대롱 (케이블·난간·뚜껑 살)
 def cyl(mat, cx, cz, y0, y1, r, col, seg=16, r1=None, cap=True):
     """세운 원통 (r1을 주면 위쪽 반지름 = 원뿔대). 옆면은 방향마다 밝기를 달리"""
     r1 = r if r1 is None else r1
@@ -110,13 +118,13 @@ z = Z0 + CW
 while z <= Z1 - CW + .01:
     for x in (X0 + CW, X1 - CW): R.box('plain', x - .02, CY, z - .02, x + .02, CY + 1, z + .02, col=STEEL)
     z += .6
-for z in (Z0 + CW, Z1 - CW): R.box('plain', X0 + CW, CY + 1, z - .03, X1 - CW, CY + 1.05, z + .03, col=STEEL)
-for x in (X0 + CW, X1 - CW): R.box('plain', x - .03, CY + 1, Z0 + CW, x + .03, CY + 1.05, Z1 - CW, col=STEEL)
+for z in (Z0 + CW, Z1 - CW): pipe([(X0 + CW + i * 2.0 * (X1 - X0 - 2 * CW) / (W - 2 * CW), CY + 1.03, z) for i in range(int((W - 2 * CW) / 2) + 1)] + [(X1 - CW, CY + 1.03, z)], .035, STEEL)
+for x in (X0 + CW, X1 - CW): pipe([(x, CY + 1.03, Z0 + CW + i * 2.0) for i in range(int((D - 2 * CW) / 2) + 1)] + [(x, CY + 1.03, Z1 - CW)], .035, STEEL)
 
 # ---- 매달린 갓등 4개 ----
 for (px, pz) in ((CX - 4.5, CZ - 4.5), (CX + 4.5, CZ - 4.5), (CX - 4.5, CZ + 4.5), (CX + 4.5, CZ + 4.5)):
     R.box('plain', px - .01, H - 1.2, pz - .01, px + .01, H, pz + .01, col=DARK)
-    cyl('plain', px, pz, H - 1.45, H - 1.15, .38, DARK, seg=10, r1=.08)
+    R.shape('plain', F.lathe([(.38, 0), (.37, .04), (.22, .2), (.09, .3), (.05, .34)], 16), (px, H - 1.45, pz), col=DARK, sharp=40)
     cyl('glow', px, pz, H - 1.47, H - 1.44, .25, (.92, .97, .93), seg=10)
 
 # ---- 가운데 거대한 컴퓨터 기둥: 받침 + 천장까지 닿는 원통 + 띠 + 둘레의 작은 화면·불빛 + 꼭대기에서 퍼지는 굵은 케이블 ----
@@ -134,40 +142,42 @@ for i in range(14):
 for i in range(10):
     a = i * math.pi / 5; s, c = math.sin(a), math.cos(a); e = 5 + i % 3
     p0, p1, p2 = (CX + s * 1.2, H - .3, CZ + c * 1.2), (CX + s * 3, H - 1.6 - (i % 3) * .4, CZ + c * 3), (CX + s * e, H, CZ + c * e)
-    R.beam('plain', p0, p1, .13, .13, col=DARK); R.beam('plain', p1, p2, .13, .13, col=DARK)
+    pipe(F.curve(p0, (p1[0], p1[1] - 1.2, p1[2]), p2, 10), .07, DARK)                       # 늘어진 굵은 케이블
 
 # ---- 인큐베이터 8개: 기둥을 둘러 방사형 (머리 = 기둥 쪽). 받침 + 욕조 + 둥근 뚜껑 살 + 누운 사람 + 머리맡 계기 + 기둥으로 가는 케이블 ----
 PODS = []
 for i in range(8):
     a = i * math.pi / 4 + math.pi / 8; px, pz = CX + math.sin(a) * 4.7, CZ + math.cos(a) * 4.7
     T = (px, pz, a); f = xf(T); PODS.append((px, pz, a))
-    obox('plain', T, -.45, 0, -1.1, .45, .45, 1.1, DARK)
+    orb(T, -.45, 0, -1.1, .45, .45, 1.1, DARK, .05)
+    orb(T, -.5, 0, -1.16, .5, .1, 1.16, STEEL, .03)                                                                                      # 받침 밑단
     for (x0, x1, z0, z1) in ((-.48, -.40, -1.15, 1.15), (.40, .48, -1.15, 1.15), (-.40, .40, -1.15, -1.05), (-.40, .40, 1.05, 1.15)):   # 욕조 벽 (안이 비어 보이게 네 면 따로)
-        obox('plain', T, x0, .45, z0, x1, .85, z1, PALE)
+        orb(T, x0, .45, z0, x1, .85, z1, PALE, .03)
     obox('plain', T, -.40, .45, -1.05, .40, .55, 1.05, (.93, .95, .93))                                                               # 안쪽 바닥
     if i != 0:                                                                                                                         # 누운 사람 (1번은 비어 있음 = 소희 자리)
-        obox('plain', T, -.11, .56, -.88, .11, .78, -.64, (.79, .72, .66)); obox('plain', T, -.2, .55, -.6, .2, .72, .5, (.18, .23, .29))
-        obox('plain', T, -.16, .55, .5, .16, .68, .95, (.18, .23, .29))
+        R.shape('plain', F.ball(.11, .115, 8, 12), f(0, .67, -.76), rot=axes(T), col=(.79, .72, .66), sharp=80)                        # 머리
+        orb(T, -.2, .55, -.6, .2, .72, .5, (.18, .23, .29), .08, seg=3); orb(T, -.26, .55, -.5, -.19, .66, .2, (.18, .23, .29), .03); orb(T, .19, .55, -.5, .26, .66, .2, (.18, .23, .29), .03)   # 몸통·팔
+        for sx in (-1, 1): orb(T, sx * .1 - .075, .55, .45, sx * .1 + .075, .68, 1.0, (.18, .23, .29), .06, seg=3)                           # 다리
     for zz in (-1.0, -.5, 0, .5, 1.0):                                                                                                 # 뚜껑: 반원 살 5개 + 위 등뼈
-        for k in range(6):
-            t0, t1 = k * math.pi / 6, (k + 1) * math.pi / 6
-            R.beam('plain', f(math.cos(t0) * .48, .85 + math.sin(t0) * .48, zz), f(math.cos(t1) * .48, .85 + math.sin(t1) * .48, zz), .04, .03, col=STEEL)
-    R.beam('plain', f(0, 1.33, -1.0), f(0, 1.33, 1.0), .04, .03, col=STEEL)
-    obox('plain', T, -.5, .85, -1.2, .5, 1.0, -1.12, STEEL); obox('plain', T, -.5, .85, 1.12, .5, 1.0, 1.2, STEEL)
-    obox('plain', T, -.3, .45, -1.45, .3, 1.35, -1.2, DARK); panel(T, 0, 1.1, -1.455, .42, .3, SCREENS[2 if i % 2 else 0])                # 머리맡 계기 + 화면
-    R.beam('plain', f(0, .3, -1.45), f(.2, .06, -2.0), .1, .1, col=DARK); R.beam('plain', f(.2, .06, -2.0), f(0, .06, -2.6), .1, .1, col=DARK)
+        pipe([f(math.cos(k * math.pi / 14) * .48, .85 + math.sin(k * math.pi / 14) * .48, zz) for k in range(15)], .02, STEEL, 6)       # 둥근 살
+    pipe([f(0, 1.33, -1.0), f(0, 1.33, 1.0)], .022, STEEL, 6)
+    for sx in (-1, 1): pipe([f(sx * .44, .86, -1.12), f(sx * .44, .86, 1.12)], .03, STEEL, 6)                                            # 욕조 테두리
+    orb(T, -.5, .85, -1.2, .5, 1.0, -1.12, STEEL, .025); orb(T, -.5, .85, 1.12, .5, 1.0, 1.2, STEEL, .025)
+    orb(T, -.3, .45, -1.45, .3, 1.35, -1.2, DARK, .04); panel(T, 0, 1.1, -1.455, .42, .3, SCREENS[2 if i % 2 else 0])                     # 머리맡 계기 + 화면
+    pipe(F.curve(f(0, .3, -1.45), f(.3, -.06, -2.0), f(0, .06, -2.6), 8), .05, DARK)                                                     # 기둥으로 가는 케이블
 
 # ---- 벽 쪽 계기판 4개 (화면·눈금판·작은 불빛) + 의자 3개 ----
 for (x, z, ry) in ((X0 + .45, CZ - 3, math.pi / 2), (X0 + .45, CZ + 3, math.pi / 2), (X1 - .45, CZ - 3, -math.pi / 2), (CX - 3.5, Z0 + .45, 0)):
     T = (x, z, ry + math.pi)                                                              # 앞면(-z)이 방 안쪽을 보게
-    obox('plain', T, -1.2, 0, -.35, 1.2, 1.0, .35, STEEL); obox('plain', T, -1.2, 1.0, .15, 1.2, 2.2, .35, STEEL)
+    orb(T, -1.2, 0, -.35, 1.2, 1.0, .35, STEEL, .04); orb(T, -1.2, .96, .15, 1.2, 2.2, .35, STEEL, .04)
     for i in range(4):
         panel(T, -.85 + i * .57, 1.65, .14, .42, .3, SCREENS[i % 3]); panel(T, -.85 + i * .57, 1.2, .14, .16, .16, (.91, .89, .85))
     for i in range(10): obox('glow', T, -1.02 + i * .22, 1.0, -.24, -.98 + i * .22, 1.04, -.2, GREEN if i % 3 else RED)
 for (k, x, z) in ((1, X0 + 1.6, CZ - 2.6), (2, X0 + 1.7, CZ + 3.4), (3, X1 - 1.5, CZ - 2.2)):
     T = (x, z, k * 1.3)
-    obox('plain', T, -.25, .45, -.25, .25, .52, .25, WOOD); obox('plain', T, -.25, .52, .18, .25, 1.05, .25, WOOD)
-    obox('plain', T, -.03, 0, -.03, .03, .45, .03, DARK); cyl('plain', x, z, 0, .04, .28, DARK, seg=10)
+    orb(T, -.25, .45, -.25, .25, .53, .25, WOOD, .035); orb(T, -.24, .6, .19, .24, 1.05, .25, WOOD, .03)
+    for sx in (-1, 1): pipe([xf(T)(sx * .2, .5, .22), xf(T)(sx * .2, .7, .22)], .014, DARK, 6)
+    R.shape('plain', F.lathe([(.28, 0), (.28, .02), (.05, .05), (.03, .1), (.03, .45)], 12), (x, 0, z), col=DARK, sharp=40)
 
 # 소희 자리(인큐베이터 1번)에 누워 올려다보는 시점: 머리 자리에서 기둥 꼭대기 쪽으로
 px, pz, a = PODS[0]; f = xf(PODS[0]); eye = f(0, .95, -.45); look = (CX + .3, 6.2, CZ + .6)
@@ -179,5 +189,5 @@ R.meta = {'size': [W, H, D], 'walk': [X0 + .6, Z0 + .6, X1 - .6, Z1 - .6],
           'tone': {'sat': .6}}
 R.export('sp_room_lab.js', '연구소: 16×16m·높이 7m. 들어온 쪽 벽 = z 0, 방은 -z 쪽, 기둥 = (0, -8). meta.wake = 빈 인큐베이터에 누워 올려다보는 시점 (데모의 끝)')
 R.export_fbx('SP_Room_Lab', floor=.5)   # 유니티용 (Assets/_Project/Meshes/SP/Environment)
-R.preview({'1_top': ((X1 - 2.1, 5.6, Z1 - 2.1), (CX - 1.5, .4, CZ - 1.5), 66), '2_wake': (eye, look, 72), '3_floor': ((5.5, 1.6, -1.5), (CX, 1.6, CZ), 70), '4_pod': ((px + 1.6, 1.9, pz + 1.8), (px, .7, pz), 55)},
+R.preview({'1_top': ((X1 - 2.1, 5.6, Z1 - 2.1), (CX - 1.5, .4, CZ - 1.5), 66), '2_wake': (eye, look, 72), '3_floor': ((5.5, 1.6, -1.5), (CX, 1.6, CZ), 70), '4_pod': ((px + 1.6, 1.9, pz + 1.8), (px, .7, pz), 55), '5_tub': ((px + .5, 2.7, pz + .9), (px, .6, pz), 50)},
           fog=(60, 120))

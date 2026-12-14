@@ -1,14 +1,16 @@
 # 「집」 (2층 저택 + 현관 밖) — 목업(SP_1-1_mockup.html)이 코드로 만든 집을 그대로 유니티로 옮긴다.
 #   모양을 새로 만드는 게 아니라, 목업에서 뽑아낸 파일(Tools/MockupExport/export_house.sh → house_dump.html)을 읽어 FBX로 바꾼다.
 #   집 모양을 고치려면: 목업을 고친다 → export_house.sh로 다시 뽑는다 → 이 스크립트를 다시 돌린다.
-# 사용: <블렌더>\blender.exe -b --factory-startup --python Tools\Blender\sp_house.py -- --dump <house_dump.html>
+# 사용: <블렌더>\blender.exe -b --factory-startup --python Tools\Blender\sp_house.py -- --dump <house_dump.html> [--shade <크기|0>]
+#   모양만 확인: … -- --dump <house_dump.html> --preview <폴더> [--look 37,54,…]  → 물건마다 그림 한 장 (파일은 안 건드림)
+#   가구·소품 모양은 sp_furniture.py가 다시 만든다 (목업의 상자·원통 조합 → 다듬은 모양)
 #   → Assets/_Project/Meshes/SP/Environment/SP_House.fbx       평소의 집
 #   → Assets/_Project/Meshes/SP/Environment/SP_HouseEmpty.fbx  텅 빈 집 (누런 벽지, 가구 없음, 현관 밖은 선으로 그린 세계)
 #   → Assets/_Project/Meshes/SP/Characters/SP_DemoActors.fbx   창밖의 눈(eye) + 관절별 조각: 괴물(mon__*)·엄마(mom__*)·미희(mihee__*) — 관절 자리는 json의 rigs
 #   → SP_House.json (재질·조명·걷는 범위·카메라 구역·문·조사 자리 — 세 파일이 같이 씀), Assets/_Project/Textures/SP/House/T_SP_House_<번호>.png
 #   조각 이름: o<물건 번호> (json의 objs 순서) / t<목업 최상위 번호> (물건 목록에 없는 것) + 문짝은 _d<문 번호>_<1|2> (원점 = 경첩)
 #   좌표: 다른 방 모듈과 같다 — 유니티에서 목업의 (x, y, z)가 (x, y, -z)가 되도록 FBX를 Y축 180° 돌려 놓는다.
-import bpy, sys, os, re, json, base64, html, struct
+import bpy, bmesh, sys, os, re, json, base64, html, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sp_bake, sp_furniture
 from mathutils import Vector
@@ -47,7 +49,11 @@ def add(key, ms, pivot=Vector((0, 0, 0))):
     me = bpy.data.meshes.new(key); me.from_pydata(verts, [], faces)
     me.polygons.foreach_set('material_index', fmat)
     ul = me.uv_layers.new(name='UV'); ul.data.foreach_set('uv', [c for l in me.loops for c in uvs[l.vertex_index]])
-    me.shade_smooth(); me.normals_split_custom_set_from_vertices(norms)
+    # 같은 자리의 꼭짓점을 하나로 합친다 (새로 만든 모양은 세모마다 꼭짓점이 따로라, 안 합치면 그늘 지도가 세모 단위로 잘게 쪼개진다)
+    at = me.attributes.new('sp_n', 'FLOAT_VECTOR', 'CORNER'); at.data.foreach_set('vector', [c for l in me.loops for c in norms[l.vertex_index]])
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5); bm.to_mesh(me); bm.free()
+    ln = [0.0] * (len(me.loops) * 3); me.attributes['sp_n'].data.foreach_get('vector', ln); me.attributes.remove(me.attributes['sp_n'])
+    me.shade_smooth(); me.normals_split_custom_set([ln[i:i + 3] for i in range(0, len(ln), 3)])
     for s in slots: me.materials.append(bpy.data.materials.get('h%d' % s) or bpy.data.materials.new('h%d' % s))
     ob = bpy.data.objects.new(key, me); ob.location = pivot; bpy.context.scene.collection.objects.link(ob)
     return ob
@@ -66,7 +72,7 @@ def house(meshes, name, lights, res):
     for key, ms in groups.items():
         door = ms[0]['door']; pivot = Vector((0, 0, 0))
         if door: d = D['doors'][door[0]]; pivot = B(*(d['pivot'] if door[1] == 1 else d['pivot2']))
-        if not door and ms[0]['obj'] >= 0: ms = sp_furniture.remake(D['objs'][ms[0]['obj']], ms, D['mats']) or ms   # 상자 모양 가구를 다듬은 모양으로
+        if ms[0]['obj'] >= 0: ms = sp_furniture.remake(D['objs'][ms[0]['obj']], ms) or ms   # 도형을 이어 붙인 가구·소품을 다듬은 모양으로
         ob = add(key, ms, pivot); parts.append({'key': key, 'obj': ms[0]['obj'], 'door': door})
         if door: doors.append(ob); continue                                # 문짝은 움직이니까 그늘을 굽지 않는다
         still.append(ob)
@@ -75,7 +81,7 @@ def house(meshes, name, lights, res):
             if min(hi[i] - lo[i] for i in range(3)) < .05: flat.append(ob)   # 러그·그림처럼 납작한 것: 밑에 그늘을 만들지 않게
             if any(all(lo[i] - .15 <= p[i] <= hi[i] + .15 for i in range(3)) for p, _ in points): glow.append(ob)   # 전등 자신은 그림자를 드리우지 않게
     if res:
-        bpy.context.view_layer.update()
+        bpy.context.view_layer.update(); sp_bake.NO_LM = {'h%d' % i for i in sp_furniture.NOLM}
         sp_bake.unwrap(still, margin=3.5 / res); sp_bake.blank_uv(doors)
         for o in doors: o.hide_render = True
         sp_bake.bake(still, os.path.join(TEX_DIR, 'T_%s_Shade.png' % name), res=res, flat=flat, lights=points, no_shadow=glow)
@@ -84,8 +90,43 @@ def house(meshes, name, lights, res):
     print('FBX', name, 'parts', len(parts), 'tris', sum(len(o.data.polygons) for o in bpy.data.objects))
     return parts
 
+def preview(folder, look):
+    """확인용 그림: 물건 번호(json의 objs 순서)마다 방 가운데 쪽에서 바라본 그림 한 장 (o<번호>.png)"""
+    folder = os.path.abspath(folder); os.makedirs(folder, exist_ok=True); sc = bpy.context.scene
+    sc.render.engine = 'BLENDER_WORKBENCH'; sh = sc.display.shading; sh.light = 'STUDIO'; sh.color_type = 'MATERIAL'; sh.show_cavity = True; sh.show_backface_culling = True
+    sc.render.resolution_x, sc.render.resolution_y = 900, 680; sc.render.image_settings.file_format = 'PNG'; sc.view_settings.view_transform = 'Standard'
+    for i, m in enumerate(D['mats']):
+        bm = bpy.data.materials.get('h%d' % i)
+        if not bm: continue
+        c = [int(m['color'][k:k + 2], 16) / 255 for k in (1, 3, 5)]; tp = os.path.join(TEX_DIR, 'T_%s_%d.png' % (NAME, m['tex']))
+        if m['tex'] >= 0 and os.path.exists(tp):
+            im = bpy.data.images.load(tp); px = list(im.pixels); n = max(len(px) // 4, 1); c = [c[k] * sum(px[k::4]) / n for k in range(3)]; bpy.data.images.remove(im)
+        bm.diffuse_color = (c[0] ** 2.2, c[1] ** 2.2, c[2] ** 2.2, 1)
+    def bounds(obs):
+        pts = [o.matrix_world @ Vector(c) for o in obs for c in o.bound_box]
+        return Vector([min(p[k] for p in pts) for k in range(3)]), Vector([max(p[k] for p in pts) for k in range(3)])
+    rooms = [bounds([o]) for o in bpy.data.objects if re.fullmatch(r'o\d+', o.name) and D['objs'][int(o.name[1:])]['struct']]
+    cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 30; cam.data.clip_start = .05
+    for i in look:
+        obs = [o for o in bpy.data.objects if o.type == 'MESH' and (o.name == 'o%d' % i or o.name.startswith('o%d_' % i))]
+        if not obs: continue
+        lo, hi = bounds(obs); c = (lo + hi) / 2; size = max(hi - lo)
+        inside = [(l, h) for l, h in rooms if all(l[k] - .3 <= c[k] <= h[k] + .3 for k in range(3))]
+        rc = min(((l + h) / 2 for l, h in inside), key=lambda p: (p - c).length, default=c)
+        d = Vector((rc.x - c.x, rc.y - c.y, 0)); d = d.normalized() if d.length > .3 else Vector((0, -1, 0))
+        d = Vector((d.x * .9 - d.y * .43, d.y * .9 + d.x * .43, 0)); dist = min(size * 1.05 + .7, 3.2)
+        cam.location = c + d * dist + Vector((0, 0, dist * .42)); cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        sc.render.filepath = os.path.join(folder, 'o%02d.png' % i); bpy.ops.render.render(write_still=True)
+    bpy.data.objects.remove(cam, do_unlink=True)
+
+sp_furniture.setup(D)
 sp_bake.ONE_SIDED = {'h%d' % i for i, m in enumerate(D['mats']) if m['side'] != 'both'}
 RES = int(ARGV[ARGV.index('--shade') + 1]) if '--shade' in ARGV else 4096     # 그늘 지도 크기 (0 = 굽지 않음: 모양만 빨리 확인할 때)
+if '--preview' in ARGV:                                                        # 모양만 확인: 그림만 뽑고 끝 (파일은 안 건드림)
+    def export(path): pass
+    house(D['meshes'], NAME, D['lights'], 0)
+    preview(ARGV[ARGV.index('--preview') + 1], [int(x) for x in ARGV[ARGV.index('--look') + 1].split(',')] if '--look' in ARGV else [i for i, o in enumerate(D['objs']) if not o['struct']])
+    sys.exit(0)
 parts = house(D['meshes'], NAME, D['lights'], RES)
 empty_parts = house(D['empty']['meshes'], NAME + 'Empty', D['empty']['lights'], RES // 2)
 clear()

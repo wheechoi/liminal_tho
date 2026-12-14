@@ -7,6 +7,7 @@
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sp_room_common import Room
+import sp_furniture as F
 import numpy as np
 import math, sp_organs
 
@@ -45,15 +46,24 @@ def cabinet(x, z, s, along='z', shade=1.0):
     """숨을 수 있는 캐비닛 (폭 1.0·깊이 .55·높이 1.95). (x, z) = 벽에 붙는 뒷면 가운데, s = 방 안쪽을 향하는 방향(±1), along = 폭이 놓이는 축"""
     body, line, knob = (.50, .49, .47), (.24, .23, .22), (.86, .85, .8)
     if along == 'z':
-        bx('plain', x, 0, z - .5, x + s * .55, 1.95, z + .5, col=body, shade=shade)
+        R.rb('plain', x, 0, z - .5, x + s * .55, 1.95, z + .5, .025, col=body, shade=shade)
         bx('plain', x + s * .55, .08, z - .012, x + s * .562, 1.9, z + .012, col=line, shade=shade)                    # 두 문짝 사이 틈
-        for dz in (-.09, .09): bx('plain', x + s * .55, .92, z + dz - .02, x + s * .59, 1.06, z + dz + .02, col=knob, shade=shade)
+        for dz in (-.09, .09): R.rb('plain', x + s * .55, .9, z + dz - .014, x + s * .585, 1.08, z + dz + .014, .012, col=knob, shade=shade)
         for yy in (1.55, 1.63, 1.71): bx('plain', x + s * .55, yy, z - .4, x + s * .558, yy + .03, z + .4, col=line, shade=shade)   # 통풍구 (숨어서 내다보는 틈)
     else:
-        bx('plain', x - .5, 0, z, x + .5, 1.95, z + s * .55, col=body, shade=shade)
+        R.rb('plain', x - .5, 0, z, x + .5, 1.95, z + s * .55, .025, col=body, shade=shade)
         bx('plain', x - .012, .08, z + s * .55, x + .012, 1.9, z + s * .562, col=line, shade=shade)
-        for dx in (-.09, .09): bx('plain', x + dx - .02, .92, z + s * .55, x + dx + .02, 1.06, z + s * .59, col=knob, shade=shade)
+        for dx in (-.09, .09): R.rb('plain', x + dx - .014, .9, z + s * .55, x + dx + .014, 1.08, z + s * .585, .012, col=knob, shade=shade)
         for yy in (1.55, 1.63, 1.71): bx('plain', x - .4, yy, z + s * .55, x + .4, yy + .03, z + s * .558, col=line, shade=shade)
+
+def door_leaf(xa, xb, z0, z1, h, sx, g):
+    """객실 문짝 (x가 일정한 판): 굴린 문짝 + 도드라진 판 둘 + 둥근 손잡이. xa = 손잡이·판이 붙는 면, xb = 반대 면, sx = xa 면이 향하는 방향"""
+    white = (.95, .94, .90)
+    R.rb('plain', xa, 0, z0, xb, h, z1, .01, col=white, shade=g)
+    for (y0, y1) in ((.2, .95), (1.1, h - .18)): R.rb('plain', xa - sx * .004, y0, z0 + .12, xa + sx * .012, y1, z1 - .12, .012, col=white, shade=g * .93)
+    kz = z0 + .1
+    R.shape('plain', F.ball(.03, .03, 6, 10), (xa + sx * .05, 1.0, kz), col=(.2, .2, .2), shade=g, sharp=80)
+    R.rb('plain', xa, .985, kz - .012, xa + sx * .04, 1.015, kz + .012, .01, col=(.2, .2, .2), shade=g)
 
 def organ(kind, x, y, z, yaw):
     """색이 남은 장기 (블렌더로 만든 덩어리 모델, sp_organs.py). (x, y, z) = 놓인 자리의 바닥 가운데, yaw = 앞면이 향하는 방향"""
@@ -67,7 +77,7 @@ for (a, b) in segs(0, -L):                    # 바닥·천장
 walks, zones, items, hides, solids = [[-hw + .25, -L + .4, hw - .25, -.4]], [], [], [], []
 for i in range(NB):
     z0 = -i * BAY; zc = z0 - BAY / 2; a, b = zc + ALC_W / 2, zc - ALC_W / 2
-    R.box('plain', -.3, H - .05, zc - .3, .3, H, zc + .3, col=(.5, .5, .48))                              # 천장 등 틀
+    R.rb('plain', -.3, H - .06, zc - .3, .3, H, zc + .3, .02, col=(.5, .5, .48))                           # 천장 등 틀
     R.flat_y('light', H - .06, -.24, .24, zc - .24, zc + .24, col=(1, 1, .96))
     for s in (-1, 1):
         x = s * hw; xo = s * (hw + ALC_D)
@@ -87,8 +97,7 @@ for i in range(NB):
         kind = OPEN.get((i, s))
         if not kind:                                                                                    # 닫힌 객실: 벽감 안쪽 벽 + 흰 문 + 손잡이
             R.wall_x('wall', xo, b, a, 0, ALC_H, shade=g * .8)
-            bx('plain', xo - s * .05, 0, zc - .46, xo, 2.08, zc + .46, col=(.95, .94, .90), shade=g * 1.2)
-            bx('plain', xo - s * .1, .98, zc - .38, xo - s * .05, 1.03, zc - .28, col=(.2, .2, .2), shade=g)
+            door_leaf(xo - s * .05, xo, zc - .46, zc + .46, 2.08, -s, g * 1.2)
             continue
         # ---- 열린 객실: 문구멍 + 안으로 열린 문 + 방 (침대·협탁·옷장) + 장기 ----
         xi, xf = xo + s * WT, xo + s * (WT + RM_D); za, zb = zc + RM_W / 2, zc - RM_W / 2; lo, hi = min(xi, xf), max(xi, xf)
@@ -100,16 +109,20 @@ for i in range(NB):
         R.flat_y('floor', 0, lo, hi, zb, za, shade=rs); R.flat_y('plain', RM_H, lo, hi, zb, za, shade=rs * .7, col=(.74, .73, .70))
         R.wall_x('wall', xi, zb, zc - .46, 0, RM_H, shade=rs * .8); R.wall_x('wall', xi, zc + .46, za, 0, RM_H, shade=rs * .8); R.wall_x('wall', xi, zc - .46, zc + .46, 2.08, RM_H, shade=rs * .8)
         R.wall_x('wall', xf, zb, za, 0, RM_H, shade=rs * .95); R.wall_z('wall', za, lo, hi, 0, RM_H, shade=rs * .7); R.wall_z('wall', zb, lo, hi, 0, RM_H, shade=rs * .85)
-        bx('plain', xo, 0, zc + .47, xo - s * .92, 2.06, zc + .52, col=(.95, .94, .90), shade=g * 1.1)   # 복도 쪽(밖)으로 열린 문 — 방 안 동선을 안 막고, 복도에서 열린 방이 눈에 띔
-        bx('plain', xo - s * .82, .98, zc + .42, xo - s * .72, 1.03, zc + .47, col=(.2, .2, .2), shade=g)     # 손잡이
-        bx('plain', xf, 0, zc - .75, xf - s * 2.0, .32, zc + .75, col=(.34, .33, .32), shade=rs)         # 침대: 틀
-        bx('plain', xf - s * .05, .32, zc - .72, xf - s * 1.98, .52, zc + .72, col=(.9, .9, .87), shade=rs)   # 매트리스
-        bx('plain', xf - s * .75, .52, zc - .73, xf - s * 1.99, .56, zc + .73, col=(.55, .55, .54), shade=rs)  # 이불
-        bx('plain', xf - s * .12, .52, zc - .5, xf - s * .6, .62, zc + .5, col=(.96, .96, .93), shade=rs)      # 베개
-        bx('plain', xf, 0, zc - .8, xf - s * .07, 1.15, zc + .8, col=(.28, .27, .26), shade=rs)          # 머리판
+        R.rb('plain', xo, 0, zc + .47, xo - s * .92, 2.06, zc + .52, .01, col=(.95, .94, .90), shade=g * 1.1)   # 복도 쪽(밖)으로 열린 문 — 방 안 동선을 안 막고, 복도에서 열린 방이 눈에 띔
+        for (y0, y1) in ((.2, .95), (1.1, 1.88)): R.rb('plain', xo - s * .12, y0, zc + .458, xo - s * .8, y1, zc + .474, .012, col=(.95, .94, .90), shade=g)
+        R.shape('plain', F.ball(.03, .03, 6, 10), (xo - s * .82, 1.0, zc + .42), col=(.2, .2, .2), shade=g, sharp=80)     # 손잡이
+        R.rb('plain', xo - s * .832, .985, zc + .42, xo - s * .808, 1.015, zc + .47, .01, col=(.2, .2, .2), shade=g)
+        R.rb('plain', xf, 0, zc - .75, xf - s * 2.0, .32, zc + .75, .02, col=(.34, .33, .32), shade=rs)   # 침대: 틀
+        R.rb('plain', xf - s * .05, .30, zc - .72, xf - s * 1.98, .52, zc + .72, .06, 3, col=(.9, .9, .87), shade=rs)   # 매트리스
+        R.rb('plain', xf - s * .75, .44, zc - .745, xf - s * 2.0, .575, zc + .745, .045, 3, col=(.55, .55, .54), shade=rs)  # 이불 (매트리스를 덮어 옆으로 살짝 내려옴)
+        for pz in (-.27, .27): R.rb('plain', xf - s * .12, .5, zc + pz - .24, xf - s * .6, .65, zc + pz + .24, .06, 3, col=(.96, .96, .93), shade=rs)      # 베개 둘
+        R.rb('plain', xf, 0, zc - .8, xf - s * .07, 1.15, zc + .8, .03, col=(.28, .27, .26), shade=rs)    # 머리판
+        R.rb('plain', xf - s * .06, .62, zc - .68, xf - s * .1, 1.05, zc + .68, .03, col=(.4, .39, .38), shade=rs)   # 머리판 쿠션
         tx, tz = xf - s * .3, zc - 1.25                                                                  # 협탁 (장기가 놓인 자리) + 그 위의 등
-        bx('plain', tx - .25, 0, tz - .25, tx + .25, .55, tz + .25, col=(.38, .37, .36), shade=rs)
-        bx('plain', tx - .26, .55, tz - .26, tx + .26, .58, tz + .26, col=(.95, .95, .92), shade=1.0)    # 장기 밑의 흰 쟁반 (밝게)
+        R.rb('plain', tx - .25, 0, tz - .25, tx + .25, .55, tz + .25, .018, col=(.38, .37, .36), shade=rs)
+        R.rb('plain', tx - s * .24, .12, tz - .2, tx - s * .262, .46, tz + .2, .012, col=(.33, .32, .31), shade=rs)   # 서랍 앞판
+        R.shape('plain', F.lathe([(.22, 0), (.26, .012), (.27, .03), (.25, .03), (.24, .018), (0, .018)], 16), (tx, .55, tz), col=(.95, .95, .92), sharp=40)    # 장기 밑의 흰 쟁반 (밝게)
         organ(kind, tx, .58, tz, math.atan2(-s * 3.5, -.75)); items.append({'id': kind, 'obj': 'item_' + kind, 'x': round(tx, 2), 'y': .58, 'z': round(tz, 2), 'r': 1.3})
         cz = za - .02; cx = (xi + xf) / 2 - s * .6                                                        # 옷장 (숨는 곳): 방 옆벽에 붙음
         cabinet(cx, cz, -1, along='x', shade=rs); hides.append({'x': round(cx, 2), 'z': round(cz - .9, 2), 'r': 1.1, 'ix': round(cx, 2), 'iz': round(cz - .3, 2)})
@@ -118,9 +131,9 @@ for i in range(NB):
         r4 = lambda x0, z0, x1, z1: [round(min(x0, x1), 2), round(min(z0, z1), 2), round(max(x0, x1), 2), round(max(z0, z1), 2)]
         solids += [r4(xf, zc - .9, xf - s * 2.15, zc + .9), r4(tx - .4, tz - .4, tx + .4, tz + .4), r4(cx - .65, cz, cx + .65, cz - .7)]   # 침대·협탁·옷장은 못 지나감
     s = -1 if i % 2 else 1; zp = z0 - .55; x = s * hw; g = glow(zp) * 1.3                                 # 칸 사이 벽의 액자 (좌우 번갈아)
-    bx('plain', x - s * .04, 1.15, zp - .32, x, 2.0, zp + .32, col=(.22, .21, .2), shade=g)
-    R.wall_x('plain', x - s * .045, zp - .26, zp + .26, 1.21, 1.94, col=(.86, .85, .8), shade=g)
-    R.wall_x('plain', x - s * .05, zp - .14, zp + .1, 1.4, 1.75, col=(.4, .4, .38), shade=g)
+    R.rb('plain', x - s * .05, 1.15, zp - .32, x, 2.0, zp + .32, .018, col=(.22, .21, .2), shade=g)
+    R.wall_x('plain', x - s * .052, zp - .26, zp + .26, 1.21, 1.94, col=(.86, .85, .8), shade=g)
+    R.wall_x('plain', x - s * .054, zp - .14, zp + .1, 1.4, 1.75, col=(.4, .4, .38), shade=g)
 for (i, s) in HALL_CABS:                                                                                  # 복도 캐비닛 (숨는 곳): 칸 사이 벽, 액자 맞은편
     z = -i * BAY - .55; cs = -s if (i % 2 == 0) == (s > 0) else s; cs = s
     if (-1 if i % 2 else 1) == s: z = -i * BAY - 1.3                                                       # 액자와 같은 벽이면 옆으로 비켜 놓음
@@ -143,4 +156,4 @@ R.meta = {'size': [W, H, L], 'door': {'x': 0, 'z': 0, 'w': 1.1, 'h': 2.15, 'face
           'tone': {'sat': 0, 'keep': 1, 'levels': 4, 'dither': .5, 'grain': .035, 'ink': .5, 'vig': .5}}   # 흑백 4단계 + 약한 점묘·입자. keep = 1: 아주 진한 색(장기)만 색이 남음
 R.export('sp_room_mono_hotel.js', '흑백 호텔 복도: 폭 3.2m·높이 2.7m·길이 50m, 객실 10칸(열린 객실 3개에 심장·눈·간), 숨는 캐비닛 5개. 들어온 문 = (0,0,0), 나가는 문 = (0,0,-50). 화면 톤(meta.tone)으로 흑백, 장기만 색')
 R.export_fbx('SP_Room_MonoHotel', floor=.72)   # 유니티용 (Assets/_Project/Meshes/SP/Environment)
-R.preview({'1_front': ((0, 1.5, -.8), (0, 1.4, -30), 66), '2_game': ((.9, 2.25, -4), (-.2, 1.2, -12), 66)}, fog=(5, 34), res=(960, 720))
+R.preview({'1_front': ((0, 1.5, -.8), (0, 1.4, -30), 66), '2_game': ((.9, 2.25, -4), (-.2, 1.2, -12), 66), '3_room': ((-2.47, 2.3, -9.5), (-5.37, .5, -7.1), 76), '4_door': ((.9, 1.5, -1.2), (-1.9, 1.0, -2.5), 60)}, fog=(5, 34), res=(960, 720))
