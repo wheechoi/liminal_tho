@@ -1,0 +1,5258 @@
+{
+ "stage": "wake",
+ "start": {
+  "x": -2.95,
+  "y": 0.14,
+  "z": 3.65,
+  "a": 1.5707963267948966
+ },
+ "background": "#9ccbf0",
+ "fog": {
+  "color": "#1a1414",
+  "near": 38,
+  "far": 65
+ },
+ "objs": [
+  {
+   "name": "소희방/창틀",
+   "lib": "h_SP_WindowFrame_Bedroom",
+   "fixed": false
+  },
+  {
+   "name": "소희방/커튼",
+   "lib": "h_SP_Curtain_Bedroom",
+   "fixed": false
+  },
+  {
+   "name": "소희방/침대",
+   "lib": "h_SP_Bed_Sohee",
+   "fixed": false
+  },
+  {
+   "name": "소희방/협탁",
+   "lib": "h_SP_Nightstand_Clock",
+   "fixed": false
+  },
+  {
+   "name": "소희방/옷장",
+   "lib": "h_SP_Wardrobe_Sohee",
+   "fixed": false
+  },
+  {
+   "name": "소희방/화장대",
+   "lib": "h_SP_Vanity_Sohee",
+   "fixed": false
+  },
+  {
+   "name": "소희방/의자",
+   "lib": "h_SP_Stool_Round",
+   "fixed": false
+  },
+  {
+   "name": "소희방/서랍장",
+   "lib": "h_SP_Dresser_Flowers",
+   "fixed": false
+  },
+  {
+   "name": "소희방/풍경화",
+   "lib": "h_SP_Painting_Landscape_Bedroom",
+   "fixed": false
+  },
+  {
+   "name": "소희방/초상화",
+   "lib": "h_SP_Painting_Portrait_Bedroom",
+   "fixed": false
+  },
+  {
+   "name": "소희방/안락의자",
+   "lib": "h_SP_Armchair_Sohee",
+   "fixed": false
+  },
+  {
+   "name": "소희방/둥근 탁자",
+   "lib": "h_SP_RoundTable",
+   "fixed": false
+  },
+  {
+   "name": "소희방/스탠드",
+   "lib": "h_SP_FloorLamp_Bedroom",
+   "fixed": false
+  },
+  {
+   "name": "소희방/화분",
+   "lib": "h_SP_Plant_Bedroom",
+   "fixed": false
+  },
+  {
+   "name": "소희방/러그",
+   "lib": "h_SP_Rug_Oval_Bedroom",
+   "fixed": false
+  },
+  {
+   "name": "소희방/샹들리에",
+   "lib": "h_SP_Chandelier_Small",
+   "fixed": false
+  },
+  {
+   "name": "소희방/방문",
+   "lib": "h_SP_Door_Side",
+   "fixed": true
+  },
+  {
+   "name": "복도/러너",
+   "lib": "h_SP_Runner_Hall",
+   "fixed": false
+  },
+  {
+   "name": "복도/문 A",
+   "lib": "h_SP_Door",
+   "fixed": true
+  },
+  {
+   "name": "복도/문 B",
+   "lib": "h_SP_Door",
+   "fixed": true
+  },
+  {
+   "name": "복도/콘솔",
+   "lib": "h_SP_Console_Hall",
+   "fixed": false
+  },
+  {
+   "name": "복도/풍경화",
+   "lib": "h_SP_Painting_Landscape_Hall",
+   "fixed": false
+  },
+  {
+   "name": "복도/초상화",
+   "lib": "h_SP_Painting_Portrait_Hall",
+   "fixed": false
+  },
+  {
+   "name": "복도/벽등1",
+   "lib": "h_SP_WallSconce_Hall",
+   "fixed": false
+  },
+  {
+   "name": "복도/벽등2",
+   "lib": "h_SP_WallSconce_Hall",
+   "fixed": false
+  },
+  {
+   "name": "로비/난간",
+   "lib": "h_SP_Railing_Lobby",
+   "fixed": false
+  },
+  {
+   "name": "로비/큰 그림",
+   "lib": "h_SP_Painting_Lobby",
+   "fixed": false
+  },
+  {
+   "name": "로비/콘솔",
+   "lib": "h_SP_Console_Lobby",
+   "fixed": false
+  },
+  {
+   "name": "로비/화분",
+   "lib": "h_SP_Plant_Medium",
+   "fixed": false
+  },
+  {
+   "name": "계단/난간",
+   "lib": "h_SP_Railing_Stairs",
+   "fixed": false
+  },
+  {
+   "name": "거실/현관문",
+   "lib": "h_SP_Door_Front",
+   "fixed": true
+  },
+  {
+   "name": "거실/현관 매트",
+   "lib": "h_SP_DoorMat",
+   "fixed": false
+  },
+  {
+   "name": "거실/큰 창1",
+   "lib": "h_SP_Window_Tall",
+   "fixed": false
+  },
+  {
+   "name": "거실/큰 창2",
+   "lib": "h_SP_Window_Tall",
+   "fixed": false
+  },
+  {
+   "name": "거실/벽난로",
+   "lib": "h_SP_Fireplace",
+   "fixed": false
+  },
+  {
+   "name": "거실/초상화",
+   "lib": "h_SP_Painting_Portrait_Living",
+   "fixed": false
+  },
+  {
+   "name": "거실/러그",
+   "lib": "h_SP_Rug_Oval_Living",
+   "fixed": false
+  },
+  {
+   "name": "거실/소파",
+   "lib": "h_SP_Sofa_Living",
+   "fixed": false
+  },
+  {
+   "name": "거실/탁자",
+   "lib": "h_SP_CoffeeTable_Living",
+   "fixed": false
+  },
+  {
+   "name": "거실/안락의자1",
+   "lib": "h_SP_Armchair_Living1",
+   "fixed": false
+  },
+  {
+   "name": "거실/안락의자2",
+   "lib": "h_SP_Armchair_Living2",
+   "fixed": false
+  },
+  {
+   "name": "거실/화분1",
+   "lib": "h_SP_Plant_Tall",
+   "fixed": false
+  },
+  {
+   "name": "거실/화분2",
+   "lib": "h_SP_Plant_Tall",
+   "fixed": false
+  },
+  {
+   "name": "거실/화분3",
+   "lib": "h_SP_Plant_Medium",
+   "fixed": false
+  },
+  {
+   "name": "거실/샹들리에",
+   "lib": "h_SP_Chandelier_Large",
+   "fixed": false
+  },
+  {
+   "name": "서재/문",
+   "lib": "h_SP_Door_Side",
+   "fixed": true
+  },
+  {
+   "name": "서재/책장",
+   "lib": "h_SP_Bookshelf_Study",
+   "fixed": false
+  },
+  {
+   "name": "서재/책상",
+   "lib": "h_SP_Desk_Study",
+   "fixed": false
+  },
+  {
+   "name": "서재/의자",
+   "lib": "h_SP_Armchair_Study",
+   "fixed": false
+  },
+  {
+   "name": "서재/지구본",
+   "lib": "h_SP_Globe_Study",
+   "fixed": false
+  },
+  {
+   "name": "서재/스탠드",
+   "lib": "h_SP_FloorLamp_Study",
+   "fixed": false
+  },
+  {
+   "name": "서재/그림",
+   "lib": "h_SP_Painting_Landscape_Study",
+   "fixed": false
+  },
+  {
+   "name": "식당/문",
+   "lib": "h_SP_Door",
+   "fixed": true
+  },
+  {
+   "name": "식당/식탁",
+   "lib": "h_SP_DiningTable_Long",
+   "fixed": false
+  },
+  {
+   "name": "식당/의자 6개",
+   "lib": "h_SP_DiningChairs_Set6",
+   "fixed": false
+  },
+  {
+   "name": "식당/찬장",
+   "lib": "h_SP_Sideboard_Dining",
+   "fixed": false
+  },
+  {
+   "name": "식당/그림",
+   "lib": "h_SP_Painting_Landscape_Dining",
+   "fixed": false
+  },
+  {
+   "name": "식당/샹들리에",
+   "lib": "h_SP_Chandelier_Dining",
+   "fixed": false
+  },
+  {
+   "name": "부엌/창",
+   "lib": "h_SP_Window_Small",
+   "fixed": false
+  },
+  {
+   "name": "부엌/냉장고",
+   "lib": "fridge",
+   "fixed": false
+  },
+  {
+   "name": "부엌/조리대1",
+   "lib": "counter",
+   "fixed": false
+  },
+  {
+   "name": "부엌/싱크대",
+   "lib": "sink",
+   "fixed": false
+  },
+  {
+   "name": "부엌/가스레인지",
+   "lib": "stove",
+   "fixed": false
+  },
+  {
+   "name": "부엌/조리대2",
+   "lib": "counter",
+   "fixed": false
+  },
+  {
+   "name": "부엌/상부장1",
+   "lib": "upperCab",
+   "fixed": false
+  },
+  {
+   "name": "부엌/레인지 후드",
+   "lib": "hood",
+   "fixed": false
+  },
+  {
+   "name": "부엌/상부장2",
+   "lib": "upperCab",
+   "fixed": false
+  },
+  {
+   "name": "부엌/전자레인지",
+   "lib": "microwave",
+   "fixed": false
+  },
+  {
+   "name": "부엌/주전자",
+   "lib": "kettle",
+   "fixed": false
+  },
+  {
+   "name": "부엌/아일랜드 식탁",
+   "lib": "island",
+   "fixed": false
+  },
+  {
+   "name": "부엌/과일 그릇",
+   "lib": "fruitBowl",
+   "fixed": false
+  },
+  {
+   "name": "부엌/바 스툴1",
+   "lib": "barStool",
+   "fixed": false
+  },
+  {
+   "name": "부엌/바 스툴2",
+   "lib": "barStool",
+   "fixed": false
+  },
+  {
+   "name": "부엌/바 스툴3",
+   "lib": "barStool",
+   "fixed": false
+  },
+  {
+   "name": "부엌/펜던트 조명1",
+   "lib": "pendant",
+   "fixed": false
+  },
+  {
+   "name": "부엌/펜던트 조명2",
+   "lib": "pendant",
+   "fixed": false
+  },
+  {
+   "name": "부엌/펜던트 조명3",
+   "lib": "pendant",
+   "fixed": false
+  },
+  {
+   "name": "부엌/와인 장",
+   "lib": "wineRack",
+   "fixed": false
+  },
+  {
+   "name": "부엌/화분",
+   "lib": "plantBig",
+   "fixed": false
+  },
+  {
+   "name": "부엌/휴지통",
+   "lib": "trashBin",
+   "fixed": false
+  },
+  {
+   "name": "손님방/문",
+   "lib": "h_SP_Door",
+   "fixed": true
+  },
+  {
+   "name": "손님방/침대",
+   "lib": "h_SP_Bed_Guest",
+   "fixed": false
+  },
+  {
+   "name": "손님방/협탁",
+   "lib": "h_SP_Nightstand_Guest",
+   "fixed": false
+  },
+  {
+   "name": "손님방/옷장",
+   "lib": "h_SP_Wardrobe_Guest",
+   "fixed": false
+  },
+  {
+   "name": "손님방/러그",
+   "lib": "h_SP_Rug_Oval_Guest",
+   "fixed": false
+  },
+  {
+   "name": "손님방/초상화",
+   "lib": "h_SP_Painting_Portrait_Guest",
+   "fixed": false
+  },
+  {
+   "name": "살덩이 방/입구 문",
+   "lib": "h_SP_Flesh_EntranceDoor",
+   "fixed": true
+  },
+  {
+   "name": "살덩이 방/얼굴 문",
+   "lib": "h_SP_Flesh_FaceDoor",
+   "fixed": true
+  },
+  {
+   "name": "연구소/컴퓨터 기둥",
+   "lib": "h_SP_Lab_ComputerPillar",
+   "fixed": false
+  },
+  {
+   "name": "연구소/인큐베이터1",
+   "lib": "h_SP_Lab_Incubator",
+   "fixed": false
+  },
+  {
+   "name": "연구소/인큐베이터2",
+   "lib": "h_SP_Lab_Incubator",
+   "fixed": false
+  },
+  {
+   "name": "연구소/인큐베이터3",
+   "lib": "h_SP_Lab_Incubator",
+   "fixed": false
+  },
+  {
+   "name": "연구소/인큐베이터4",
+   "lib": "h_SP_Lab_Incubator",
+   "fixed": false
+  },
+  {
+   "name": "연구소/인큐베이터5",
+   "lib": "h_SP_Lab_Incubator",
+   "fixed": false
+  },
+  {
+   "name": "연구소/인큐베이터6",
+   "lib": "h_SP_Lab_Incubator",
+   "fixed": false
+  },
+  {
+   "name": "연구소/인큐베이터7",
+   "lib": "h_SP_Lab_Incubator",
+   "fixed": false
+  },
+  {
+   "name": "연구소/인큐베이터8",
+   "lib": "h_SP_Lab_Incubator",
+   "fixed": false
+  },
+  {
+   "name": "연구소/계기판1",
+   "lib": "h_SP_Lab_Console",
+   "fixed": false
+  },
+  {
+   "name": "연구소/계기판2",
+   "lib": "h_SP_Lab_Console",
+   "fixed": false
+  },
+  {
+   "name": "연구소/계기판3",
+   "lib": "h_SP_Lab_Console",
+   "fixed": false
+  },
+  {
+   "name": "연구소/계기판4",
+   "lib": "h_SP_Lab_Console",
+   "fixed": false
+  },
+  {
+   "name": "연구소/의자1",
+   "lib": "h_SP_Lab_Chair",
+   "fixed": false
+  },
+  {
+   "name": "연구소/의자2",
+   "lib": "h_SP_Lab_Chair",
+   "fixed": false
+  },
+  {
+   "name": "연구소/의자3",
+   "lib": "h_SP_Lab_Chair",
+   "fixed": false
+  },
+  {
+   "name": "구조/소희의 방",
+   "lib": "",
+   "fixed": true
+  },
+  {
+   "name": "구조/2층 복도",
+   "lib": "",
+   "fixed": true
+  },
+  {
+   "name": "구조/2층 로비",
+   "lib": "",
+   "fixed": true
+  },
+  {
+   "name": "구조/계단",
+   "lib": "",
+   "fixed": true
+  },
+  {
+   "name": "구조/거실",
+   "lib": "",
+   "fixed": true
+  },
+  {
+   "name": "구조/연구소",
+   "lib": "",
+   "fixed": true
+  },
+  {
+   "name": "구조/서재",
+   "lib": "",
+   "fixed": true
+  },
+  {
+   "name": "구조/식당",
+   "lib": "",
+   "fixed": true
+  },
+  {
+   "name": "구조/부엌 (식당)",
+   "lib": "",
+   "fixed": true
+  },
+  {
+   "name": "구조/손님방",
+   "lib": "",
+   "fixed": true
+  },
+  {
+   "name": "구조/거실 벽 (방 문 쪽)",
+   "lib": "",
+   "fixed": true
+  }
+ ],
+ "lights": [
+  {
+   "type": "AmbientLight",
+   "color": "#d8c4b4",
+   "intensity": 0.527,
+   "range": 0,
+   "p": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "type": "DirectionalLight",
+   "color": "#fff1d6",
+   "intensity": 0.468,
+   "range": 0,
+   "p": [
+    -1.5,
+    6,
+    9
+   ]
+  },
+  {
+   "type": "PointLight",
+   "color": "#e6f1ff",
+   "intensity": 0.765,
+   "range": 5,
+   "p": [
+    -2.7,
+    1.9,
+    5.2
+   ]
+  },
+  {
+   "type": "PointLight",
+   "color": "#ffe2b0",
+   "intensity": 0.68,
+   "range": 7,
+   "p": [
+    0.2,
+    2.5,
+    2.6
+   ]
+  },
+  {
+   "type": "PointLight",
+   "color": "#ffd59a",
+   "intensity": 0.595,
+   "range": 3,
+   "p": [
+    -3.6,
+    1.1,
+    4.9
+   ]
+  },
+  {
+   "type": "PointLight",
+   "color": "#ffd59a",
+   "intensity": 0.51,
+   "range": 3.5,
+   "p": [
+    3.5,
+    1.6,
+    0.4
+   ]
+  },
+  {
+   "type": "PointLight",
+   "color": "#ffe2b0",
+   "intensity": 0.68,
+   "range": 6,
+   "p": [
+    8,
+    2.6,
+    1
+   ]
+  },
+  {
+   "type": "PointLight",
+   "color": "#ffe2b0",
+   "intensity": 0.68,
+   "range": 7,
+   "p": [
+    14.5,
+    2.7,
+    1.5
+   ]
+  },
+  {
+   "type": "PointLight",
+   "color": "#ffe2b0",
+   "intensity": 0.935,
+   "range": 14,
+   "p": [
+    10,
+    0.6,
+    -6.5
+   ]
+  },
+  {
+   "type": "PointLight",
+   "color": "#f08a3c",
+   "intensity": 0.595,
+   "range": 5,
+   "p": [
+    7,
+    -2.8,
+    -4
+   ]
+  },
+  {
+   "type": "PointLight",
+   "color": "#dcecff",
+   "intensity": 0.595,
+   "range": 10,
+   "p": [
+    18.8,
+    -1.1,
+    -6.5
+   ]
+  },
+  {
+   "type": "PointLight",
+   "color": "#ffe2b0",
+   "intensity": 0.765,
+   "range": 7,
+   "p": [
+    3,
+    -1.2,
+    -9
+   ]
+  },
+  {
+   "type": "PointLight",
+   "color": "#ffe2b0",
+   "intensity": 0.765,
+   "range": 7,
+   "p": [
+    9,
+    -1.3,
+    -15.2
+   ]
+  },
+  {
+   "type": "PointLight",
+   "color": "#fff0d8",
+   "intensity": 0.85,
+   "range": 8,
+   "p": [
+    9,
+    -1.2,
+    -21.5
+   ]
+  },
+  {
+   "type": "PointLight",
+   "color": "#ffe2b0",
+   "intensity": 0.765,
+   "range": 7,
+   "p": [
+    17,
+    -1.3,
+    -15
+   ]
+  },
+  {
+   "type": "PointLight",
+   "color": "#ffffff",
+   "intensity": 0.765,
+   "range": 14,
+   "p": [
+    23.3,
+    0,
+    -6.5
+   ]
+  },
+  {
+   "type": "PointLight",
+   "color": "#e6f1ff",
+   "intensity": 0.595,
+   "range": 9,
+   "p": [
+    22.5,
+    -1,
+    -6.5
+   ]
+  },
+  {
+   "type": "PointLight",
+   "color": "#dde8ff",
+   "intensity": 1.1,
+   "range": 7,
+   "p": [
+    0,
+    0.2,
+    1.9
+   ]
+  }
+ ],
+ "walks": [
+  {
+   "x0": -4,
+   "z0": 0,
+   "x1": 4,
+   "z1": 6,
+   "hz": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "hx": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "x0": 3.7,
+   "z0": 0.45,
+   "x1": 4.5,
+   "z1": 1.75,
+   "hz": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "hx": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "x0": 4.15,
+   "z0": 0,
+   "x1": 12,
+   "z1": 2,
+   "hz": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "hx": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "x0": 6,
+   "z0": 2,
+   "x1": 7,
+   "z1": 2.7,
+   "hz": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "hx": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "x0": 9,
+   "z0": 2,
+   "x1": 10,
+   "z1": 2.7,
+   "hz": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "hx": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "x0": 12,
+   "z0": -1,
+   "x1": 17,
+   "z1": 4,
+   "hz": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "hx": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "x0": 13.5,
+   "z0": -6.4,
+   "x1": 15.5,
+   "z1": -1,
+   "hz": [
+    -3.6,
+    -3.375,
+    -3.15,
+    -2.925,
+    -2.7,
+    -2.475,
+    -2.25,
+    -2.025,
+    -1.8,
+    -1.575,
+    -1.35,
+    -1.125,
+    -0.9,
+    -0.675,
+    -0.45,
+    -0.225,
+    0
+   ],
+   "hx": [
+    -1.8,
+    -1.8,
+    -1.8,
+    -1.8,
+    -1.8,
+    -1.8,
+    -1.8,
+    -1.8,
+    -1.8,
+    -1.8,
+    -1.8,
+    -1.8,
+    -1.8,
+    -1.8,
+    -1.8,
+    -1.8,
+    -1.8
+   ]
+  },
+  {
+   "x0": 6,
+   "z0": -12,
+   "x1": 20,
+   "z1": -1,
+   "hz": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ],
+   "hx": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ]
+  },
+  {
+   "x0": 5.6,
+   "z0": -9.5,
+   "x1": 6.3,
+   "z1": -8.5,
+   "hz": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ],
+   "hx": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ]
+  },
+  {
+   "x0": 0,
+   "z0": -12,
+   "x1": 5.85,
+   "z1": -6,
+   "hz": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ],
+   "hx": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ]
+  },
+  {
+   "x0": 8.5,
+   "z0": -12.4,
+   "x1": 9.5,
+   "z1": -11.8,
+   "hz": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ],
+   "hx": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ]
+  },
+  {
+   "x0": 6,
+   "z0": -18,
+   "x1": 12,
+   "z1": -12.15,
+   "hz": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ],
+   "hx": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ]
+  },
+  {
+   "x0": 10.2,
+   "z0": -18.4,
+   "x1": 11.4,
+   "z1": -17.75,
+   "hz": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ],
+   "hx": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ]
+  },
+  {
+   "x0": 6,
+   "z0": -25,
+   "x1": 12,
+   "z1": -18.15,
+   "hz": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ],
+   "hx": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ]
+  },
+  {
+   "x0": 16.5,
+   "z0": -12.4,
+   "x1": 17.5,
+   "z1": -11.8,
+   "hz": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ],
+   "hx": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ]
+  },
+  {
+   "x0": 14,
+   "z0": -18,
+   "x1": 20,
+   "z1": -12.15,
+   "hz": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ],
+   "hx": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ]
+  },
+  {
+   "x0": 20.2,
+   "z0": -16,
+   "x1": 40.3,
+   "z1": 4,
+   "hz": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ],
+   "hx": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ]
+  },
+  {
+   "x0": 19.9,
+   "z0": -7.4,
+   "x1": 24.4,
+   "z1": -5.6,
+   "hz": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ],
+   "hx": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ]
+  },
+  {
+   "x0": 20.2,
+   "z0": -8.2,
+   "x1": 23.6,
+   "z1": -4.8,
+   "hz": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ],
+   "hx": [
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6,
+    -3.6
+   ]
+  }
+ ],
+ "solids": [
+  [
+   13.5,
+   -5,
+   15.5,
+   -1,
+   -3.8,
+   -2.9
+  ],
+  [
+   -4.125,
+   2.7,
+   -1.925,
+   4.3,
+   -0.6,
+   1.6
+  ],
+  [
+   -3.935,
+   5.465,
+   -3.335,
+   5.965,
+   -0.6,
+   1.6
+  ],
+  [
+   1.2,
+   5.3,
+   3.2,
+   5.9,
+   -0.6,
+   1.6
+  ],
+  [
+   -3.95,
+   0.5,
+   -3.4,
+   1.7,
+   -0.6,
+   1.6
+  ],
+  [
+   -3.2,
+   0.9,
+   -2.8,
+   1.3,
+   -0.6,
+   1.6
+  ],
+  [
+   -0.9,
+   5.5,
+   0.5,
+   5.92,
+   -0.6,
+   1.6
+  ],
+  [
+   2.1,
+   2.25,
+   3.1,
+   3.25,
+   -0.6,
+   1.6
+  ],
+  [
+   3.17,
+   3.47,
+   3.73,
+   4.03,
+   -0.6,
+   1.6
+  ],
+  [
+   3.45,
+   0.1,
+   3.75,
+   0.4,
+   -0.6,
+   1.6
+  ],
+  [
+   -1.55,
+   5.35,
+   -1.15,
+   5.75,
+   -0.6,
+   1.6
+  ],
+  [
+   7.6,
+   0,
+   8.8,
+   0.5,
+   -0.6,
+   1.6
+  ],
+  [
+   13.6,
+   3.5,
+   15.4,
+   4,
+   -0.6,
+   1.6
+  ],
+  [
+   16.28,
+   3.28,
+   16.72,
+   3.72,
+   -0.6,
+   1.6
+  ],
+  [
+   6,
+   -5.2,
+   6.8,
+   -2.8,
+   -4.2,
+   -2
+  ],
+  [
+   11.2,
+   -8.15,
+   12,
+   -4.85,
+   -4.2,
+   -2
+  ],
+  [
+   9.2,
+   -7.2,
+   10.4,
+   -5.8,
+   -4.2,
+   -2
+  ],
+  [
+   7.293,
+   -9.307,
+   8.707,
+   -7.893,
+   -4.2,
+   -2
+  ],
+  [
+   7.388,
+   -5.012,
+   8.612,
+   -3.788,
+   -4.2,
+   -2
+  ],
+  [
+   6.38,
+   -11.62,
+   6.82,
+   -11.18,
+   -4.2,
+   -2
+  ],
+  [
+   19.18,
+   -1.82,
+   19.62,
+   -1.38,
+   -4.2,
+   -2
+  ],
+  [
+   12.38,
+   -1.82,
+   12.82,
+   -1.38,
+   -4.2,
+   -2
+  ],
+  [
+   0,
+   -11.6,
+   0.5,
+   -6.8,
+   -4.2,
+   -2
+  ],
+  [
+   2.2,
+   -11.2,
+   3.8,
+   -10.3,
+   -4.2,
+   -2
+  ],
+  [
+   2.5,
+   -10.2,
+   3.5,
+   -9.2,
+   -4.2,
+   -2
+  ],
+  [
+   4.6,
+   -11.6,
+   5.2,
+   -11,
+   -4.2,
+   -2
+  ],
+  [
+   5.2,
+   -6.65,
+   5.6,
+   -6.25,
+   -4.2,
+   -2
+  ],
+  [
+   7.4,
+   -16.2,
+   10.6,
+   -14.6,
+   -4.2,
+   -2
+  ],
+  [
+   7.6,
+   -16.9,
+   10.4,
+   -16.3,
+   -4.2,
+   -2
+  ],
+  [
+   7.6,
+   -14.5,
+   10.4,
+   -13.9,
+   -4.2,
+   -2
+  ],
+  [
+   6.4,
+   -18,
+   9.9,
+   -17.4,
+   -4.2,
+   -2
+  ],
+  [
+   6.08,
+   -24.98,
+   7.02,
+   -24.24,
+   -4.2,
+   -2
+  ],
+  [
+   7.05,
+   -24.963,
+   8.25,
+   -24.363,
+   -4.2,
+   -2
+  ],
+  [
+   8.25,
+   -24.963,
+   9.45,
+   -24.363,
+   -4.2,
+   -2
+  ],
+  [
+   9.45,
+   -24.968,
+   10.25,
+   -24.368,
+   -4.2,
+   -2
+  ],
+  [
+   10.25,
+   -24.963,
+   11.45,
+   -24.363,
+   -4.2,
+   -2
+  ],
+  [
+   8,
+   -22.36,
+   10,
+   -21.44,
+   -4.2,
+   -2
+  ],
+  [
+   8.15,
+   -21.25,
+   8.55,
+   -20.85,
+   -4.205,
+   -2.005
+  ],
+  [
+   8.8,
+   -21.25,
+   9.2,
+   -20.85,
+   -4.205,
+   -2.005
+  ],
+  [
+   9.45,
+   -21.25,
+   9.85,
+   -20.85,
+   -4.205,
+   -2.005
+  ],
+  [
+   11.57,
+   -21.92,
+   11.97,
+   -21.28,
+   -4.2,
+   -2
+  ],
+  [
+   6.23,
+   -18.97,
+   6.67,
+   -18.53,
+   -4.2,
+   -2
+  ],
+  [
+   11.61,
+   -24.34,
+   11.89,
+   -24.06,
+   -4.2,
+   -2
+  ],
+  [
+   14,
+   -18,
+   16.3,
+   -16.2,
+   -4.2,
+   -2
+  ],
+  [
+   14,
+   -15.9,
+   14.6,
+   -15.4,
+   -4.2,
+   -2
+  ],
+  [
+   19.3,
+   -15.5,
+   20,
+   -13.7,
+   -4.2,
+   -2
+  ]
+ ],
+ "zones": [
+  {
+   "name": "소희의 방, 아침",
+   "label": "소희의 방, 아침",
+   "x0": -4.2,
+   "z0": -0.2,
+   "x1": 4.05,
+   "z1": 6.2,
+   "ymin": -1,
+   "ymax": 2,
+   "cam": {
+    "p": [
+     -3.72,
+     3.22,
+     0.28
+    ],
+    "t": [
+     -0.62,
+     0.29,
+     2.9
+    ],
+    "fov": 68
+   },
+   "tone": null
+  },
+  {
+   "name": "2층 복도",
+   "label": "2층 복도",
+   "x0": 4.05,
+   "z0": -0.2,
+   "x1": 12,
+   "z1": 2.2,
+   "ymin": -1,
+   "ymax": 2,
+   "cam": {
+    "p": [
+     11.82,
+     3.08,
+     0.4
+    ],
+    "t": [
+     8.16,
+     -0.24,
+     1.17
+    ],
+    "fov": 74
+   },
+   "tone": null
+  },
+  {
+   "name": "2층 로비",
+   "label": "2층 로비",
+   "x0": 12,
+   "z0": -1,
+   "x1": 17.2,
+   "z1": 4.2,
+   "ymin": -1,
+   "ymax": 2,
+   "cam": {
+    "p": [
+     16.75,
+     2.95,
+     3.75
+    ],
+    "t": [
+     13.6,
+     -0.6,
+     -1.4
+    ],
+    "fov": 66
+   },
+   "tone": null
+  },
+  {
+   "name": "계단",
+   "label": "계단",
+   "x0": 13.4,
+   "z0": -6.45,
+   "x1": 15.6,
+   "z1": -1,
+   "ymin": -3.5700000000000003,
+   "ymax": 0.05,
+   "cam": {
+    "p": [
+     18.69,
+     4.75,
+     -2.02
+    ],
+    "t": [
+     15.58,
+     1.54,
+     -4.28
+    ],
+    "fov": 58
+   },
+   "tone": null
+  },
+  {
+   "name": "거실 오른쪽",
+   "label": "거실",
+   "x0": 15.5,
+   "z0": -12.1,
+   "x1": 20.1,
+   "z1": -0.95,
+   "ymin": -4,
+   "ymax": 0.05,
+   "cam": {
+    "p": [
+     13.02,
+     0.25,
+     -11.52
+    ],
+    "t": [
+     16.28,
+     -2.78,
+     -9.25
+    ],
+    "fov": 66
+   },
+   "tone": null
+  },
+  {
+   "name": "거실",
+   "label": "거실",
+   "x0": 6,
+   "z0": -12.1,
+   "x1": 20.1,
+   "z1": -0.95,
+   "ymin": -4,
+   "ymax": 0.05,
+   "cam": {
+    "p": [
+     13.81,
+     1.82,
+     -1.03
+    ],
+    "t": [
+     11.61,
+     -1.13,
+     -4.42
+    ],
+    "fov": 66
+   },
+   "tone": null
+  },
+  {
+   "name": "서재 (임시)",
+   "label": "서재 (임시)",
+   "x0": -0.2,
+   "z0": -12.1,
+   "x1": 5.9,
+   "z1": -5.9,
+   "ymin": -4,
+   "ymax": -0.5,
+   "cam": {
+    "p": [
+     0.35,
+     -0.8500000000000001,
+     -6.3
+    ],
+    "t": [
+     4.2,
+     -3.4,
+     -10.2
+    ],
+    "fov": 66
+   },
+   "tone": null
+  },
+  {
+   "name": "식당 (임시)",
+   "label": "식당 (임시)",
+   "x0": 5.9,
+   "z0": -18.1,
+   "x1": 12.1,
+   "z1": -12.1,
+   "ymin": -4,
+   "ymax": -0.5,
+   "cam": {
+    "p": [
+     11.7,
+     -0.8500000000000001,
+     -12.5
+    ],
+    "t": [
+     7.6,
+     -3.4,
+     -16.6
+    ],
+    "fov": 66
+   },
+   "tone": null
+  },
+  {
+   "name": "부엌 (임시)",
+   "label": "부엌 (임시)",
+   "x0": 5.9,
+   "z0": -25.1,
+   "x1": 12.1,
+   "z1": -18.1,
+   "ymin": -4,
+   "ymax": -0.5,
+   "cam": {
+    "p": [
+     11.74,
+     -0.6699999999999999,
+     -18.38
+    ],
+    "t": [
+     8.8,
+     -3.5900000000000003,
+     -21.17
+    ],
+    "fov": 66
+   },
+   "tone": null
+  },
+  {
+   "name": "손님방 (임시)",
+   "label": "손님방 (임시)",
+   "x0": 13.9,
+   "z0": -18.1,
+   "x1": 20.1,
+   "z1": -12.1,
+   "ymin": -4,
+   "ymax": -0.5,
+   "cam": {
+    "p": [
+     19.7,
+     -0.8500000000000001,
+     -12.5
+    ],
+    "t": [
+     15.6,
+     -3.4,
+     -16.6
+    ],
+    "fov": 66
+   },
+   "tone": null
+  },
+  {
+   "name": "가상 공간 (현관 밖)",
+   "label": "가상 공간 (현관 밖)",
+   "x0": 20.45,
+   "z0": -16.1,
+   "x1": 40.400000000000006,
+   "z1": 4.1,
+   "ymin": -4.6,
+   "ymax": -1.6,
+   "cam": {
+    "p": [
+     21,
+     -1.85,
+     -6.5
+    ],
+    "t": [
+     50.3,
+     -2.5,
+     -6.5
+    ],
+    "fov": 72
+   },
+   "tone": {
+    "sat": 0,
+    "grad": 0,
+    "ink": 0.2,
+    "grain": 0,
+    "dither": 0.25,
+    "vig": 0.25
+   }
+  }
+ ],
+ "doors": [
+  {
+   "name": "bedroom",
+   "swing": 1.4922565104551517,
+   "y": 0,
+   "cx": 4.075,
+   "cz": 1.1,
+   "block": [
+    3.955,
+    0.6,
+    4.195,
+    1.6
+   ],
+   "locked": false,
+   "lines": [],
+   "pivot": [
+    4.075,
+    0,
+    0.6
+   ],
+   "pivot2": null
+  },
+  {
+   "name": "hallA",
+   "swing": -1.4922565104551517,
+   "y": 0,
+   "cx": 6.5,
+   "cz": 2.075,
+   "block": [
+    6,
+    1.955,
+    7,
+    2.1950000000000003
+   ],
+   "locked": true,
+   "lines": [
+    {
+     "t": "잠겨 있다.",
+     "w": "",
+     "n": ""
+    }
+   ],
+   "pivot": [
+    6,
+    0,
+    2.075
+   ],
+   "pivot2": null
+  },
+  {
+   "name": "hallB",
+   "swing": -1.4922565104551517,
+   "y": 0,
+   "cx": 9.5,
+   "cz": 2.075,
+   "block": [
+    9,
+    1.955,
+    10,
+    2.1950000000000003
+   ],
+   "locked": true,
+   "lines": [
+    {
+     "t": "잠겨 있다.",
+     "w": "",
+     "n": ""
+    }
+   ],
+   "pivot": [
+    9,
+    0,
+    2.075
+   ],
+   "pivot2": null
+  },
+  {
+   "name": "front",
+   "swing": 1.4922565104551517,
+   "y": -3.6,
+   "cx": 19.55,
+   "cz": -6.5,
+   "block": [
+    19.95,
+    -7.3,
+    20.2,
+    -5.7
+   ],
+   "locked": true,
+   "lines": [
+    {
+     "t": "현관문. 지금은 나갈 일이 없다.",
+     "w": "",
+     "n": ""
+    }
+   ],
+   "pivot": [
+    20.075,
+    -3.6,
+    -7.3
+   ],
+   "pivot2": [
+    20.075,
+    -3.6,
+    -5.7
+   ]
+  },
+  {
+   "name": "study",
+   "swing": -1.4922565104551517,
+   "y": -3.6,
+   "cx": 5.925,
+   "cz": -9,
+   "block": [
+    5.805,
+    -9.5,
+    6.045,
+    -8.5
+   ],
+   "locked": false,
+   "lines": [],
+   "pivot": [
+    5.925,
+    -3.6,
+    -9.5
+   ],
+   "pivot2": null
+  },
+  {
+   "name": "dining",
+   "swing": 1.4922565104551517,
+   "y": -3.6,
+   "cx": 9,
+   "cz": -12.075,
+   "block": [
+    8.5,
+    -12.194999999999999,
+    9.5,
+    -11.955
+   ],
+   "locked": false,
+   "lines": [],
+   "pivot": [
+    8.5,
+    -3.6,
+    -12.075
+   ],
+   "pivot2": null
+  },
+  {
+   "name": "guest",
+   "swing": 1.4922565104551517,
+   "y": -3.6,
+   "cx": 17,
+   "cz": -12.075,
+   "block": [
+    16.5,
+    -12.194999999999999,
+    17.5,
+    -11.955
+   ],
+   "locked": false,
+   "lines": [],
+   "pivot": [
+    16.5,
+    -3.6,
+    -12.075
+   ],
+   "pivot2": null
+  }
+ ],
+ "spots": [
+  {
+   "id": "clock",
+   "kind": "inspect",
+   "group": "bedroom",
+   "obj": "소희방/협탁",
+   "x": -3.55,
+   "y": 0,
+   "z": 4.75,
+   "r": 1,
+   "on": true,
+   "prompt": "",
+   "lines": [
+    {
+     "t": "“10시 34분. 오늘은 늦잠 좀 잤네.”",
+     "w": "",
+     "n": ""
+    }
+   ],
+   "secret": [
+    {
+     "t": "“…아직도 6시 56분이네.”",
+     "w": "",
+     "n": ""
+    }
+   ]
+  },
+  {
+   "id": "window",
+   "kind": "inspect",
+   "group": "bedroom",
+   "obj": "소희방/창틀",
+   "x": -2.2,
+   "y": 0,
+   "z": 5.55,
+   "r": 0.8,
+   "on": true,
+   "prompt": "",
+   "lines": [
+    {
+     "t": "“날씨 좋다.”",
+     "w": "",
+     "n": ""
+    },
+    {
+     "t": "하늘이 구름 한 점 없이 푸르다.",
+     "w": "",
+     "n": ""
+    }
+   ],
+   "secret": []
+  },
+  {
+   "id": "wardrobe",
+   "kind": "inspect",
+   "group": "bedroom",
+   "obj": "소희방/옷장",
+   "x": 2.2,
+   "y": 0,
+   "z": 4.85,
+   "r": 0.9,
+   "on": true,
+   "prompt": "",
+   "lines": [
+    {
+     "t": "“입을 옷이 너무 많아서 고민이야. 내일도 쇼핑을 나가기로 했어.”",
+     "w": "",
+     "n": ""
+    }
+   ],
+   "secret": []
+  },
+  {
+   "id": "mirror",
+   "kind": "inspect",
+   "group": "bedroom",
+   "obj": "소희방/화장대",
+   "x": -3.15,
+   "y": 0,
+   "z": 1.1,
+   "r": 0.9,
+   "on": true,
+   "prompt": "",
+   "lines": [
+    {
+     "t": "“…어라. 오늘따라 얼굴이 창백하네. 아프진 않은데…”",
+     "w": "",
+     "n": ""
+    }
+   ],
+   "secret": []
+  },
+  {
+   "id": "door_bedroom",
+   "kind": "door",
+   "group": "",
+   "obj": "",
+   "x": 4.075,
+   "y": 0,
+   "z": 1.1,
+   "r": 0.8,
+   "on": true,
+   "prompt": "",
+   "lines": [],
+   "secret": []
+  },
+  {
+   "id": "door_hallA",
+   "kind": "door",
+   "group": "",
+   "obj": "",
+   "x": 6.5,
+   "y": 0,
+   "z": 2.075,
+   "r": 0.7,
+   "on": true,
+   "prompt": "",
+   "lines": [],
+   "secret": []
+  },
+  {
+   "id": "door_hallB",
+   "kind": "door",
+   "group": "",
+   "obj": "",
+   "x": 9.5,
+   "y": 0,
+   "z": 2.075,
+   "r": 0.65,
+   "on": true,
+   "prompt": "",
+   "lines": [],
+   "secret": []
+  },
+  {
+   "id": "door_front",
+   "kind": "door",
+   "group": "",
+   "obj": "",
+   "x": 19.55,
+   "y": -3.6,
+   "z": -6.5,
+   "r": 1.3,
+   "on": true,
+   "prompt": "",
+   "lines": [],
+   "secret": []
+  },
+  {
+   "id": "door_study",
+   "kind": "door",
+   "group": "",
+   "obj": "",
+   "x": 5.925,
+   "y": -3.6,
+   "z": -9,
+   "r": 1.3,
+   "on": true,
+   "prompt": "",
+   "lines": [],
+   "secret": []
+  },
+  {
+   "id": "door_dining",
+   "kind": "door",
+   "group": "",
+   "obj": "",
+   "x": 9,
+   "y": -3.6,
+   "z": -12.075,
+   "r": 1.3,
+   "on": true,
+   "prompt": "",
+   "lines": [],
+   "secret": []
+  },
+  {
+   "id": "door_guest",
+   "kind": "door",
+   "group": "",
+   "obj": "",
+   "x": 17,
+   "y": -3.6,
+   "z": -12.075,
+   "r": 1.3,
+   "on": true,
+   "prompt": "",
+   "lines": [],
+   "secret": []
+  }
+ ],
+ "mats": [
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 0,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 0,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 1,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 2,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 2,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 3,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 3,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#f1e9dc",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 4,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 4,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 5,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 5,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 6,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#55794a",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 7,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#6a4636",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 8,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#6f9356",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 9,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#f1ece2",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 10,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 6,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 11,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#7e464b",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 12,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#c9a24a",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 13,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 7,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 14,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#3e2820",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 15,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#f2eee6",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 16,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#4a2f25",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 17,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#f6efe4",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 18,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 8,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 19,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 9,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 20,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#8a5f48",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 21,
+   "nearest": true
+  },
+  {
+   "kind": "basic",
+   "color": "#f3dfb8",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 22,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#efe6d6",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 23,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#1b1414",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 24,
+   "nearest": true
+  },
+  {
+   "kind": "basic",
+   "color": "#ffffff",
+   "tex": 10,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 25,
+   "nearest": false
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 11,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 26,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 12,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 27,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#b8964f",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 28,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#c8d5d9",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 29,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#e7b8c0",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 30,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#9b4f57",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 31,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 13,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 32,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#e9e3d8",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 33,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#e7a3b0",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 34,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#f2e2d6",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 35,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#d16f80",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 36,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 14,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 37,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 15,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 38,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 16,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 39,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#b5694a",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 40,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#5f8a4a",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 41,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#739e57",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 42,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 17,
+   "opacity": 1,
+   "alphaTest": 0.5,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 43,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#3a2a20",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 44,
+   "nearest": true
+  },
+  {
+   "kind": "basic",
+   "color": "#ffe7b0",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 45,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 18,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 46,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 19,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 47,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 20,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 48,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 21,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 49,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 22,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 50,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 23,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 51,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 24,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 52,
+   "nearest": true
+  },
+  {
+   "kind": "basic",
+   "color": "#d7ecf8",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 53,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#6c2e35",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 54,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 25,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 55,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 26,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 56,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 27,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 57,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 28,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 58,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#d8cfc0",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 59,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#2a201d",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 60,
+   "nearest": true
+  },
+  {
+   "kind": "basic",
+   "color": "#f08a3c",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 61,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#b8a99a",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 62,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 29,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 63,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 30,
+   "opacity": 1,
+   "alphaTest": 0.5,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 64,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#7b8a5c",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 65,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 31,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 66,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 32,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 67,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 33,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 68,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 34,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 69,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 35,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 70,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#7a9ab0",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 71,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 36,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 72,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 37,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 73,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 38,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 74,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#dfe3e6",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 75,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#9aa0a6",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 76,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#b9bec4",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 77,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 39,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 78,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#e2dccf",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 79,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#8f969c",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 80,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#1f1a1a",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 81,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#3a3433",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 82,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#5a5654",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 83,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#e8e8e8",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 84,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#e08a3c",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 85,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#b53a35",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 86,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#e0c35a",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 87,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#6c2e35",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 88,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#2f3d2a",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 89,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#8a8f94",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 90,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 40,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 91,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#cfd6e8",
+   "tex": 41,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 92,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 42,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 93,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 43,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 94,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 44,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 95,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 45,
+   "opacity": 1,
+   "alphaTest": 0.5,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 96,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 46,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 97,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 47,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 98,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#b9b2a6",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 99,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#a39c90",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 100,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 48,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 101,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#5a3a2c",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 102,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 49,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 103,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 50,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 104,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 51,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 105,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 52,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 106,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 53,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 107,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#e7e0d2",
+   "tex": -1,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 108,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 54,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 109,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 55,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 110,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 56,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 111,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 57,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 112,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 58,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 113,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 59,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 114,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 60,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 115,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 61,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 116,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 62,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 117,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 63,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 118,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 64,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 119,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 65,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 120,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 66,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 121,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 67,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 122,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 68,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 123,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 69,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 124,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 70,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 125,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 71,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 126,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 72,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 127,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 73,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 128,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 74,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 129,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 75,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 130,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 76,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 131,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 77,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 132,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 78,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 133,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 79,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 134,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 80,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 135,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 81,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 136,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 82,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 137,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 83,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 138,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 84,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 139,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 85,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 140,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 86,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 141,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 87,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 142,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 88,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 143,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 89,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 144,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 90,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 145,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 91,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 146,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 92,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 147,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 93,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 148,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 94,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 149,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 95,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 150,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 96,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 151,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 97,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 152,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 98,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 153,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 99,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 154,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 100,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 155,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 101,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 156,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 102,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 157,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 103,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 158,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 104,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 159,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#c9d6c0",
+   "tex": 105,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 160,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#c9d6c0",
+   "tex": 106,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 161,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#c9d6c0",
+   "tex": 107,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 162,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 108,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 163,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#e8c8b8",
+   "tex": 109,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 164,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#e8c8b8",
+   "tex": 110,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 165,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#e8c8b8",
+   "tex": 111,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 166,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#e8c8b8",
+   "tex": 112,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 167,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#e8c8b8",
+   "tex": 113,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 168,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 114,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 169,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 115,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 170,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#f3efe6",
+   "tex": 116,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 171,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#f3efe6",
+   "tex": 117,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 172,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#f3efe6",
+   "tex": 118,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 173,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 119,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 174,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 120,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 175,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#d4cde0",
+   "tex": 121,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 176,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#d4cde0",
+   "tex": 122,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 177,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#d4cde0",
+   "tex": 123,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 178,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 124,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 179,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 125,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 180,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 126,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 181,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 127,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 182,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 128,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 183,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 129,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 184,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 130,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 185,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 131,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 186,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 132,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 187,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 133,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 188,
+   "nearest": true
+  },
+  {
+   "kind": "lit",
+   "color": "#ffffff",
+   "tex": 134,
+   "opacity": 1,
+   "alphaTest": 0,
+   "side": "front",
+   "emissive": "#000000",
+   "id": 189,
+   "nearest": true
+  }
+ ],
+ "parts": [
+  {
+   "key": "t0",
+   "obj": -1,
+   "door": null
+  },
+  {
+   "key": "t1",
+   "obj": -1,
+   "door": null
+  },
+  {
+   "key": "o0",
+   "obj": 0,
+   "door": null
+  },
+  {
+   "key": "o1",
+   "obj": 1,
+   "door": null
+  },
+  {
+   "key": "o2",
+   "obj": 2,
+   "door": null
+  },
+  {
+   "key": "o3",
+   "obj": 3,
+   "door": null
+  },
+  {
+   "key": "o4",
+   "obj": 4,
+   "door": null
+  },
+  {
+   "key": "o5",
+   "obj": 5,
+   "door": null
+  },
+  {
+   "key": "o6",
+   "obj": 6,
+   "door": null
+  },
+  {
+   "key": "o7",
+   "obj": 7,
+   "door": null
+  },
+  {
+   "key": "o8",
+   "obj": 8,
+   "door": null
+  },
+  {
+   "key": "o9",
+   "obj": 9,
+   "door": null
+  },
+  {
+   "key": "o10",
+   "obj": 10,
+   "door": null
+  },
+  {
+   "key": "o11",
+   "obj": 11,
+   "door": null
+  },
+  {
+   "key": "o12",
+   "obj": 12,
+   "door": null
+  },
+  {
+   "key": "o13",
+   "obj": 13,
+   "door": null
+  },
+  {
+   "key": "o14",
+   "obj": 14,
+   "door": null
+  },
+  {
+   "key": "o15",
+   "obj": 15,
+   "door": null
+  },
+  {
+   "key": "o16_d0_1",
+   "obj": 16,
+   "door": [
+    0,
+    1
+   ]
+  },
+  {
+   "key": "o17",
+   "obj": 17,
+   "door": null
+  },
+  {
+   "key": "o18_d1_1",
+   "obj": 18,
+   "door": [
+    1,
+    1
+   ]
+  },
+  {
+   "key": "o19_d2_1",
+   "obj": 19,
+   "door": [
+    2,
+    1
+   ]
+  },
+  {
+   "key": "o20",
+   "obj": 20,
+   "door": null
+  },
+  {
+   "key": "o21",
+   "obj": 21,
+   "door": null
+  },
+  {
+   "key": "o22",
+   "obj": 22,
+   "door": null
+  },
+  {
+   "key": "o23",
+   "obj": 23,
+   "door": null
+  },
+  {
+   "key": "o24",
+   "obj": 24,
+   "door": null
+  },
+  {
+   "key": "o25",
+   "obj": 25,
+   "door": null
+  },
+  {
+   "key": "o26",
+   "obj": 26,
+   "door": null
+  },
+  {
+   "key": "o27",
+   "obj": 27,
+   "door": null
+  },
+  {
+   "key": "o28",
+   "obj": 28,
+   "door": null
+  },
+  {
+   "key": "o29",
+   "obj": 29,
+   "door": null
+  },
+  {
+   "key": "o30_d3_1",
+   "obj": 30,
+   "door": [
+    3,
+    1
+   ]
+  },
+  {
+   "key": "o30_d3_2",
+   "obj": 30,
+   "door": [
+    3,
+    2
+   ]
+  },
+  {
+   "key": "o30",
+   "obj": 30,
+   "door": null
+  },
+  {
+   "key": "o31",
+   "obj": 31,
+   "door": null
+  },
+  {
+   "key": "o32",
+   "obj": 32,
+   "door": null
+  },
+  {
+   "key": "o33",
+   "obj": 33,
+   "door": null
+  },
+  {
+   "key": "o34",
+   "obj": 34,
+   "door": null
+  },
+  {
+   "key": "o35",
+   "obj": 35,
+   "door": null
+  },
+  {
+   "key": "o36",
+   "obj": 36,
+   "door": null
+  },
+  {
+   "key": "o37",
+   "obj": 37,
+   "door": null
+  },
+  {
+   "key": "o38",
+   "obj": 38,
+   "door": null
+  },
+  {
+   "key": "o39",
+   "obj": 39,
+   "door": null
+  },
+  {
+   "key": "o40",
+   "obj": 40,
+   "door": null
+  },
+  {
+   "key": "o41",
+   "obj": 41,
+   "door": null
+  },
+  {
+   "key": "o42",
+   "obj": 42,
+   "door": null
+  },
+  {
+   "key": "o43",
+   "obj": 43,
+   "door": null
+  },
+  {
+   "key": "o44",
+   "obj": 44,
+   "door": null
+  },
+  {
+   "key": "o45_d4_1",
+   "obj": 45,
+   "door": [
+    4,
+    1
+   ]
+  },
+  {
+   "key": "o46",
+   "obj": 46,
+   "door": null
+  },
+  {
+   "key": "o47",
+   "obj": 47,
+   "door": null
+  },
+  {
+   "key": "o48",
+   "obj": 48,
+   "door": null
+  },
+  {
+   "key": "o49",
+   "obj": 49,
+   "door": null
+  },
+  {
+   "key": "o50",
+   "obj": 50,
+   "door": null
+  },
+  {
+   "key": "o51",
+   "obj": 51,
+   "door": null
+  },
+  {
+   "key": "o52_d5_1",
+   "obj": 52,
+   "door": [
+    5,
+    1
+   ]
+  },
+  {
+   "key": "o53",
+   "obj": 53,
+   "door": null
+  },
+  {
+   "key": "o54",
+   "obj": 54,
+   "door": null
+  },
+  {
+   "key": "o55",
+   "obj": 55,
+   "door": null
+  },
+  {
+   "key": "o56",
+   "obj": 56,
+   "door": null
+  },
+  {
+   "key": "o57",
+   "obj": 57,
+   "door": null
+  },
+  {
+   "key": "o58",
+   "obj": 58,
+   "door": null
+  },
+  {
+   "key": "o59",
+   "obj": 59,
+   "door": null
+  },
+  {
+   "key": "o60",
+   "obj": 60,
+   "door": null
+  },
+  {
+   "key": "o61",
+   "obj": 61,
+   "door": null
+  },
+  {
+   "key": "o62",
+   "obj": 62,
+   "door": null
+  },
+  {
+   "key": "o63",
+   "obj": 63,
+   "door": null
+  },
+  {
+   "key": "o64",
+   "obj": 64,
+   "door": null
+  },
+  {
+   "key": "o65",
+   "obj": 65,
+   "door": null
+  },
+  {
+   "key": "o66",
+   "obj": 66,
+   "door": null
+  },
+  {
+   "key": "o67",
+   "obj": 67,
+   "door": null
+  },
+  {
+   "key": "o68",
+   "obj": 68,
+   "door": null
+  },
+  {
+   "key": "o69",
+   "obj": 69,
+   "door": null
+  },
+  {
+   "key": "o70",
+   "obj": 70,
+   "door": null
+  },
+  {
+   "key": "o71",
+   "obj": 71,
+   "door": null
+  },
+  {
+   "key": "o72",
+   "obj": 72,
+   "door": null
+  },
+  {
+   "key": "o73",
+   "obj": 73,
+   "door": null
+  },
+  {
+   "key": "o74",
+   "obj": 74,
+   "door": null
+  },
+  {
+   "key": "o75",
+   "obj": 75,
+   "door": null
+  },
+  {
+   "key": "o76",
+   "obj": 76,
+   "door": null
+  },
+  {
+   "key": "o77",
+   "obj": 77,
+   "door": null
+  },
+  {
+   "key": "o78",
+   "obj": 78,
+   "door": null
+  },
+  {
+   "key": "o79",
+   "obj": 79,
+   "door": null
+  },
+  {
+   "key": "o80_d6_1",
+   "obj": 80,
+   "door": [
+    6,
+    1
+   ]
+  },
+  {
+   "key": "o81",
+   "obj": 81,
+   "door": null
+  },
+  {
+   "key": "o82",
+   "obj": 82,
+   "door": null
+  },
+  {
+   "key": "o83",
+   "obj": 83,
+   "door": null
+  },
+  {
+   "key": "o84",
+   "obj": 84,
+   "door": null
+  },
+  {
+   "key": "o85",
+   "obj": 85,
+   "door": null
+  },
+  {
+   "key": "t107",
+   "obj": -1,
+   "door": null
+  },
+  {
+   "key": "o104",
+   "obj": 104,
+   "door": null
+  },
+  {
+   "key": "o105",
+   "obj": 105,
+   "door": null
+  },
+  {
+   "key": "o106",
+   "obj": 106,
+   "door": null
+  },
+  {
+   "key": "o107",
+   "obj": 107,
+   "door": null
+  },
+  {
+   "key": "o108",
+   "obj": 108,
+   "door": null
+  },
+  {
+   "key": "o110",
+   "obj": 110,
+   "door": null
+  },
+  {
+   "key": "o111",
+   "obj": 111,
+   "door": null
+  },
+  {
+   "key": "o112",
+   "obj": 112,
+   "door": null
+  },
+  {
+   "key": "o113",
+   "obj": 113,
+   "door": null
+  },
+  {
+   "key": "o114",
+   "obj": 114,
+   "door": null
+  }
+ ]
+}

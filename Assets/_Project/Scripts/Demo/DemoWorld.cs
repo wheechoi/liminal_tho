@@ -10,10 +10,13 @@ namespace Liminal.Demo
     {
         public float x0, z0, x1, z1;
         [Tooltip("(z, 높이) 점들 — z가 작은 것부터. 비우면 높이 0")] public Vector2[] ramp;
+        [Tooltip("x 방향으로 기운 바닥이면 여기에 (x, 높이) 점들")] public Vector2[] rampX;
 
         public bool Contains(float x, float z) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
 
-        public float Height(float z)
+        public float Height(float x, float z) => rampX != null && rampX.Length > 0 ? Along(rampX, x) : Along(ramp, z);
+
+        static float Along(Vector2[] ramp, float z)
         {
             if (ramp == null || ramp.Length == 0) return 0;
             if (z <= ramp[0].x) return ramp[0].y;
@@ -31,6 +34,21 @@ namespace Liminal.Demo
     [Serializable]
     public class SolidBox { public float x0, z0, x1, z1, y0 = -0.6f, y1 = 1.6f; }
 
+    /// <summary>집 안의 여닫는 문. 닫혀 있으면 block 네모를 못 지나간다.</summary>
+    [Serializable]
+    public class HouseDoor
+    {
+        public string name;
+        public Transform leaf, leaf2;
+        [Tooltip("다 열렸을 때 돌아가는 각 (도)")] public float swing;
+        public float y;
+        public float x0, z0, x1, z1;
+        public bool locked;
+        public string[] lockedLines;
+        [HideInInspector] public float open, target;
+        [HideInInspector] public Quaternion rot0, rot20;
+    }
+
     /// <summary>카메라 구역: 소희가 이 네모 안에 있으면 이 고정 카메라로 바뀐다.</summary>
     [Serializable]
     public class CamZone
@@ -40,10 +58,12 @@ namespace Liminal.Demo
         public Vector3 pos, look;
         public float fov = 62;
 
-        public bool Contains(Vector3 p) => p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1;
+        [Tooltip("이 높이 범위에 있을 때만 (2층 집: 위층·아래층 구역이 겹침)")] public float y0 = -100, y1 = 100;
+
+        public bool Contains(Vector3 p) => p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1 && p.y >= y0 && p.y <= y1;
     }
 
-    public enum SpotKind { Door, Organ, Hide }
+    public enum SpotKind { Door, Organ, Hide, Inspect, HouseDoor }
 
     /// <summary>[E]로 조사하는 자리.</summary>
     [Serializable]
@@ -57,6 +77,8 @@ namespace Liminal.Demo
         [Tooltip("장기 이름 (심장·눈·간)")] public string label;
         [Tooltip("장기: 주우면 사라질 물건")] public GameObject obj;
         [Tooltip("숨는 곳: 숨었을 때 소희가 들어가 있는 자리")] public Vector3 inside;
+        [Tooltip("조사하면 나오는 글 (이름|대사)")] public string[] lines;
+        [Tooltip("집 문: DemoWorld.doors의 번호")] public int door = -1;
         public bool on = true;
     }
 
@@ -70,6 +92,12 @@ namespace Liminal.Demo
         public List<SolidBox> solids = new List<SolidBox>();
         public List<CamZone> zones = new List<CamZone>();
         public List<Spot> spots = new List<Spot>();
+        public List<HouseDoor> doors = new List<HouseDoor>();
+
+        [Header("집")]
+        public Vector3 houseStart;
+        public float houseYaw;
+        public Color houseSky = Color.black;
 
         [Header("끝 장면: 연구소 인큐베이터에 누워 올려다보는 시점")]
         public Vector3 wakePos;
@@ -86,7 +114,7 @@ namespace Liminal.Demo
             foreach (var w in walks)
             {
                 if (!w.Contains(x, z)) continue;
-                float h = w.Height(z);
+                float h = w.Height(x, z);
                 if (h - y <= 0.45f && y - h <= 0.7f && (best == null || h > best)) best = h;
             }
             return best;
@@ -102,6 +130,8 @@ namespace Liminal.Demo
                 float a = i * Mathf.PI / 4;
                 if (FloorAt(x + Mathf.Cos(a) * Body, z + Mathf.Sin(a) * Body, c.Value) == null) return null;
             }
+            foreach (var d in doors)   // 닫힌 문
+                if (d.target <= 0 && Mathf.Abs(c.Value - d.y) <= 1 && x > d.x0 - Body && x < d.x1 + Body && z > d.z0 - Body && z < d.z1 + Body) return null;
             foreach (var b in solids)
             {
                 if (c < b.y0 || c > b.y1) continue;
@@ -109,6 +139,20 @@ namespace Liminal.Demo
             }
             return c;
         }
+
+        void Awake() { foreach (var d in doors) { if (d.leaf) d.rot0 = d.leaf.localRotation; if (d.leaf2) d.rot20 = d.leaf2.localRotation; } }
+
+        void Update()
+        {
+            foreach (var d in doors)
+            {
+                d.open += (d.target - d.open) * Mathf.Min(1, Time.deltaTime * 5);
+                if (d.leaf) d.leaf.localRotation = d.rot0 * Quaternion.Euler(0, d.swing * d.open, 0);
+                if (d.leaf2) d.leaf2.localRotation = d.rot20 * Quaternion.Euler(0, -d.swing * d.open, 0);
+            }
+        }
+
+        public void ResetDoors() { foreach (var d in doors) d.open = d.target = 0; }
 
         public CamZone ZoneAt(Vector3 p)
         {
@@ -134,7 +178,7 @@ namespace Liminal.Demo
             Gizmos.color = new Color(0.3f, 0.9f, 0.4f);
             foreach (var w in walks)
             {
-                float ya = w.Height(w.z0), yb = w.Height(w.z1);
+                float ya = w.Height(w.x0, w.z0), yb = w.Height(w.x1, w.z1);
                 Vector3 a = new Vector3(w.x0, ya, w.z0), b = new Vector3(w.x1, ya, w.z0), c = new Vector3(w.x1, yb, w.z1), d = new Vector3(w.x0, yb, w.z1);
                 Gizmos.DrawLine(a, b); Gizmos.DrawLine(b, c); Gizmos.DrawLine(c, d); Gizmos.DrawLine(d, a);
             }

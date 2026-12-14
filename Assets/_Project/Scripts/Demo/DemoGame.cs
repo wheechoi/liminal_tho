@@ -8,12 +8,13 @@ using UnityEngine.UI;
 
 namespace Liminal.Demo
 {
-    public enum DemoStage { Flesh, Brick, Hotel, Stairs, End }
+    public enum DemoStage { House, Flesh, Brick, Hotel, Stairs, End }
 
     /// <summary>
     /// 데모 뒷부분의 진행 (목업의 단계 12~16): 살덩이 방 → (입) → 벽돌 복도 → 흑백 호텔(장기 3개 되찾기) → 어둠 속 계단 → 끊긴 끝에서 떨어짐 → 눈뜸.
     /// [E] 조사(문·장기·숨는 곳), 대사창, 목표 글자, 암전을 여기서 다룬다. 대사는 목업의 LINES와 같다.
-    /// 시험용: 숫자 키 1~4 = 그 방에서 바로 시작.
+    /// 집(House)은 아직 자유롭게 돌아다니기만 된다 (앞부분 이야기 단계 1~11은 다음 작업).
+    /// 시험용: 숫자 키 1 = 집, 2 = 살덩이 방, 3 = 벽돌 복도, 4 = 흑백 호텔, 5 = 계단에서 바로 시작.
     /// </summary>
     public class DemoGame : MonoBehaviour
     {
@@ -22,8 +23,8 @@ namespace Liminal.Demo
         public DemoCamera rig;
         public ScreenTone tone;
         public InputActionReference interact;
-        public DemoStage startStage = DemoStage.Flesh;
-        [Tooltip("단계 순서대로(살덩이 방·벽돌 복도·흑백 호텔·계단·연구소) — 지금 있는 방만 켠다 (어둠 속에서 옆방이 비쳐 보이지 않게)")] public GameObject[] rooms;
+        public DemoStage startStage = DemoStage.House;
+        [Tooltip("단계 순서대로(집·살덩이 방·벽돌 복도·흑백 호텔·계단·연구소) — 지금 있는 방만 켠다 (어둠 속에서 옆방이 비쳐 보이지 않게)")] public GameObject[] rooms;
 
         [Header("화면 글자")]
         public TMP_Text prompt;
@@ -68,7 +69,7 @@ namespace Liminal.Demo
             CloseLines(); Organs = 0; hiding = null; player.Show(true);
             if (tone) tone.warp = 0;
             if (endCard) endCard.gameObject.SetActive(false);
-            rig.ClearOverride();
+            rig.ClearOverride(); world.ResetDoors();
             foreach (var sp in world.spots)
             {
                 sp.on = sp.kind != SpotKind.Door;
@@ -77,6 +78,7 @@ namespace Liminal.Demo
             }
             switch (s)
             {
+                case DemoStage.House: StartCoroutine(Room(s, world.houseStart, world.houseYaw, null, null, "")); break;
                 case DemoStage.Flesh: StartCoroutine(Room(s, new Vector3(67, 0, 32.8f), 180, LFlesh, "mouth", "저 입으로 가자")); break;
                 case DemoStage.Brick: StartCoroutine(Room(s, new Vector3(140, 0, 3.2f), 0, LBrick, "brick_exit", "복도 끝까지 가자")); break;
                 case DemoStage.Hotel: StartCoroutine(Room(s, new Vector3(120, 0, 3.5f), 0, LHotel, "hotel_exit", "떼인 것들을 되찾자 (0/3)")); break;
@@ -89,10 +91,11 @@ namespace Liminal.Demo
             var kb = Keyboard.current;
             if (kb != null)
             {
-                if (kb.digit1Key.wasPressedThisFrame) Begin(DemoStage.Flesh);
-                else if (kb.digit2Key.wasPressedThisFrame) Begin(DemoStage.Brick);
-                else if (kb.digit3Key.wasPressedThisFrame) Begin(DemoStage.Hotel);
-                else if (kb.digit4Key.wasPressedThisFrame) Begin(DemoStage.Stairs);
+                if (kb.digit1Key.wasPressedThisFrame) Begin(DemoStage.House);
+                else if (kb.digit2Key.wasPressedThisFrame) Begin(DemoStage.Flesh);
+                else if (kb.digit3Key.wasPressedThisFrame) Begin(DemoStage.Brick);
+                else if (kb.digit4Key.wasPressedThisFrame) Begin(DemoStage.Hotel);
+                else if (kb.digit5Key.wasPressedThisFrame) Begin(DemoStage.Stairs);
             }
 
             if (toastLeft > 0 && (toastLeft -= Time.deltaTime) <= 0) SetText(toast, "");
@@ -114,7 +117,7 @@ namespace Liminal.Demo
         /// <summary>[E]: 대사 넘기기 → 숨은 곳에서 나오기 → 가까운 자리 조사.</summary>
         public void Interact()
         {
-            if (Stage == DemoStage.End && !Busy) { Begin(DemoStage.Flesh); return; }   // 끝 화면에서 [E] = 처음부터
+            if (Stage == DemoStage.End && !Busy) { Begin(startStage); return; }   // 끝 화면에서 [E] = 처음부터
             if (lineAt >= 0) { NextLine(); return; }
             if (Busy) return;
             if (hiding != null)
@@ -131,6 +134,14 @@ namespace Liminal.Demo
                     s.on = false; if (s.obj) s.obj.SetActive(false); Organs++;
                     Toast($"{s.label} 되찾음 ({Organs}/3)");
                     if (Stage == DemoStage.Hotel) SetGoal(Organs < 3 ? $"떼인 것들을 되찾자 ({Organs}/3)" : "복도 끝의 문으로 가자");
+                    break;
+                case SpotKind.Inspect:
+                    if (s.lines != null && s.lines.Length > 0) Say(s.lines);
+                    break;
+                case SpotKind.HouseDoor:
+                    var hd = world.doors[s.door];
+                    if (hd.locked) { if (hd.lockedLines != null && hd.lockedLines.Length > 0) Say(hd.lockedLines); }
+                    else { hd.target = hd.target > 0 ? 0 : 1; s.prompt = hd.target > 0 ? "[E] 문 닫기" : "[E] 문 열기"; }
                     break;
                 case SpotKind.Hide:
                     hiding = s; s.prompt = "[E] 나오기"; player.Show(false);
@@ -161,6 +172,7 @@ namespace Liminal.Demo
             yield return Fade(fade ? fade.color.a : 0, 1, 0.6f);
             Stage = s;
             ShowRoom((int)s);
+            rig.GetComponent<UnityEngine.Camera>().backgroundColor = s == DemoStage.House ? world.houseSky : Color.black;
             player.Warp(pos, yaw); rig.Refresh();
             yield return new WaitForSeconds(0.4f);
             yield return Fade(1, 0, 0.9f);
