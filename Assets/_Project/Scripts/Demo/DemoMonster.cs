@@ -118,18 +118,26 @@ namespace Liminal.Demo
                 Vector3 pp = pole - d * Vector3.Dot(pole, d); if (pp.sqrMagnitude < 1e-6f) pp = Vector3.up; pp.Normalize();
                 Vector3 E = S + d * (ca * L.a) + pp * (sa * L.a);
 
-                Seg(up[i], S, E); Seg(lo[i], E, F);
-                if (i < joint.Length && joint[i]) joint[i].localPosition = Mx(E);
+                Vector3 o = Mx(E - (S + F) / 2), sf = Mx(F - S);   // 관절이 튀어나오는 바깥쪽 — 근육·팔꿈치 뼈가 늘 이쪽을 보게 마디를 돌린다
+                Seg(up[i], S, E, o); Seg(lo[i], E, F, o);
+                if (i < joint.Length && joint[i])
+                {
+                    joint[i].localPosition = Mx(E);
+                    Vector3 z = sf - o * (Vector3.Dot(sf, o) / Mathf.Max(o.sqrMagnitude, 1e-8f));
+                    if (o.sqrMagnitude > 1e-8f && z.sqrMagnitude > 1e-8f) joint[i].localRotation = Quaternion.LookRotation(z, o);
+                }
                 if (i < hand.Length && hand[i]) hand[i].localPosition = Mx(F);
             }
         }
 
-        // 토막 하나를 A에서 B까지 (원래 길이 1짜리 원통)
-        static void Seg(Transform t, Vector3 a, Vector3 b)
+        // 토막 하나를 A에서 B까지 (길이 1짜리 마디). +y = 뻗는 쪽, +z = 바깥쪽 o (블렌더 sp_actors.mon_pose와 같은 규칙)
+        static void Seg(Transform t, Vector3 a, Vector3 b, Vector3 o)
         {
             if (!t) return;
-            Vector3 A = Mx(a), B = Mx(b), d = B - A; float len = Mathf.Max(d.magnitude, .001f);
-            t.localPosition = (A + B) / 2; t.localScale = new Vector3(1, len, 1); t.localRotation = Quaternion.FromToRotation(Vector3.up, d / len);
+            Vector3 A = Mx(a), B = Mx(b), d = B - A; float len = Mathf.Max(d.magnitude, .001f); d /= len;
+            Vector3 z = o - d * Vector3.Dot(o, d);
+            t.localPosition = (A + B) / 2; t.localScale = new Vector3(1, len, 1);
+            t.localRotation = z.sqrMagnitude > 1e-8f ? Quaternion.LookRotation(z, d) : Quaternion.FromToRotation(Vector3.up, d);
         }
     }
 }

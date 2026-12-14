@@ -143,6 +143,12 @@ def preview_actors(folder):
             q = [o.matrix_world @ Vector(c) for c in o.bound_box]; t = Vector([min(v[k] for v in q) for k in range(3)]); t = Vector((sum(v.x for v in q) / 8, sum(v.y for v in q) / 8, t.z + .07))
             cam.location = t + d.normalized() * .55; cam.rotation_euler = (t - cam.location).to_track_quat('-Z', 'Y').to_euler()
             sc.render.filepath = os.path.join(folder, 'a_%s_%s.png' % (actor, name)); bpy.ops.render.render(write_still=True)
+        for name, key, d, far in (('monarm', 'J_0', Vector((.55, -1, .15)), 1.5), ('monleg', 'J_2', Vector((1, .45, .2)), 1.3), ('monelbow', 'J_0', Vector((1, .1, .1)), .7)):   # 괴물 팔·다리·팔꿈치
+            o = bpy.data.objects.get('%s__%s' % (actor, key))
+            if not o: continue
+            t = o.matrix_world.translation - Vector((0, 0, .22 if far > 1 else 0))
+            cam.location = t + d.normalized() * far; cam.rotation_euler = (t - cam.location).to_track_quat('-Z', 'Y').to_euler()
+            sc.render.filepath = os.path.join(folder, 'a_%s_%s.png' % (actor, name)); bpy.ops.render.render(write_still=True)
         for o in shown: o.hide_render = True
 
 def preview(folder, look):
@@ -169,6 +175,7 @@ def preview(folder, look):
     bpy.data.objects.remove(cam, do_unlink=True)
 
 sp_furniture.setup(D)
+if 'mon' in D['rigs']: sp_actors.mon_pose(D['rigs']['mon'])     # 괴물 팔다리 마디의 방향 (근육·팔꿈치 뼈가 제자리에 오게)
 sp_bake.ONE_SIDED = {'h%d' % i for i, m in enumerate(D['mats']) if m['side'] != 'both'}
 RES = int(ARGV[ARGV.index('--shade') + 1]) if '--shade' in ARGV else 4096     # 그늘 지도 크기 (0 = 굽지 않음: 모양만 빨리 확인할 때)
 if '--actors' in ARGV:                                                         # 인물만: 확인용 그림(--preview) 또는 SP_DemoActors.fbx만 다시 뽑기 (집은 안 건드림 — 그늘을 다시 굽지 않아도 됨)

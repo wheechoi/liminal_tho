@@ -1,11 +1,13 @@
 # 인물 다듬기 — 목업·작업실이 공·원통을 이어 만든 인물을 블렌더에서 손본다.
 #   사람(엄마·미희·아빠·소희): 팔다리를 더 매끈하게(끝을 둥글게 막음), 손(손바닥 + 손가락 넷 + 엄지), 신발(밑창·코·굽)
 #     얼굴·머리카락·옷은 작업실에서 정한 그대로 둔다 (작업실에서 색·차림을 바꾸면 따라감)
-#   괴물: 몸통(덩어리들을 하나로 녹여 붙이고 등뼈·갈비뼈가 드러나게), 머리(눈두덩·눈구멍·턱), 목(목뼈 마디), 뼈가 드러난 팔다리, 관절, 갈고리 손가락
+#   괴물: 몸통(덩어리들을 하나로 녹여 붙이고 등뼈·갈비뼈가 드러나게), 머리(눈두덩·눈구멍·턱), 목(목뼈 마디),
+#     팔다리(근육·힘줄·골이 있는 살 — 뿌리는 굵고 끝은 가죽만, 팔꿈치 뒤로 솟은 뼈), 손발(손등 힘줄·마디 꺾인 손가락·검은 발톱)
+#     팔다리 마디의 방향은 mon_pose가 정한다 (+z = 관절이 튀어나오는 바깥쪽) — 유니티 DemoMonster.cs도 같은 규칙
 #   쓰는 곳: sp_house.py (데모용 SP_DemoActors.fbx: 엄마·미희·괴물), sp_npc_polish.py (작업실에서 뽑은 .dae: 아빠 포함 전부)
 #   조각은 마디(관절) 기준 좌표, 목업 기준 (y가 위, 앞 = +z).
 import bpy, bmesh, math
-from mathutils import Vector
+from mathutils import Vector, noise
 import sp_furniture as F
 
 UP = Vector((0, 1, 0)); X = Vector((1, 0, 0)); Z = Vector((0, 0, 1))
@@ -122,6 +124,7 @@ def person(kind, ms):
 
 
 # ---------------- 괴물 ----------------
+CLAW = None   # 발톱 재질 = 입 안의 검붉은 색 (새 재질을 만들지 않는다 — 인물만 다시 뽑을 때 집 쪽 재질 번호와 겹치지 않게)
 TRI = 1.2      # 괴물 살갗 무늬: 1m에 이만큼 되풀이 (세 방향에서 비추듯 입힘 — 녹여 붙인 덩어리에는 원래의 무늬 좌표가 없다)
 
 
@@ -170,41 +173,150 @@ def mon_neck(m, out):
     out.add(m['mat'], F.lathe(prof, 12), (c.x, 0, c.z), sharp=80, tri=TRI)
 
 
-def mon_bone(m, out):
-    """팔다리 마디 (길이 1짜리 원통, 마디가 길이를 늘림): 가운데가 가늘고 양 끝 관절 쪽이 불거진 뼈"""
-    c, e = F.bbox(m); R = max(e.x, e.z); prof = []
-    for i in range(13):
-        t = -1 + 2 * i / 12; k = .58 + .42 * abs(t) ** 2.4 + (.16 if abs(t) > .8 else 0)
-        prof.append((R * k, c.y + e.y * t))
-    out.add(m['mat'], F.lathe(prof, 10), (c.x, 0, c.z), sharp=80, tri=TRI * 2)
-    out.add(m['mat'], F.tube([Vector((c.x + R * .5, c.y - e.y * .9, c.z)), Vector((c.x + R * .62, c.y, c.z)), Vector((c.x + R * .5, c.y + e.y * .9, c.z))], R * .22, 5), sharp=80, tri=TRI * 2)   # 힘줄
+def mon_pose(r):
+    """팔다리 마디의 방향을 정한다: +y = 마디가 뻗는 쪽, +z = 관절이 꺾여 튀어나오는 바깥쪽 (관절 조각은 +y가 바깥쪽).
+    근육·팔꿈치 뼈가 늘 제자리에 오게 — 유니티(DemoMonster.Seg)도 같은 규칙으로 돌린다"""
+    from mathutils import Matrix
+    nd = {n['name']: n for n in r['nodes']}
+    def put(n, ay, az):
+        ay = ay.normalized(); az = (az - ay * az.dot(ay)).normalized(); q = Matrix((ay.cross(az), ay, az)).transposed().to_quaternion()
+        n['quat'] = [round(q.x, 5), round(q.y, 5), round(q.z, 5), round(q.w, 5)]
+    for i in range(4):
+        if 'Up_%d' % i not in nd: continue
+        E = Vector(nd['J_%d' % i]['pos']); S = Vector(nd['Up_%d' % i]['pos']) * 2 - E; Fo = Vector(nd['Hd_%d' % i]['pos']); o = E - (S + Fo) / 2
+        put(nd['Up_%d' % i], E - S, o); put(nd['Lo_%d' % i], Fo - E, o); put(nd['J_%d' % i], o, Fo - S)
 
 
-def mon_hand(ms, out):
-    """손: 납작한 손바닥 + 마디가 꺾인 갈고리 손가락"""
-    palm = max(ms, key=lambda m: m['n']); pc, pe = F.bbox(palm)
-    bm = ell(pc, (pe.x * .95, pe.y * .8, pe.z), 8, 14)
-    for v in bm.verts:
-        if v.co.y < pc.y - pe.y * .45: v.co.y = pc.y - pe.y * .45
-    out.add(palm['mat'], bm, sharp=70, tri=TRI * 2)
-    for m in ms:
-        if m is palm: continue
-        pts = pts_of(m); tip = max(pts, key=lambda p: (p - pc).length); cen = sum(pts, Vector()) / len(pts); base = cen + (cen - tip) * .9
-        dn = Vector((tip.x - pc.x, 0, tip.z - pc.z)).normalized(); base = pc + dn * min(pe.x, pe.z) * .8 + Vector((0, pe.y * .2, 0))
-        d = tip - base; L = d.length; k1 = base + d * .45 + Vector((0, L * .22, 0)); k2 = base + d * .8 + Vector((0, L * .1, 0)); end = tip + d * .12 - Vector((0, L * .2, 0))
-        path = F.curve(base, k1 + Vector((0, L * .1, 0)), k2, 4)[:-1] + F.curve(k2, k2 + d * .12, end, 3)
-        r0 = max(.011, L * .07); rr = [r0 * (1.1 if i in (0, 2, 4) else .85) * (1 - .1 * i) for i in range(len(path))]; rr[-1] = .002; rr[-2] = r0 * .35
-        out.add(m['mat'], F.tube(path, rr, 6), sharp=80, tri=TRI * 2)
+def rough(bm, seed, amp):
+    """살갗을 울퉁불퉁하게 (큰 굴곡 + 잔 굴곡)"""
+    bm.normal_update(); o = Vector((seed * 7.3 + 1, seed * 3.1, seed * 5.7))
+    for v in bm.verts: v.co += v.normal * (noise.noise(v.co * 15 + o) * amp + noise.noise(v.co * 42 + o) * amp * .4)
+    return bm
+
+
+def cord(p0, p1, p2, r0, r1, n=7, seg=8, rm=None):
+    """휘는 대롱 (근육·힘줄·뼈). 굵기는 r0 → (가운데 rm) → r1"""
+    pts = F.curve(p0, p1, p2, n); rm = (r0 + r1) / 2 if rm is None else rm
+    rr = [(r0 + (rm - r0) * t * 2) if t < .5 else (rm + (r1 - rm) * (t - .5) * 2) for t in (i / n for i in range(n + 1))]
+    return F.tube(pts, rr, seg)
+
+
+def loft(L, R, sx, base, bumps, bow=0.0, rings=46, seg=30):
+    """살이 붙은 팔다리 한 마디: 길이 L의 굽은 기둥인데, 굵기가 자리마다 다르다.
+    base(t) = 그 높이의 굵기 (R의 몇 배, t = 0 뿌리 … 1 끝). bumps = 근육·힘줄·골: (t, 각도°, 길이 쪽 퍼짐, 둘레 쪽 퍼짐°, 높이). 각도 90° = 바깥쪽(+z)"""
+    bm = bmesh.new(); ring = []
+    for i in range(rings + 1):
+        t = i / rings; cap = min(1.0, math.sqrt(max(0.0, 1 - (1 - min(t / .07, 1)) ** 2)), math.sqrt(max(0.0, 1 - (1 - min((1 - t) / .07, 1)) ** 2))); r0 = R * base(t) * max(cap, .05); row = []
+        for k in range(seg):
+            a = math.degrees(k / seg * math.tau); d = 0.0
+            for t0, a0, st, sa, amp in bumps:
+                da = (a - a0 + 180) % 360 - 180; d += amp * math.exp(-((t - t0) / st) ** 2 / 2 - (da / sa) ** 2 / 2)
+            r = r0 * max(.3, 1 + d); row.append(bm.verts.new((sx * math.cos(math.radians(a)) * r, -L / 2 + L * t, math.sin(math.radians(a)) * r + bow * R * 4 * t * (1 - t))))
+        ring.append(row)
+    for a, b in zip(ring, ring[1:]):
+        for k in range(seg): bm.faces.new((a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]))
+    bm.faces.new(ring[0]); bm.faces.new(ring[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return bm
+
+
+def loft(L, R, sx, base, bumps, bow=0.0, ext=(0, 0), rings=46, seg=30):
+    """살이 붙은 팔다리 한 마디: 길이 L의 굽은 기둥인데, 굵기가 자리마다 다르다.
+    base(t) = 그 높이의 굵기 (R의 몇 배, t = 0 뿌리 … 1 끝). bumps = 근육·힘줄·골: (t, 각도°, 길이 쪽 퍼짐, 둘레 쪽 퍼짐°, 높이). 각도 90° = 바깥쪽(+z). ext = 양 끝을 관절 너머로 더 내미는 길이 (R의 몇 배) — 이웃 마디와 겹쳐 이음매가 안 보이게"""
+    bm = bmesh.new(); ring = []
+    for i in range(rings + 1):
+        t = i / rings; cap = min(1.0, math.sqrt(max(0.0, 1 - (1 - min(t / .11, 1)) ** 2)), math.sqrt(max(0.0, 1 - (1 - min((1 - t) / .11, 1)) ** 2))); r0 = R * base(t) * max(cap, .05); row = []
+        for k in range(seg):
+            a = math.degrees(k / seg * math.tau); d = 0.0
+            for t0, a0, st, sa, amp in bumps:
+                da = (a - a0 + 180) % 360 - 180; d += amp * math.exp(-((t - t0) / st) ** 2 / 2 - (da / sa) ** 2 / 2)
+            r = r0 * max(.3, 1 + d); row.append(bm.verts.new((sx * math.cos(math.radians(a)) * r, -L / 2 - ext[0] * R + (L + (ext[0] + ext[1]) * R) * t, math.sin(math.radians(a)) * r + bow * R * 4 * t * (1 - t))))
+        ring.append(row)
+    for a, b in zip(ring, ring[1:]):
+        for k in range(seg): bm.faces.new((a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]))
+    bm.faces.new(ring[0]); bm.faces.new(ring[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return bm
+
+
+def mon_upper(m, out, L, sx, seed):
+    """윗마디 (어깨 → 팔꿈치): 뿌리는 굵고 근육이 덮이고, 팔꿈치 쪽으로 가늘어지며 힘줄과 오금만 남는다. 끝에는 관절 머리 두 개"""
+    c, e = F.bbox(m); R = max(e.x, e.z); h = L / 2; V = lambda x, y, z: Vector((sx * x * R, y, z * R))
+    E = lambda x, y, z, a, b, cc: ell(V(x, y, z), (a * R, b, cc * R), 8, 12)
+    base = lambda t: 1.4 - .58 * (t * t * (3 - 2 * t))
+    bumps = [(.24, 90, .2, 40, .36), (.44, 270, .19, 38, .4), (.26, 185, .13, 26, .2), (.36, 0, .13, 26, .18), (.12, 300, .09, 34, .14),   # 근육
+             (.35, 135, .3, 9, -.22), (.4, 45, .3, 9, -.22), (.45, 225, .25, 9, -.22), (.45, 315, .25, 9, -.22),                               # 근육 사이의 골
+             (.74, 0, .16, 34, -.2), (.74, 180, .16, 34, -.2),                                                                            # 팔꿈치 위 양옆이 팬다
+             (.72, 90, .2, 13, .2), (.8, 238, .2, 11, .24), (.8, 302, .2, 11, .24), (.86, 270, .13, 15, -.26),                             # 힘줄과 오금
+             (.5, 130, .05, 14, .09), (.3, 40, .04, 12, .08)]                                                                             # 혹
+    parts = [loft(L, R, sx, base, bumps, bow=.3, ext=(.2, .7)),
+             E(0, -h + R * .15, .05, 1.5, R * 1.5, 1.5),                                                                                 # 어깨 (몸통의 어깨 덩어리를 덮는다)
+             E(.6, h - R * .15, -.05, .58, R * .7, .8), E(-.6, h - R * .15, -.05, .58, R * .7, .8)]                                          # 관절 머리 둘
+    bm = rough(fuse(parts, max(.0075, R * .1), 3), seed, .0035)
+    for v in bm.verts: v.co.y /= L
+    out.add(m['mat'], bm, sharp=80, tri=TRI * 2)
+
+
+def mon_lower(m, out, L, sx, seed):
+    """아랫마디 (팔꿈치 → 손목): 장딴지는 불룩하고 손목으로 갈수록 가죽만 남는다. 정강이 뼈 능선, 뒤꿈치 힘줄, 팔꿈치 뒤로 솟은 뼈"""
+    c, e = F.bbox(m); R = max(e.x, e.z); h = L / 2; V = lambda x, y, z: Vector((sx * x * R, y, z * R))
+    E = lambda x, y, z, a, b, cc: ell(V(x, y, z), (a * R, b, cc * R), 8, 12)
+    base = lambda t: 1.32 - .7 * (t * t * (3 - 2 * t)) ** .8 + .3 * math.exp(-((t - 1) / .07) ** 2)
+    bumps = [(.2, 270, .17, 60, .42), (.16, 60, .12, 40, .16), (.12, 150, .1, 40, .14),                                                    # 장딴지와 팔꿈치 아래 근육
+             (.55, 90, .4, 11, .2),                                                                                                       # 정강이 뼈 능선
+             (.62, 10, .25, 32, -.24), (.62, 170, .25, 32, -.24), (.2, 200, .16, 9, -.2), (.2, 340, .16, 9, -.2),                                                                            # 양옆이 팬다
+             (.68, 270, .25, 10, .26), (.7, 238, .2, 13, -.14), (.7, 302, .2, 13, -.14),                                                    # 뒤꿈치 힘줄과 그 양옆 골
+             (.93, 0, .04, 30, .3), (.9, 180, .04, 30, .24), (.4, 200, .04, 14, .1)]                                                       # 복사뼈, 혹
+    parts = [loft(L, R, sx, base, bumps, bow=.45, ext=(.8, .25)),
+             cord(V(0, -h + R * 1.0, .6), V(0, -h - R * .1, 1.2), V(0, -h - R * 1.0, 1.45), R * .75, R * .12, seg=8),                        # 팔꿈치 뒤로 솟은 뼈
+             cord(V(.1, -L * .02, .95), V(.1, -L * .02 - R * .4, 1.5), V(.1, -L * .02 - R * 1.1, 1.75), R * .4, R * .08, seg=6)]              # 정강이의 뼈 가시 하나
+    bm = rough(fuse(parts, max(.0066, R * .11), 3), seed, .0035)
+    for v in bm.verts: v.co.y /= L
+    out.add(m['mat'], bm, sharp=80, tri=TRI * 2)
+
+
+def mon_joint(m, out, s, sx, seed):
+    """관절: 두 마디 사이를 메우는 살갗 — 무릎뼈(+y = 꺾여 튀어나온 쪽)가 살짝 불거진다"""
+    R = s * .5; V = lambda x, y, z: Vector((sx * x * R, y * R, z * R)); E = lambda x, y, z, a, b, cc: ell(V(x, y, z), (a * R, b * R, cc * R), 8, 12)
+    parts = [E(0, -.1, 0, .66, .6, .7), E(0, .34, 0, .44, .36, .55)]
+    bm = rough(fuse(parts, R * .11, 3), seed, R * .06)
+    for v in bm.verts: v.co /= s
+    out.add(m['mat'], bm, sharp=80, tri=TRI * 4)
+
+
+def mon_hand(ms, out, sx, seed):
+    """손발: 손목이 내려앉는 두툼한 손등 + 손등의 힘줄 + 마디마다 꺾이는 손가락 + 검은 갈고리 발톱. 바닥(y = 0)을 짚는다"""
+    palm = max(ms, key=lambda m: m['n']); pc, pe = F.bbox(palm); fingers = [m for m in ms if m is not palm]; W = max(pe.x, pe.z)
+    top = Vector((0, .075, -.005))
+    parts = [ell((pc.x, .03, pc.z), (pe.x * .8, .03, pe.z * .8), 8, 14),                          # 손바닥
+             ell((0, .045, -.005), (W * .5, .05, W * .52), 8, 12),                                 # 손목이 앉는 손등
+             ell((0, .028, pc.z - pe.z * .7), (W * .4, .028, W * .36), 6, 10)]                     # 뒤꿈치
+    claws = []; n = len(fingers); dirs = []
+    for m in fingers:
+        pts = pts_of(m); tip = max(pts, key=lambda p: (p - pc).length); dirs.append((Vector((tip.x - pc.x, 0, tip.z - pc.z)).normalized(), tip))
+    back = Vector((-.6 * sx, 0, -.8)).normalized(); dirs.append((back, pc + back * (W * 1.0)))      # 뒤로 난 며느리발톱
+    for k, (dn, tip) in enumerate(dirs):
+        spur = k == n; Lf = (Vector((tip.x, 0, tip.z)) - Vector((pc.x, 0, pc.z))).length - min(pe.x, pe.z) * .55; Lf *= .9 if spur else 1.05
+        r0 = max(.016, W * .14) * (.8 if spur else 1); b = pc + dn * min(pe.x, pe.z) * .6; b.y = .04
+        k1 = b + dn * Lf * .42 + Vector((0, Lf * .3 + .015, 0)); k2 = b + dn * Lf * .78 + Vector((0, Lf * .12 + .012, 0)); end = b + dn * Lf; end.y = r0 * .6
+        parts += [F.tube([b, (b + k1) / 2, k1], [r0 * 1.1, r0 * .8, r0 * .95], 8), F.tube([k1, (k1 + k2) / 2, k2], [r0 * .92, r0 * .68, r0 * .8], 8), F.tube([k2, end], [r0 * .78, r0 * .6], 8)]
+        parts += [ell(b, (r0 * 1.2,) * 3, 6, 8), ell(k1 + Vector((0, r0 * .2, 0)), (r0 * 1.12,) * 3, 6, 8), ell(k2 + Vector((0, r0 * .15, 0)), (r0 * .95,) * 3, 6, 8), ell(end, (r0 * .68,) * 3, 6, 8)]   # 손가락 마디
+        if not spur: parts.append(cord(top, (top + b) / 2 + Vector((0, .012, 0)), b + Vector((0, r0 * .5, 0)), r0 * .5, r0 * .45, seg=6))          # 손등의 힘줄
+        c0 = end + Vector((0, r0 * .2, 0)); c2 = end + dn * (Lf * .32 + .03); c2.y = .0
+        claws.append(cord(c0, c0 + dn * Lf * .2 + Vector((0, r0 * .9, 0)), c2, r0 * .58, .0015, n=6, seg=7))
+    bm = fuse(parts, .0066, 3)
+    for v in bm.verts: v.co.y = max(v.co.y, .002)
+    out.add(palm['mat'], rough(bm, seed, .003), sharp=80, tri=TRI * 2)
+    for c in claws: out.add(CLAW if CLAW is not None else palm['mat'], c, sharp=60)
 
 
 def monster(node, ms):
-    name = node['name']; out = F.world()
+    name = node['name']; out = F.world(); i = int(name[-1]) if name[-1].isdigit() else 0; sx = 1 if i % 2 == 0 else -1
     if name == 'Body': mon_body(ms, out)
     elif name == 'Head': mon_head(ms, out)
     elif name == 'Neck': mon_neck(ms[0], out)
-    elif name[:3] in ('Up_', 'Lo_'): mon_bone(ms[0], out)
-    elif name[:3] == 'Hd_': mon_hand(ms, out)
-    elif name[:2] == 'J_': c, e = F.bbox(ms[0]); out.add(ms[0]['mat'], ell(c, (e.x * .9, e.y, e.z * 1.05), 8, 14), sharp=80, tri=TRI * 4)
+    elif name[:3] == 'Up_': mon_upper(ms[0], out, node['scale'][1], sx, i + 1)
+    elif name[:3] == 'Lo_': mon_lower(ms[0], out, node['scale'][1], sx, i + 11)
+    elif name[:3] == 'Hd_': mon_hand(ms, out, sx, i + 21)
+    elif name[:2] == 'J_': mon_joint(ms[0], out, node['scale'][1], sx, i + 31)
     else: return None
     return out.meshes(ms[0])
 
@@ -213,7 +325,10 @@ def remake(actor, node, ms, D=None):
     """인물 하나의 마디 하나(조각 묶음 ms)를 다듬어 돌려준다. 안 바꾸면 None"""
     if not ms or node is None: return None
     try:
-        if actor == 'mon': return monster(node, ms)
+        if actor == 'mon':
+            global CLAW
+            if D and CLAW is None: CLAW = next((m['mat'] for n in D['rigs']['mon']['nodes'] if n['name'] == 'Mouth' for m in n['meshes']), None)
+            return monster(node, ms)
         return person(node['name'].split('_')[0], ms)
     except Exception as ex:
         print('ACTOR 실패 (원래 모양 유지):', actor, node['name'], repr(ex))
