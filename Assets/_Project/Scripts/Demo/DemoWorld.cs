@@ -1,0 +1,141 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Liminal.Demo
+{
+    /// <summary>걸을 수 있는 바닥 한 칸 (위에서 본 네모). ramp가 있으면 z에 따라 높이가 바뀐다 (계단 = 경사로).</summary>
+    [Serializable]
+    public class WalkArea
+    {
+        public float x0, z0, x1, z1;
+        [Tooltip("(z, 높이) 점들 — z가 작은 것부터. 비우면 높이 0")] public Vector2[] ramp;
+
+        public bool Contains(float x, float z) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
+
+        public float Height(float z)
+        {
+            if (ramp == null || ramp.Length == 0) return 0;
+            if (z <= ramp[0].x) return ramp[0].y;
+            for (int i = 1; i < ramp.Length; i++)
+                if (z <= ramp[i].x)
+                {
+                    Vector2 a = ramp[i - 1], b = ramp[i];
+                    return Mathf.Lerp(a.y, b.y, Mathf.InverseLerp(a.x, b.x, z));
+                }
+            return ramp[ramp.Length - 1].y;
+        }
+    }
+
+    /// <summary>못 지나가는 것 (가구). 위에서 본 네모 + 높이 범위.</summary>
+    [Serializable]
+    public class SolidBox { public float x0, z0, x1, z1, y0 = -0.6f, y1 = 1.6f; }
+
+    /// <summary>카메라 구역: 소희가 이 네모 안에 있으면 이 고정 카메라로 바뀐다.</summary>
+    [Serializable]
+    public class CamZone
+    {
+        public string name, label;
+        public float x0, z0, x1, z1;
+        public Vector3 pos, look;
+        public float fov = 62;
+
+        public bool Contains(Vector3 p) => p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1;
+    }
+
+    public enum SpotKind { Door, Organ, Hide }
+
+    /// <summary>[E]로 조사하는 자리.</summary>
+    [Serializable]
+    public class Spot
+    {
+        public string id;
+        public SpotKind kind;
+        public Vector3 pos;
+        public float radius = 1.3f;
+        public string prompt = "[E] 조사";
+        [Tooltip("장기 이름 (심장·눈·간)")] public string label;
+        [Tooltip("장기: 주우면 사라질 물건")] public GameObject obj;
+        [Tooltip("숨는 곳: 숨었을 때 소희가 들어가 있는 자리")] public Vector3 inside;
+        public bool on = true;
+    }
+
+    /// <summary>
+    /// 데모 방들의 "걸을 수 있는 곳·막힌 곳·카메라 구역·조사 자리" 모음. 목업(SP_1-1_mockup.html)의 WALK·SOL·ZONES·spots와 같은 방식 —
+    /// 콜라이더 대신 위에서 본 네모들로 판정한다. 값은 SPDemoRoomsBuilder가 방 json(meta)에서 읽어 채운다.
+    /// </summary>
+    public class DemoWorld : MonoBehaviour
+    {
+        public List<WalkArea> walks = new List<WalkArea>();
+        public List<SolidBox> solids = new List<SolidBox>();
+        public List<CamZone> zones = new List<CamZone>();
+        public List<Spot> spots = new List<Spot>();
+
+        const float Body = 0.22f;   // 소희 몸 둘레
+
+        /// <summary>이 위치의 바닥 높이: 지금 높이 y에서 한 계단(0.45) 위 ~ 0.7 아래 사이의 바닥 중 가장 높은 것. 없으면 null.</summary>
+        public float? FloorAt(float x, float z, float y)
+        {
+            float? best = null;
+            foreach (var w in walks)
+            {
+                if (!w.Contains(x, z)) continue;
+                float h = w.Height(z);
+                if (h - y <= 0.45f && y - h <= 0.7f && (best == null || h > best)) best = h;
+            }
+            return best;
+        }
+
+        /// <summary>갈 수 있으면 그 자리 바닥 높이, 못 가면 null. 몸 둘레 8곳이 모두 바닥 위여야 하고 가구에 막히지 않아야 한다.</summary>
+        public float? Free(float x, float z, float y)
+        {
+            float? c = FloorAt(x, z, y);
+            if (c == null) return null;
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * Mathf.PI / 4;
+                if (FloorAt(x + Mathf.Cos(a) * Body, z + Mathf.Sin(a) * Body, c.Value) == null) return null;
+            }
+            foreach (var b in solids)
+            {
+                if (c < b.y0 || c > b.y1) continue;
+                if (x > b.x0 - Body && x < b.x1 + Body && z > b.z0 - Body && z < b.z1 + Body) return null;
+            }
+            return c;
+        }
+
+        public CamZone ZoneAt(Vector3 p)
+        {
+            foreach (var z in zones) if (z.Contains(p)) return z;
+            return null;
+        }
+
+        /// <summary>반경 안의 켜진 조사 자리 중 가장 가까운 것.</summary>
+        public Spot NearestSpot(Vector3 p)
+        {
+            Spot best = null; float bd = float.MaxValue;
+            foreach (var s in spots)
+            {
+                if (!s.on) continue;
+                float d = new Vector2(s.pos.x - p.x, s.pos.z - p.z).magnitude;
+                if (d < s.radius && d < bd && Mathf.Abs(s.pos.y - p.y) < 1.5f) { bd = d; best = s; }
+            }
+            return best;
+        }
+
+        void OnDrawGizmosSelected()
+        {
+            Gizmos.color = new Color(0.3f, 0.9f, 0.4f);
+            foreach (var w in walks)
+            {
+                float ya = w.Height(w.z0), yb = w.Height(w.z1);
+                Vector3 a = new Vector3(w.x0, ya, w.z0), b = new Vector3(w.x1, ya, w.z0), c = new Vector3(w.x1, yb, w.z1), d = new Vector3(w.x0, yb, w.z1);
+                Gizmos.DrawLine(a, b); Gizmos.DrawLine(b, c); Gizmos.DrawLine(c, d); Gizmos.DrawLine(d, a);
+            }
+            Gizmos.color = new Color(0.9f, 0.3f, 0.3f);
+            foreach (var s in solids) Gizmos.DrawWireCube(new Vector3((s.x0 + s.x1) / 2, 0.5f, (s.z0 + s.z1) / 2), new Vector3(s.x1 - s.x0, 1, s.z1 - s.z0));
+            Gizmos.color = new Color(0.79f, 0.55f, 0.17f);
+            foreach (var s in spots) Gizmos.DrawWireSphere(s.pos, s.radius);
+        }
+    }
+}

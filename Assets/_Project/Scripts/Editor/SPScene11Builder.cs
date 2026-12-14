@@ -468,7 +468,7 @@ namespace Liminal.Editor
 
         public struct SoheeParts { public Transform pose, hipL, hipR, shoulderL, shoulderR; }
 
-        static InputActionReference Action(string name)
+        internal static InputActionReference Action(string name)
         {
             var acts = AssetDatabase.LoadAllAssetsAtPath("Assets/InputSystem_Actions.inputactions").OfType<InputActionReference>();
             var a = acts.FirstOrDefault(r => r.action != null && r.action.actionMap.name == "Tank" && r.action.name == name);
@@ -480,8 +480,9 @@ namespace Liminal.Editor
         /// 목업용 소희: 기본 도형 조합 (잠옷 차림, 긴 흑발).
         /// 계층: Sohee(조작) → Pose(엉덩이 높이 회전축, 눕기/앉기) → Body → 부위.
         /// </summary>
-        static TankController BuildSohee(out SoheeParts parts)
+        internal static TankController BuildSohee(out SoheeParts parts)
         {
+            if (!ps1) ps1 = Shader.Find("Liminal/PS1Lit");   // 다른 빌더(SPDemoRoomsBuilder)에서 부를 때
             var girl = new GameObject("Sohee");
             girl.tag = "Player";
             var cc = girl.AddComponent<CharacterController>();

@@ -1,8 +1,14 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using System.Text.RegularExpressions;
+using Liminal.Demo;
+using Liminal.Player;
 using Liminal.Rendering;
+using Liminal.UI;
+using Newtonsoft.Json.Linq;
+using TMPro;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
@@ -48,17 +54,37 @@ namespace Liminal.Editor
             var areas = new List<ToneArea>();
             foreach (var (file, x, z) in Rooms) { var a = PlaceRoom(file, x, z, root); if (a != null) areas.Add(a); }
 
-            // 게임 카메라: 지금은 벽돌 복도 입구에서 안쪽을 봄 (소희·카메라 구역은 다음 단계에서). 480×360 그림에 찍는다
+            // 걷는 범위·막힌 곳·카메라 구역·조사 자리 (방 json의 meta + 목업의 구역 배치)
+            var world = new GameObject("DemoWorld").AddComponent<DemoWorld>();
+            foreach (var (file, x, z) in Rooms) AddRoomData(world, file, x, z, root.Find(file));
+            SoheeLights();
+
+            // 소희 (예전 씬 1-1의 도형 모델 그대로, 조작만 데모용으로)
+            SPScene11Builder.BuildSohee(out _);
+            var girl = GameObject.Find("Sohee");
+            Object.DestroyImmediate(girl.GetComponent<TankController>()); Object.DestroyImmediate(girl.GetComponent<Rigidbody>()); Object.DestroyImmediate(girl.GetComponent<CharacterController>());
+            var player = girl.AddComponent<DemoPlayer>();
+            player.world = world; player.anim = girl.GetComponent<GirlAnimator>(); player.anim.enabled = true; player.visual = girl.transform.Find("Pose").gameObject;
+            player.move = SPScene11Builder.Action("Move"); player.run = SPScene11Builder.Action("Run");
+            girl.transform.SetPositionAndRotation(new Vector3(67, 0, 32.8f), Quaternion.Euler(0, 180, 0));
+
+            // 게임 카메라: 소희가 있는 구역의 고정 구도. 480×360 그림에 찍는다
             var rt = GameViewTexture();
             var cam = new GameObject("GameCamera", typeof(UnityEngine.Camera)).GetComponent<UnityEngine.Camera>();
-            cam.transform.position = new Vector3(140, 1.7f, 2.2f); cam.transform.LookAt(new Vector3(140, 1.6f, 41)); cam.fieldOfView = 62;
-            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.black; cam.farClipPlane = 300;
+            cam.transform.position = new Vector3(65.6f, 2.7f, 25.5f); cam.transform.LookAt(new Vector3(67.3f, 1.1f, 36)); cam.fieldOfView = 62;
+            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.black; cam.farClipPlane = 300; cam.nearClipPlane = 0.1f;
             cam.targetTexture = rt; cam.allowMSAA = false; cam.allowHDR = false;
             var camData = cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
             camData.renderPostProcessing = false; camData.antialiasing = AntialiasingMode.None;
-            BuildScreen(rt, cam.transform, areas);
+            var rig = cam.gameObject.AddComponent<DemoCamera>();
+            rig.world = world; rig.target = girl.transform; player.rig = rig;
+
+            var tone = BuildScreen(rt, girl.transform, areas, out var screen);
+            var game = BuildHud(screen, world, player, rig, tone);
+            game.rooms = new[] { "SP_Room_Flesh", "SP_Room_BrickCorridor", "SP_Room_MonoHotel", "SP_Room_DarkStairs" }.Select(n => root.Find(n).gameObject).ToArray();
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = Color.white; RenderSettings.fog = false;
+            new GameObject("PS1Settings").AddComponent<PS1Settings>().ambient = new Color(0.5f, 0.47f, 0.45f);   // 소희(조명 받는 재질)의 기본 밝기
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
             Debug.Log($"[SP] 데모 방 {Rooms.Length}개 배치 → {ScenePath}");
@@ -110,7 +136,138 @@ namespace Liminal.Editor
             return rt;
         }
 
-        static void BuildScreen(RenderTexture rt, Transform toneTarget, List<ToneArea> areas)
+        // ---------------- 걷는 범위·카메라 구역·조사 자리 ----------------
+        // 목업 좌표 (x, z) → 유니티 (x, -z). 방 안 좌표(json)는 방 자리(ox, oz)를 더한 뒤 바꾼다.
+
+        static void AddRoomData(DemoWorld w, string file, float ox, float oz, Transform room)
+        {
+            var json = AssetDatabase.LoadAssetAtPath<TextAsset>($"{MeshFolder}/{file}.json");
+            if (json == null) return;
+            var meta = JObject.Parse(JsonUtility.FromJson<RoomInfo>(json.text).metaJson);
+            float F(JToken t) => (float)t;
+            Vector3 P(JToken t) => new Vector3(ox + F(t[0]), F(t[1]), -(oz + F(t[2])));
+
+            // 걷는 범위 (+ 계단 높이)
+            Vector2[] ramp = null;
+            if (meta["height"] is JArray hp) { ramp = hp.Select(q => new Vector2(-(oz + F(q[0])), F(q[1]))).OrderBy(v => v.x).ToArray(); }
+            foreach (var r in (JArray)(meta["walks"] ?? new JArray(meta["walk"])))
+                w.walks.Add(new WalkArea { x0 = ox + F(r[0]), x1 = ox + F(r[2]), z0 = -(oz + F(r[3])), z1 = -(oz + F(r[1])), ramp = ramp });
+            foreach (var r in (JArray)(meta["solids"] ?? new JArray()))
+                w.solids.Add(new SolidBox { x0 = ox + F(r[0]), x1 = ox + F(r[2]), z0 = -(oz + F(r[3])), z1 = -(oz + F(r[1])) });
+
+            // 카메라 구역: (방 안 좌표) x0~x1, z0(앞)~z1(안쪽), 카메라 자리 p, 보는 곳 t
+            void Zone(string name, string label, float x0, float x1, float z0, float z1, float[] p, float[] t, float fov) =>
+                w.zones.Add(new CamZone { name = name, label = label, x0 = ox + x0, x1 = ox + x1, z0 = -(oz + z0), z1 = -(oz + z1), fov = fov,
+                                          pos = new Vector3(ox + p[0], p[1], -(oz + p[2])), look = new Vector3(ox + t[0], t[1], -(oz + t[2])) });
+            switch (file)
+            {
+                case "SP_Room_Flesh":   // 목업과 같은 세 구도 (입구 문을 돌아봄 / 가운데 / 얼굴)
+                    Zone("살덩이 방 · 입구", "살덩이 방", -3.6f, 3.6f, -24, -35.1f, new[] { -1.4f, 2.7f, -24.5f }, new[] { .3f, 1.1f, -35 }, 62);
+                    Zone("살덩이 방 · 가운데", "살덩이 방", -3.6f, 3.6f, -12, -24, new[] { -1.8f, 3.2f, -26 }, new[] { .8f, .9f, -15 }, 68);
+                    Zone("살덩이 방 · 얼굴", "살덩이 방", -3.6f, 3.6f, .1f, -12, new[] { 1.6f, 2.2f, -11.5f }, new[] { 0, 2.6f, 0 }, 62);
+                    w.spots.Add(new Spot { id = "mouth", kind = SpotKind.Door, pos = new Vector3(67, 0, 2.6f), radius = 1.5f, prompt = "[E] 입 안으로" });
+                    break;
+                case "SP_Room_MonoHotel":   // 복도는 10m씩 구역 5개 (뒤에서 앞을 내려다봄) + 열린 객실 3개는 방마다 고정 카메라
+                    for (int i = 0; i < 5; i++)
+                    {
+                        float za = -i * 10;
+                        Zone($"흑백 호텔 · 복도 {i + 1}", "흑백 호텔 복도", -2.07f, 2.07f, za, za - 10, new[] { .9f, 2.25f, Mathf.Min(za + 2.2f, -.3f) }, new[] { -.2f, 1.1f, za - 6 }, 66);
+                    }
+                    string[] organ = { "심장", "눈", "간" };
+                    int n = 0;
+                    foreach (var q in meta["zones"])
+                    {
+                        var r = q["rect"]; var c = q["cam"];
+                        w.zones.Add(new CamZone { name = $"흑백 호텔 · {organ[n++]} 방", label = "흑백 호텔 객실", x0 = ox + F(r[0]), x1 = ox + F(r[2]), z0 = -(oz + F(r[3])), z1 = -(oz + F(r[1])),
+                                                  pos = P(c["p"]), look = P(c["t"]), fov = F(c["fov"]) });
+                    }
+                    n = 0;
+                    foreach (var it in meta["items"])
+                    {
+                        var obj = room.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == (string)it["obj"]);
+                        w.spots.Add(new Spot { id = "organ_" + (string)it["id"], kind = SpotKind.Organ, label = organ[n], prompt = $"[E] {organ[n++]} 되찾기", radius = F(it["r"]),
+                                               pos = new Vector3(ox + F(it["x"]), 0, -(oz + F(it["z"]))), obj = obj ? obj.gameObject : null });
+                    }
+                    n = 0;
+                    foreach (var h in meta["hides"])
+                        w.spots.Add(new Spot { id = "hide_" + n++, kind = SpotKind.Hide, prompt = "[E] 숨기", radius = F(h["r"]),
+                                               pos = new Vector3(ox + F(h["x"]), 0, -(oz + F(h["z"]))), inside = new Vector3(ox + F(h["ix"]), 0, -(oz + F(h["iz"]))) });
+                    w.spots.Add(new Spot { id = "hotel_exit", kind = SpotKind.Door, pos = new Vector3(120, 0, 50), radius = 1.4f, prompt = "[E] 문 열기" });
+                    break;
+                case "SP_Room_BrickCorridor":   // 9m씩 구역 7개
+                    for (int i = 0; i < 7; i++)
+                    {
+                        float z0 = -i * 9;
+                        Zone($"벽돌 복도 {i + 1}", "벽돌 복도", -2.3f, 2.3f, z0, z0 - 9, new[] { 1.2f, 3.2f, Mathf.Min(z0 + 2.2f, -.3f) }, new[] { -.3f, 1.2f, z0 - 6 }, 66);
+                    }
+                    w.spots.Add(new Spot { id = "brick_exit", kind = SpotKind.Door, pos = new Vector3(140, 0, 63), radius = 1.4f, prompt = "[E] 문 열기" });
+                    break;
+                case "SP_Room_DarkStairs":   // 층계참 + 층마다 구역 (계단 밖 허공에서 봄)
+                    Zone("어둠 속 계단 1", "어둠 속 계단", -1.2f, 1.2f, 0, -3, new[] { 2.9f, 1.3f, 1.6f }, new[] { -.3f, 4.2f, -9 }, 62);
+                    for (int k = 0; k < 8; k++)
+                    {
+                        float z0 = -3 - k * 5.98f, y = k * 2.88f;
+                        Zone($"어둠 속 계단 {k + 2}", "어둠 속 계단", -1.2f, 1.2f, z0, z0 - 5.98f - (k == 7 ? 1.5f : 0), new[] { 3.6f, y + 3.4f, z0 + 2.6f }, new[] { 0, y + 2.2f, z0 - 3.6f }, 62);
+                    }
+                    break;
+            }
+        }
+
+        // 소희를 비추는 빛 (방 자체는 조명 없이 칠해진 밝기 그대로) — 목업의 pLight 자리 (x, y, 목업 z, 범위, 색, 세기)
+        static void SoheeLights()
+        {
+            var g = new GameObject("SoheeLights").transform;
+            void L(float x, float y, float mz, float range, int hex, float intensity)
+            {
+                var l = new GameObject("Light").AddComponent<Light>();
+                l.transform.SetParent(g, false); l.transform.position = new Vector3(x, y, -mz);
+                l.type = LightType.Point; l.range = range; l.intensity = intensity; l.shadows = LightShadows.None;
+                l.color = new Color32((byte)(hex >> 16), (byte)(hex >> 8), (byte)hex, 255);
+            }
+            L(67, 3.4f, -29.5f, 11, 0xff9a8a, .7f); L(67, 3.6f, -20, 11, 0xff8a7a, .7f); L(67, 3.6f, -10, 10, 0xff9a86, .8f); L(67, 1.9f, -6, 9, 0xffc0a8, 1f);   // 살덩이 방
+            for (int i = 0; i < 5; i++) L(120, 2.3f, -1 - i * 10 - 5, 9, 0xffffff, .8f);                                                                   // 호텔 복도
+            L(115.9f, 2.1f, -8.5f, 7, 0xffffff, .7f); L(124.1f, 2.1f, -23.5f, 7, 0xffffff, .7f); L(115.9f, 2.1f, -38.5f, 7, 0xffffff, .7f);               // 호텔 객실
+            foreach (var z in new[] { -10, -32, -54 }) L(140, 3, -1 + z, 26, 0xffffff, .8f);                                                               // 벽돌 복도
+            for (int k = 0; k < 8; k += 2) L(161.5f, k * 2.88f + 3, -1 - 3 - k * 5.98f, 15, 0xffffff, .8f);                                                // 계단
+            L(161.5f, 8 * 2.88f + 2, -1 - 3 - 8 * 5.98f, 15, 0xffffff, .8f);
+        }
+
+        // ---------------- 화면 글자 (조사 안내·목표·대사·암전) ----------------
+
+        static DemoGame BuildHud(Transform screen, DemoWorld world, DemoPlayer player, DemoCamera rig, ScreenTone tone)
+        {
+            var game = screen.root.gameObject.AddComponent<DemoGame>();
+            game.world = world; game.player = player; game.rig = rig; game.tone = tone; game.interact = SPScene11Builder.Action("Interact");
+
+            game.fade = UiNode("Fade", screen, typeof(Image)).GetComponent<Image>();
+            game.fade.color = new Color(0, 0, 0, 1); game.fade.raycastTarget = false;   // 검은 화면에서 시작해 밝아짐
+
+            TMP_Text Text(string name, Transform parent, float size, Color color, TextAlignmentOptions align, Vector2 aMin, Vector2 aMax, UseRuntimeFont.Kind font = UseRuntimeFont.Kind.Korean)
+            {
+                var g = UiNode(name, parent, typeof(TextMeshProUGUI), typeof(UseRuntimeFont));
+                var r = (RectTransform)g.transform; r.anchorMin = aMin; r.anchorMax = aMax;
+                var t = g.GetComponent<TextMeshProUGUI>();
+                t.text = ""; t.fontSize = size; t.color = color; t.alignment = align; t.raycastTarget = false; t.textWrappingMode = TextWrappingModes.Normal;
+                g.GetComponent<UseRuntimeFont>().kind = font;
+                return t;
+            }
+            Color paper = new Color(.93f, .9f, .84f), amber = new Color(.95f, .78f, .45f);
+            game.place = Text("Place", screen, 22, new Color(1, 1, 1, .55f), TextAlignmentOptions.TopLeft, new Vector2(.03f, .9f), new Vector2(.6f, .97f));
+            game.goal = Text("Goal", screen, 24, amber, TextAlignmentOptions.TopRight, new Vector2(.4f, .9f), new Vector2(.97f, .97f));
+            game.toast = Text("Toast", screen, 28, paper, TextAlignmentOptions.Center, new Vector2(.1f, .72f), new Vector2(.9f, .8f));
+            game.prompt = Text("Prompt", screen, 26, amber, TextAlignmentOptions.Center, new Vector2(.1f, .3f), new Vector2(.9f, .36f));
+            game.endCard = Text("EndCard", screen, 40, paper, TextAlignmentOptions.Center, new Vector2(.05f, .3f), new Vector2(.95f, .7f), UseRuntimeFont.Kind.Serif);
+
+            var panel = UiNode("Lines", screen, typeof(Image));
+            var pr = (RectTransform)panel.transform; pr.anchorMin = new Vector2(.04f, .04f); pr.anchorMax = new Vector2(.96f, .26f);
+            panel.GetComponent<Image>().color = new Color(.04f, .03f, .03f, .86f); panel.GetComponent<Image>().raycastTarget = false;
+            game.linePanel = panel;
+            game.lineName = Text("Name", panel.transform, 24, amber, TextAlignmentOptions.TopLeft, new Vector2(.03f, .7f), new Vector2(.97f, .94f));
+            game.lineText = Text("Text", panel.transform, 30, paper, TextAlignmentOptions.TopLeft, new Vector2(.03f, .08f), new Vector2(.97f, .7f), UseRuntimeFont.Kind.Serif);
+            return game;
+        }
+
+        static ScreenTone BuildScreen(RenderTexture rt, Transform toneTarget, List<ToneArea> areas, out Transform screenNode)
         {
             // 화면 출력용 카메라 (아무것도 안 찍고 UI만)
             var dc = new GameObject("DisplayCamera", typeof(UnityEngine.Camera), typeof(AudioListener)).GetComponent<UnityEngine.Camera>();
@@ -140,6 +297,8 @@ namespace Liminal.Editor
             m.SetFloat("_GammaMath", 1);   // 목업과 같은 색 계산
             EditorUtility.SetDirty(m);
             view.material = m;
+            screenNode = screen.transform;
+            return tone;
         }
 
         static GameObject UiNode(string name, Transform parent, params System.Type[] comps)

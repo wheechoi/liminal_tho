@@ -10,6 +10,7 @@ namespace Liminal.Player
     public class GirlAnimator : MonoBehaviour
     {
         public TankController controller;
+        [Tooltip("controller가 없을 때 쓰는 속도 (데모의 DemoPlayer가 넣음)")] [HideInInspector] public float overrideSpeed;
         [Tooltip("위아래로 튕길 몸통 루트 (CharacterController 루트가 아닌 자식)")]
         public Transform body;
         public Transform leftHip, rightHip, leftShoulder, rightShoulder;
@@ -38,7 +39,7 @@ namespace Liminal.Player
         {
             float dt = Time.deltaTime;
             time += dt;
-            float moving = controller ? controller.CurrentSpeed : 0f;
+            float moving = controller ? controller.CurrentSpeed : overrideSpeed;
 
             if (moving > 0f)
             {
