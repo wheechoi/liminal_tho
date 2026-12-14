@@ -4,7 +4,7 @@
 # 사용: <블렌더>\blender.exe -b --factory-startup --python Tools\Blender\sp_house.py -- --dump <house_dump.html>
 #   → Assets/_Project/Meshes/SP/Environment/SP_House.fbx       평소의 집
 #   → Assets/_Project/Meshes/SP/Environment/SP_HouseEmpty.fbx  텅 빈 집 (누런 벽지, 가구 없음, 현관 밖은 선으로 그린 세계)
-#   → Assets/_Project/Meshes/SP/Characters/SP_DemoActors.fbx   창밖의 눈(eye)·괴물(mon)·엄마(mom)·미희(mihee) — 제자리 기준, 서 있는 자세 그대로
+#   → Assets/_Project/Meshes/SP/Characters/SP_DemoActors.fbx   창밖의 눈(eye) + 관절별 조각: 괴물(mon__*)·엄마(mom__*)·미희(mihee__*) — 관절 자리는 json의 rigs
 #   → SP_House.json (재질·조명·걷는 범위·카메라 구역·문·조사 자리 — 세 파일이 같이 씀), Assets/_Project/Textures/SP/House/T_SP_House_<번호>.png
 #   조각 이름: o<물건 번호> (json의 objs 순서) / t<목업 최상위 번호> (물건 목록에 없는 것) + 문짝은 _d<문 번호>_<1|2> (원점 = 경첩)
 #   좌표: 다른 방 모듈과 같다 — 유니티에서 목업의 (x, y, z)가 (x, y, -z)가 되도록 FBX를 Y축 180° 돌려 놓는다.
@@ -71,8 +71,13 @@ parts = house(D['meshes'], NAME)
 empty_parts = house(D['empty']['meshes'], NAME + 'Empty')
 clear()
 for k, ms in D['special'].items(): add(k, ms)
+rigs = {}
+for actor, r in D['rigs'].items():                       # 관절이 있는 것: 마디마다 조각 하나 (<이름>__<마디>, 그 마디 기준 좌표)
+    for nd in r['nodes']:
+        if nd['meshes']: add('%s__%s' % (actor, nd['name']), nd['meshes'])
+    rigs[actor] = {'P': r.get('P'), 'nodes': [{k: nd[k] for k in ('name', 'parent', 'pos', 'quat', 'scale')} for nd in r['nodes']]}
 export(os.path.join(CHAR_DIR, 'SP_DemoActors.fbx'))
-print('FBX SP_DemoActors', {k: len(v) for k, v in D['special'].items()})
+print('FBX SP_DemoActors', {k: len(v) for k, v in D['special'].items()}, {k: [(n['name'], len(n['meshes'])) for n in v['nodes']] for k, v in D['rigs'].items()})
 
 # 질감: 쓰이는 것만 PNG로 (내용이 같으면 다시 쓰지 않음 — 유니티가 쓸데없이 다시 읽지 않게)
 used_tex = sorted({D['mats'][m]['tex'] for m in used_mats} - {-1})
@@ -83,6 +88,7 @@ for t in used_tex:
 out = {k: D[k] for k in ('start', 'background', 'fog', 'objs', 'lights', 'walks', 'solids', 'zones', 'doors', 'spots', 'mon', 'eyeScale', 'eyePos')}
 out['mats'] = [dict(D['mats'][i], id=i, nearest=(D['texs'][D['mats'][i]['tex']]['nearest'] if D['mats'][i]['tex'] >= 0 else True)) for i in sorted(used_mats)]
 out['parts'] = parts
+out['rigs'] = rigs
 out['empty'] = {'lights': D['empty']['lights'], 'lines': D['empty'].get('lines', []), 'solids': D['empty']['solids'], 'background': D['empty']['background'], 'parts': empty_parts}
 with open(os.path.join(MESH_DIR, NAME + '.json'), 'w', encoding='utf-8') as f: json.dump(out, f, ensure_ascii=False, indent=1)
 print('JSON mats', len(used_mats), 'tex', len(used_tex), 'empty lights', len(D['empty']['lights']), 'solids', len(D['solids']), '→', len(D['empty']['solids']), 'bg', D['background'], D['empty']['background'])

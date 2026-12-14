@@ -50,7 +50,7 @@
   function pack(o, base) {
     const m = o.material; if (!m || !m.color || m.type === 'ShaderMaterial') return null;
     const g = o.geometry, pa = g.attributes.position, na = g.attributes.normal, ua = g.attributes.uv, n = pa.count;
-    const M = base ? new THREE.Matrix4().copy(base.matrixWorld).invert().multiply(o.matrixWorld) : o.matrixWorld;
+    const M = base ? (base.isMatrix4 ? base : new THREE.Matrix4().copy(base.matrixWorld).invert().multiply(o.matrixWorld)) : o.matrixWorld;
     const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2), v = new V3(), nm = new THREE.Matrix3().getNormalMatrix(M);
     let cx = 0;
     const rep = m.map ? m.map.repeat : { x: 1, y: 1 }, off = m.map ? m.map.offset : { x: 0, y: 0 };
@@ -102,6 +102,46 @@
   // 물건 하나를 제자리 기준 좌표로 (숨겨져 있어도)
   function local(obj) { obj.updateMatrixWorld(true); const out = []; obj.traverse(o => { if (o.isMesh && o.geometry && o.geometry.attributes.position) { const k = pack(o, obj); if (k) { delete k.cx; out.push(k); } } }); return out; }
 
+  // 관절이 있는 것 (엄마·미희·괴물): 마디마다 따로 뽑는다 → 유니티에서 목업처럼 팔다리를 움직임.
+  //   nodes = [[이름, 물체], …] (부모가 먼저). 결과 = [{name, parent, pos, quat, scale(부모 마디 기준, 쉬는 자세), meshes(그 마디 기준 좌표)}]
+  //   마디가 메시 자체면(괴물의 팔다리 토막·입) 메시의 원래 모양을 그대로 뽑고, 크기는 scale에 따로 적는다.
+  function rig(root, nodes) {
+    root.updateMatrixWorld(true);
+    const set = new Map(nodes.map(([n, o]) => [o, n])), I4 = new THREE.Matrix4();
+    return nodes.map(([name, o]) => {
+      let par = o.parent; while (par && par !== root && !set.has(par)) par = par.parent;
+      const pm = par && set.has(par) ? par.matrixWorld : root.matrixWorld;
+      const rel = new THREE.Matrix4().copy(pm).invert().multiply(o.matrixWorld), p = new V3(), q = new THREE.Quaternion(), s = new V3(); rel.decompose(p, q, s);
+      const meshes = [], inv = new THREE.Matrix4().copy(o.matrixWorld).invert();
+      const walk = x => { if (x !== o && set.has(x)) return;
+        if (x.isMesh && x.geometry && x.geometry.attributes.position && !(x.material && x.material.transparent && x.material.opacity < 0.9)) {
+          const k = pack(x, x === o ? I4 : new THREE.Matrix4().copy(inv).multiply(x.matrixWorld)); if (k) { delete k.cx; meshes.push(k); } }
+        for (const c of x.children) walk(c); };
+      walk(o);
+      return { name, parent: par && set.has(par) ? set.get(par) : '', pos: p.toArray().map(r3), quat: q.toArray().map(v => Math.round(v * 1e5) / 1e5), scale: s.toArray().map(r3), meshes };
+    });
+  }
+  function npcRig(c) {
+    const joints = [...c.hips, ...c.knees, ...c.shoulders, ...c.elbows];
+    for (const j of [...joints, c.pose, c.body]) j.rotation.set(0, 0, 0);
+    c.size.position.y = 0;
+    const nodes = [['Body', c.body]];
+    c.hips.forEach((g, k) => nodes.push(['Hip_' + k, g])); c.knees.forEach((g, k) => nodes.push(['Knee_' + k, g]));
+    c.shoulders.forEach((g, k) => nodes.push(['Shoulder_' + k, g])); c.elbows.forEach((g, k) => nodes.push(['Elbow_' + k, g]));
+    const out = { nodes: rig(c.root, nodes), P: { hip: c.P.hip || 0, knee: c.P.knee || 0, armL: c.P.armL || 0, armR: c.P.armR || 0 } };
+    c.apply(0); return out;
+  }
+  function monRig() {
+    const monB = sp.mon.g.children[0], body = monB.children[0];
+    if (monB.children.length !== 17) throw new Error('괴물 구조가 바뀜: ' + monB.children.length);
+    const groups = body.children.filter(x => x.isGroup), torso = groups[0], neck = torso.children.filter(x => x.isGroup)[0], head = neck.children.filter(x => x.isGroup)[0];
+    const mouth = head.children.filter(x => x.isMesh)[1];
+    body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); neck.rotation.set(0, 0, 0); head.rotation.set(0, 0, 0);
+    const nodes = [['Base', monB], ['Body', body], ['Neck', neck], ['Head', head], ['Mouth', mouth]];
+    for (let i = 0; i < 4; i++) { const b = 1 + i * 4; nodes.push(['Up_' + i, monB.children[b]], ['Lo_' + i, monB.children[b + 1]], ['J_' + i, monB.children[b + 2]], ['Hd_' + i, monB.children[b + 3]]); }
+    return { nodes: rig(sp.mon.g, nodes) };
+  }
+
   tryDo('goto wake', () => { sp.storyGoto(0); sp.frame(0.016); });
   const start = { x: sp.P.x, y: sp.P.y, z: sp.P.z, a: sp.P.a };
   const house = snapshot();
@@ -123,8 +163,9 @@
     mon: { speed: sp.MON.speed, scale: sp.MON.scale, x: sp.MON.x, y: sp.MON.y, z: sp.MON.z },
     special: {},
   };
-  tryDo('npc', () => { out.special.mom = local(sp.NPCS.mom.root); out.special.mihee = local(sp.NPCS.mihee.root); });
-  tryDo('mon', () => { out.special.mon = local(sp.mon.g); });
+  out.rigs = {};
+  tryDo('npc', () => { out.rigs.mom = npcRig(sp.NPCS.mom); out.rigs.mihee = npcRig(sp.NPCS.mihee); });
+  tryDo('mon', () => { out.rigs.mon = monRig(); });
   tryDo('eye', () => { sp.storyGoto(6); sp.frame(0.016); out.special.eye = local(sp.EYE.g); out.eyeScale = sp.EYE.s; out.eyePos = sp.EYE.g.position.toArray().map(r3); });
   tryDo('empty house', () => { sp.storyGoto(8); sp.frame(0.016); sp.frame(0.016); const e = snapshot(); out.empty = { meshes: e.meshes, lights: e.lights, lines: e.lines, solids: e.solids, skipped: e.skipped, background: e.background }; });
   out.mats = mats; out.texs = texs; out.errors = errs;

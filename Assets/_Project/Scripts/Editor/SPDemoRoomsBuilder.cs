@@ -281,25 +281,60 @@ namespace Liminal.Editor
                 w.spots.Add(sp);
             }
 
-            // 따로 움직이는 것들: 엄마·미희·괴물·창밖의 눈 (제자리 기준 모델 — 감싸는 빈 물체를 움직인다. 앞 = +z)
+            // 따로 움직이는 것들: 엄마·미희·괴물·창밖의 눈. 감싸는 빈 물체를 움직인다 (앞 = +z, 모델은 좌우가 뒤집혀 들어옴).
+            // 엄마·미희·괴물은 관절마다 조각이 따로(<이름>__<마디>) — json의 rigs대로 마디를 만들어 그 아래에 조각을 단다 → 목업처럼 팔다리가 움직임
             var actors = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Meshes/SP/Characters/SP_DemoActors.fbx");
             if (actors != null)
             {
                 var a = (GameObject)PrefabUtility.InstantiatePrefab(actors);
                 PrefabUtility.UnpackPrefabInstance(a, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
                 Materials(a);
-                Transform Wrap(string child, string name)
+                Transform Wrap(string name) { var wrap = new GameObject(name).transform; wrap.SetParent(info.root.transform, false); return wrap; }
+                Dictionary<string, Transform> Rig(string actor, Transform wrap)
                 {
-                    var c = a.transform.Find(child); if (c == null) return null;
-                    var wrap = new GameObject(name).transform; wrap.SetParent(info.root.transform, false);
-                    c.SetParent(wrap, false);
-                    return wrap;
+                    var node = new Dictionary<string, Transform>();
+                    foreach (var nd in d["rigs"][actor]["nodes"])
+                    {
+                        string nm = (string)nd["name"], par = (string)nd["parent"];
+                        var t = new GameObject(nm).transform; t.SetParent(par != "" && node.ContainsKey(par) ? node[par] : wrap, false);
+                        var p = nd["pos"]; var q = nd["quat"]; var s = nd["scale"];
+                        t.localPosition = new Vector3(-F(p[0]), F(p[1]), F(p[2]));                       // 좌우 뒤집기
+                        t.localRotation = new Quaternion(F(q[0]), -F(q[1]), -F(q[2]), F(q[3]));
+                        t.localScale = new Vector3(F(s[0]), F(s[1]), F(s[2]));
+                        var mesh = a.transform.Find($"{actor}__{nm}");
+                        if (mesh) { mesh.SetParent(t, false); mesh.localPosition = Vector3.zero; mesh.localScale = Vector3.one; mesh.name = "Mesh"; }
+                        node[nm] = t;
+                    }
+                    return node;
                 }
-                var mom = Wrap("mom", "Mom"); var mihee = Wrap("mihee", "Mihee"); var mon = Wrap("mon", "Monster"); info.eye = Wrap("eye", "WindowEye");
-                if (mom) { info.mom = mom.gameObject.AddComponent<DemoActor>(); info.mom.body = mom.GetChild(0); }
-                if (mihee) { info.mihee = mihee.gameObject.AddComponent<DemoActor>(); info.mihee.body = mihee.GetChild(0); }
-                if (mon) { info.monster = mon.gameObject.AddComponent<DemoMonster>(); info.monster.world = w; info.monster.speed = F(d["mon"]["speed"]); mon.gameObject.SetActive(false); }
-                if (info.eye) { var e = d["eyePos"]; info.eye.position = new Vector3(F(e[0]), F(e[1]), -F(e[2])); info.eye.localScale = Vector3.one * F(d["eyeScale"]); info.eye.gameObject.SetActive(false); }
+                DemoActor Person(string actor, string name)
+                {
+                    if (d["rigs"]?[actor] == null) return null;
+                    var wrap = Wrap(name); var nodes = Rig(actor, wrap); var P = d["rigs"][actor]["P"];
+                    var c = wrap.gameObject.AddComponent<DemoActor>();
+                    Transform N(string k) => nodes.TryGetValue(k, out var t) ? t : null;
+                    c.body = N("Body"); c.hips = new[] { N("Hip_0"), N("Hip_1") }; c.knees = new[] { N("Knee_0"), N("Knee_1") };
+                    c.shoulders = new[] { N("Shoulder_0"), N("Shoulder_1") }; c.elbows = new[] { N("Elbow_0"), N("Elbow_1") };
+                    c.restHip = F(P["hip"]); c.restKnee = F(P["knee"]); c.armL = F(P["armL"]); c.armR = F(P["armR"]);
+                    return c;
+                }
+                info.mom = Person("mom", "Mom"); info.mihee = Person("mihee", "Mihee");
+                if (d["rigs"]?["mon"] != null)
+                {
+                    var wrap = Wrap("Monster"); var nodes = Rig("mon", wrap);
+                    var m = info.monster = wrap.gameObject.AddComponent<DemoMonster>();
+                    m.world = w; m.speed = F(d["mon"]["speed"]); m.scale = F(d["mon"]["scale"]);
+                    m.body = nodes["Body"]; m.neck = nodes["Neck"]; m.head = nodes["Head"]; m.mouth = nodes["Mouth"];
+                    m.up = Enumerable.Range(0, 4).Select(i => nodes["Up_" + i]).ToArray(); m.lo = Enumerable.Range(0, 4).Select(i => nodes["Lo_" + i]).ToArray();
+                    m.joint = Enumerable.Range(0, 4).Select(i => nodes["J_" + i]).ToArray(); m.hand = Enumerable.Range(0, 4).Select(i => nodes["Hd_" + i]).ToArray();
+                    wrap.gameObject.SetActive(false);
+                }
+                var eyeMesh = a.transform.Find("eye");
+                if (eyeMesh)
+                {
+                    info.eye = Wrap("WindowEye"); eyeMesh.SetParent(info.eye, false);
+                    var e = d["eyePos"]; info.eye.position = new Vector3(F(e[0]), F(e[1]), -F(e[2])); info.eye.localScale = Vector3.one * F(d["eyeScale"]); info.eye.gameObject.SetActive(false);
+                }
                 Object.DestroyImmediate(a);
             }
 
