@@ -71,6 +71,12 @@ namespace Liminal.Demo
         public List<CamZone> zones = new List<CamZone>();
         public List<Spot> spots = new List<Spot>();
 
+        [Header("끝 장면: 연구소 인큐베이터에 누워 올려다보는 시점")]
+        public Vector3 wakePos;
+        public Vector3 wakeLook;
+        public float wakeFov = 72;
+        [Tooltip("연구소 가운데 (화면 톤을 연구소 것으로 바꾸려고 소희를 여기로 옮김)")] public Vector3 wakeRoom;
+
         const float Body = 0.22f;   // 소희 몸 둘레
 
         /// <summary>이 위치의 바닥 높이: 지금 높이 y에서 한 계단(0.45) 위 ~ 0.7 아래 사이의 바닥 중 가장 높은 것. 없으면 null.</summary>

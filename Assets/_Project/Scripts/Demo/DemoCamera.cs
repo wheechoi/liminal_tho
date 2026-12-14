@@ -17,6 +17,16 @@ namespace Liminal.Demo
         public CamZone Zone { get; private set; }
 
         UnityEngine.Camera cam;
+        bool locked;
+
+        /// <summary>연출용: 구역과 상관없이 이 구도로 고정.</summary>
+        public void SetOverride(Vector3 pos, Vector3 look, float fov)
+        {
+            locked = true; Zone = null; Cut++;
+            transform.position = pos; transform.LookAt(look); cam.fieldOfView = fov;
+        }
+
+        public void ClearOverride() { locked = false; }
 
         void Awake() => cam = GetComponent<UnityEngine.Camera>();
 
@@ -25,7 +35,7 @@ namespace Liminal.Demo
         /// <summary>순간 이동 직후 같은 프레임에 구도를 맞출 때도 부른다.</summary>
         public void Refresh()
         {
-            if (!world || !target) return;
+            if (!world || !target || locked) return;
             var z = world.ZoneAt(target.position);
             if (z == null || z == Zone) return;
             Zone = z; Cut++;

@@ -40,7 +40,7 @@ namespace Liminal.Editor
         // (파일 이름, 목업에서의 자리 x·z) — 목업 SP_1-1_mockup.html의 배치와 같음
         static readonly (string file, float x, float z)[] Rooms =
         {
-            ("SP_Room_Flesh", 67, -1), ("SP_Room_MonoHotel", 120, -1), ("SP_Room_BrickCorridor", 140, -1), ("SP_Room_DarkStairs", 160, -1),
+            ("SP_Room_Flesh", 67, -1), ("SP_Room_MonoHotel", 120, -1), ("SP_Room_BrickCorridor", 140, -1), ("SP_Room_DarkStairs", 160, -1), ("SP_Room_Lab", 88, 2),
         };
 
         [MenuItem("Surplus Person/Build Demo Rooms")]
@@ -81,7 +81,7 @@ namespace Liminal.Editor
 
             var tone = BuildScreen(rt, girl.transform, areas, out var screen);
             var game = BuildHud(screen, world, player, rig, tone);
-            game.rooms = new[] { "SP_Room_Flesh", "SP_Room_BrickCorridor", "SP_Room_MonoHotel", "SP_Room_DarkStairs" }.Select(n => root.Find(n).gameObject).ToArray();
+            game.rooms = new[] { "SP_Room_Flesh", "SP_Room_BrickCorridor", "SP_Room_MonoHotel", "SP_Room_DarkStairs", "SP_Room_Lab" }.Select(n => root.Find(n).gameObject).ToArray();
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = Color.white; RenderSettings.fog = false;
             new GameObject("PS1Settings").AddComponent<PS1Settings>().ambient = new Color(0.5f, 0.47f, 0.45f);   // 소희(조명 받는 재질)의 기본 밝기
@@ -146,6 +146,13 @@ namespace Liminal.Editor
             var meta = JObject.Parse(JsonUtility.FromJson<RoomInfo>(json.text).metaJson);
             float F(JToken t) => (float)t;
             Vector3 P(JToken t) => new Vector3(ox + F(t[0]), F(t[1]), -(oz + F(t[2])));
+
+            if (file == "SP_Room_Lab")   // 걸어 다니지 않는 방 (눈뜨는 장면만) — 인큐베이터에 누워 올려다보는 시점만 넘긴다
+            {
+                var wk = meta["wake"];
+                w.wakePos = P(wk["p"]); w.wakeLook = P(wk["t"]); w.wakeFov = F(wk["fov"]); w.wakeRoom = new Vector3(ox, 0, -(oz - 8));
+                return;
+            }
 
             // 걷는 범위 (+ 계단 높이)
             Vector2[] ramp = null;

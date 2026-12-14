@@ -23,7 +23,7 @@ namespace Liminal.Demo
         public ScreenTone tone;
         public InputActionReference interact;
         public DemoStage startStage = DemoStage.Flesh;
-        [Tooltip("단계 순서대로(살덩이 방·벽돌 복도·흑백 호텔·계단) — 지금 있는 방만 켠다 (어둠 속에서 옆방이 비쳐 보이지 않게)")] public GameObject[] rooms;
+        [Tooltip("단계 순서대로(살덩이 방·벽돌 복도·흑백 호텔·계단·연구소) — 지금 있는 방만 켠다 (어둠 속에서 옆방이 비쳐 보이지 않게)")] public GameObject[] rooms;
 
         [Header("화면 글자")]
         public TMP_Text prompt;
@@ -47,6 +47,8 @@ namespace Liminal.Demo
         static readonly string[] LHotelLocked = { "|잠겨 있다. 문에 구멍이 세 개 뚫려 있다. 무언가를 끼워야 할 것 같다." };
         static readonly string[] LHotelOpen = { "|되찾은 것들이 구멍에 꼭 맞는다. 문이 숨을 쉬듯 열린다." };
         static readonly string[] LStairs = { "|어둠. 계단뿐이다. 멀리서 삐— 삐— 소리가 들린다.", "소희|…올라가야 해." };
+        static readonly string[] LWake1 = { "|삐— 삐— 삐—" };
+        static readonly string[] LWake2 = { "|차갑다. 기계 소리. 유리 뚜껑 너머로 낯선 천장이 보인다.", "소희|……여긴…" };
 
         [Tooltip("계단이 끊기는 곳 (이 z를 넘으면 떨어짐)")] public float fallZ = 52.04f;
 
@@ -66,6 +68,7 @@ namespace Liminal.Demo
             CloseLines(); Organs = 0; hiding = null; player.Show(true);
             if (tone) tone.warp = 0;
             if (endCard) endCard.gameObject.SetActive(false);
+            rig.ClearOverride();
             foreach (var sp in world.spots)
             {
                 sp.on = sp.kind != SpotKind.Door;
@@ -157,7 +160,7 @@ namespace Liminal.Demo
             Busy = true; SetGoal("");
             yield return Fade(fade ? fade.color.a : 0, 1, 0.6f);
             Stage = s;
-            for (int i = 0; i < rooms.Length; i++) if (rooms[i]) rooms[i].SetActive(i == (int)s);
+            ShowRoom((int)s);
             player.Warp(pos, yaw); rig.Refresh();
             yield return new WaitForSeconds(0.4f);
             yield return Fade(1, 0, 0.9f);
@@ -168,7 +171,9 @@ namespace Liminal.Demo
             Busy = false;
         }
 
-        // 끊긴 계단에서 떨어짐: 암전, 화면이 일렁임 → (연구소에서 눈뜨는 장면은 다음 단계에서) 끝 화면
+        void ShowRoom(int n) { for (int i = 0; i < rooms.Length; i++) if (rooms[i]) rooms[i].SetActive(i == n); }
+
+        // 끊긴 계단에서 떨어짐: 암전, 화면이 일렁임 → 연구소 인큐베이터에서 눈을 뜸 → 끝 화면
         IEnumerator Wake()
         {
             Busy = true; Stage = DemoStage.End; SetGoal("");
@@ -181,8 +186,22 @@ namespace Liminal.Demo
                 yield return null;
             }
             SetFade(1); player.Show(false);
+
+            // 연구소: 인큐베이터에 누워 올려다보는 시점 (소희는 안 보임)
+            ShowRoom(rooms.Length - 1);
+            player.Warp(world.wakeRoom, 0);
+            rig.SetOverride(world.wakePos, world.wakeLook, world.wakeFov);
+            SetText(place, "");
+            if (tone) tone.warp = 0.6f;
             yield return new WaitForSeconds(1.2f);
-            if (tone) tone.warp = 0;
+            yield return SayAndWait(LWake1);
+            for (float t = 0; t < 1.6f; t += Time.deltaTime) { float k = t / 1.6f; SetFade(1 - 0.55f * k); if (tone) tone.warp = 0.6f - 0.2f * k; yield return null; }   // 눈꺼풀이 열렸다가
+            yield return Fade(0.45f, 1, 0.5f);                                                                                                                         // 다시 감김
+            for (float t = 0; t < 2.2f; t += Time.deltaTime) { float k = t / 2.2f; SetFade(1 - k); if (tone) tone.warp = 0.4f * (1 - k); yield return null; }           // 눈을 뜸
+            SetFade(0); if (tone) tone.warp = 0;
+            yield return SayAndWait(LWake2);
+            yield return new WaitForSeconds(1f);
+            yield return Fade(0, 1, 1.4f);
             if (endCard) { endCard.text = "…눈을 떴다. (데모 끝)\n<size=60%>[E] 처음부터</size>"; endCard.gameObject.SetActive(true); }
             Busy = false;
         }
