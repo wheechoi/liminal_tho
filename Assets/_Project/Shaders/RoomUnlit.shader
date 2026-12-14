@@ -11,6 +11,7 @@ Shader "Liminal/RoomUnlit"
         _FogColor ("Fog Color", Color) = (0, 0, 0, 1)
         _FogNear ("Fog Near", Float) = 38
         _FogFar ("Fog Far", Float) = 65
+        [NoScaleOffset] _LightMap ("Baked Shade (UV2)", 2D) = "white" {}
     }
     SubShader
     {
@@ -28,6 +29,7 @@ Shader "Liminal/RoomUnlit"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+            TEXTURE2D(_LightMap); SAMPLER(sampler_LightMap);   // 블렌더에서 구운 그늘 지도 (두 번째 질감 좌표, 흰색 = 그늘 없음)
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
                 half4 _BaseColor;
@@ -36,8 +38,8 @@ Shader "Liminal/RoomUnlit"
                 float _FogFar;
             CBUFFER_END
 
-            struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; half4 color : COLOR; };
-            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; half3 color : COLOR; float dist : TEXCOORD1; };
+            struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float2 uv2 : TEXCOORD1; half4 color : COLOR; };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; half3 color : COLOR; float dist : TEXCOORD1; float2 uv2 : TEXCOORD2; };
 
             half3 ToWorking(half3 c)
             {
@@ -55,6 +57,7 @@ Shader "Liminal/RoomUnlit"
                 o.positionCS = TransformWorldToHClip(ws);
                 o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
                 o.color = v.color.rgb;
+                o.uv2 = v.uv2;
                 o.dist = distance(ws, _WorldSpaceCameraPos);
                 return o;
             }
@@ -62,6 +65,7 @@ Shader "Liminal/RoomUnlit"
             half4 frag(Varyings i) : SV_Target
             {
                 half3 c = ToWorking(i.color) * SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb * _BaseColor.rgb;
+                c *= ToWorking(SAMPLE_TEXTURE2D(_LightMap, sampler_LightMap, i.uv2).rrr);
                 half f = saturate((i.dist - _FogNear) / max(_FogFar - _FogNear, 0.001));
                 return half4(lerp(c, ToWorking(_FogColor.rgb), f), 1);
             }

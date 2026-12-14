@@ -178,6 +178,6 @@ R.meta = {'size': [W, H, D], 'walk': [X0 + .6, Z0 + .6, X1 - .6, Z1 - .6],
           'cams': [{'p': [X1 - 2.1, 5.6, Z1 - 2.1], 't': [CX - 1.5, .4, CZ - 1.5], 'fov': 66}],          # 철제 통로 안쪽 위에서 내려다봄
           'tone': {'sat': .6}}
 R.export('sp_room_lab.js', '연구소: 16×16m·높이 7m. 들어온 쪽 벽 = z 0, 방은 -z 쪽, 기둥 = (0, -8). meta.wake = 빈 인큐베이터에 누워 올려다보는 시점 (데모의 끝)')
-R.export_fbx('SP_Room_Lab')   # 유니티용 (Assets/_Project/Meshes/SP/Environment)
+R.export_fbx('SP_Room_Lab', floor=.5)   # 유니티용 (Assets/_Project/Meshes/SP/Environment)
 R.preview({'1_top': ((X1 - 2.1, 5.6, Z1 - 2.1), (CX - 1.5, .4, CZ - 1.5), 66), '2_wake': (eye, look, 72), '3_floor': ((5.5, 1.6, -1.5), (CX, 1.6, CZ), 70), '4_pod': ((px + 1.6, 1.9, pz + 1.8), (px, .7, pz), 55)},
           fog=(60, 120))

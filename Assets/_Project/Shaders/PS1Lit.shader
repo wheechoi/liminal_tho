@@ -3,6 +3,7 @@
 //  - Lambert 라이팅 (포인트 라이트 + 전역 앰비언트 _LiminalAmbient), 그림자 없음
 //  - 포인트 필터 텍스처, 선형 안개
 //  - _Unlit = 1 이면 조명 무시 (전등갓·랜턴처럼 스스로 빛나는 것)
+//  - _LightMap: 블렌더에서 구운 그늘 지도 (두 번째 질감 좌표, 흰색 = 그늘 없음). 구석·가구 밑·전등 그림자. DemoBakedShade가 넣어 준다
 Shader "Liminal/PS1Lit"
 {
     Properties
@@ -12,6 +13,7 @@ Shader "Liminal/PS1Lit"
         [Toggle] _Unlit ("Unlit (glow)", Float) = 0
         _Cutoff ("Alpha Cutoff (0 = 끔)", Range(0,1)) = 0
         _SnapRes ("Vertex Snap Grid", Vector) = (160, 120, 0, 0)
+        [NoScaleOffset] _LightMap ("Baked Shade (UV2)", 2D) = "white" {}
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
 
@@ -36,6 +38,7 @@ Shader "Liminal/PS1Lit"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+            TEXTURE2D(_LightMap); SAMPLER(sampler_LightMap);
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
                 half4 _BaseColor;
@@ -46,7 +49,7 @@ Shader "Liminal/PS1Lit"
             CBUFFER_END
             half4 _LiminalAmbient;
 
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float2 uv2 : TEXCOORD1; };
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
@@ -54,6 +57,7 @@ Shader "Liminal/PS1Lit"
                 float3 positionWS : TEXCOORD1;
                 half3 normalWS : TEXCOORD2;
                 half fog : TEXCOORD3;
+                float2 uv2 : TEXCOORD4;
             };
 
             Varyings vert(Attributes v)
@@ -68,6 +72,7 @@ Shader "Liminal/PS1Lit"
                 o.positionWS = p.positionWS;
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
+                o.uv2 = v.uv2;
                 o.fog = ComputeFogFactor(p.positionCS.z);
                 return o;
             }
@@ -107,7 +112,8 @@ Shader "Liminal/PS1Lit"
                 #endif
                     // 가까운 조명에서 하얗게 타지 않도록 부드럽게 눌러줌 (목업의 선형 감쇠 느낌)
                     light = light * 1.4 / (1.0 + light * 0.4);
-                    color *= light;
+                    half shade = SAMPLE_TEXTURE2D(_LightMap, sampler_LightMap, i.uv2).r;
+                    color *= light * shade * shade;   // 그늘 지도는 눈에 보이는 밝기로 적혀 있음 → 제곱해서 곱한다
                 }
 
                 color = MixFog(color, i.fog);

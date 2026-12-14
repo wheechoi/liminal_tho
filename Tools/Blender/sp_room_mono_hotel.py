@@ -142,5 +142,5 @@ R.meta = {'size': [W, H, L], 'door': {'x': 0, 'z': 0, 'w': 1.1, 'h': 2.15, 'face
           'cams': [{'p': [0, 1.5, -.8], 't': [0, 1.4, -30], 'fov': 66}],
           'tone': {'sat': 0, 'keep': 1, 'levels': 4, 'dither': .5, 'grain': .035, 'ink': .5, 'vig': .5}}   # 흑백 4단계 + 약한 점묘·입자. keep = 1: 아주 진한 색(장기)만 색이 남음
 R.export('sp_room_mono_hotel.js', '흑백 호텔 복도: 폭 3.2m·높이 2.7m·길이 50m, 객실 10칸(열린 객실 3개에 심장·눈·간), 숨는 캐비닛 5개. 들어온 문 = (0,0,0), 나가는 문 = (0,0,-50). 화면 톤(meta.tone)으로 흑백, 장기만 색')
-R.export_fbx('SP_Room_MonoHotel')   # 유니티용 (Assets/_Project/Meshes/SP/Environment)
+R.export_fbx('SP_Room_MonoHotel', floor=.72)   # 유니티용 (Assets/_Project/Meshes/SP/Environment)
 R.preview({'1_front': ((0, 1.5, -.8), (0, 1.4, -30), 66), '2_game': ((.9, 2.25, -4), (-.2, 1.2, -12), 66)}, fog=(5, 34), res=(960, 720))

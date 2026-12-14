@@ -9,12 +9,12 @@ namespace Liminal.UI
     /// </summary>
     public static class RuntimeFonts
     {
-        static TMP_FontAsset korean, mono, serif;
+        static TMP_FontAsset korean, mono, serif;   // 재생을 끄면 만든 폰트가 사라진다 → 사라졌으면 다시 만든다 (두 번째 재생에서 글자가 □로 나오던 문제)
 
-        public static TMP_FontAsset Korean => korean ??= Create(("Malgun Gothic", "Regular"), ("Gulim", "Regular"));
-        public static TMP_FontAsset Mono => mono ??= Create(("Consolas", "Regular"), ("Courier New", "Regular"));
+        public static TMP_FontAsset Korean => korean ? korean : korean = Create(("Malgun Gothic", "Regular"), ("Gulim", "Regular"));
+        public static TMP_FontAsset Mono => mono ? mono : mono = Create(("Consolas", "Regular"), ("Courier New", "Regular"));
         /// <summary>Surplus Person 대사용 명조 (바탕).</summary>
-        public static TMP_FontAsset Serif => serif ??= Create(("Batang", "Regular"), ("BatangChe", "Regular"), ("Malgun Gothic", "Regular"));
+        public static TMP_FontAsset Serif => serif ? serif : serif = Create(("Batang", "Regular"), ("BatangChe", "Regular"), ("Malgun Gothic", "Regular"));
 
         static TMP_FontAsset Create(params (string family, string style)[] candidates)
         {

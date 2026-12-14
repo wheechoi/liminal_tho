@@ -9,6 +9,8 @@
 #   조각 이름: o<물건 번호> (json의 objs 순서) / t<목업 최상위 번호> (물건 목록에 없는 것) + 문짝은 _d<문 번호>_<1|2> (원점 = 경첩)
 #   좌표: 다른 방 모듈과 같다 — 유니티에서 목업의 (x, y, z)가 (x, y, -z)가 되도록 FBX를 Y축 180° 돌려 놓는다.
 import bpy, sys, os, re, json, base64, html, struct
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sp_bake
 from mathutils import Vector
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -48,27 +50,43 @@ def add(key, ms, pivot=Vector((0, 0, 0))):
     me.shade_smooth(); me.normals_split_custom_set_from_vertices(norms)
     for s in slots: me.materials.append(bpy.data.materials.get('h%d' % s) or bpy.data.materials.new('h%d' % s))
     ob = bpy.data.objects.new(key, me); ob.location = pivot; bpy.context.scene.collection.objects.link(ob)
+    return ob
 
 def export(path):
     bpy.ops.export_scene.fbx(filepath=path, object_types={'MESH'}, apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True, mesh_smooth_type='OFF', bake_anim=False, path_mode='STRIP')
 
-def house(meshes, name):
-    """집 한 벌: (물건, 문짝) 마다 조각 하나"""
+def house(meshes, name, lights, res):
+    """집 한 벌: (물건, 문짝) 마다 조각 하나. 그늘 지도(T_<이름>_Shade.png)도 같이 굽는다"""
     clear(); groups = {}
     for m in meshes:
         key = ('o%d' % m['obj'] if m['obj'] >= 0 else 't%d' % m['top']) + ('_d%d_%d' % tuple(m['door']) if m['door'] else '')
         groups.setdefault(key, []).append(m)
-    parts = []
+    parts = []; still, doors, flat, glow = [], [], [], []
+    points = [(B(*l['p']), l['intensity']) for l in lights if l['type'] == 'PointLight']
     for key, ms in groups.items():
         door = ms[0]['door']; pivot = Vector((0, 0, 0))
         if door: d = D['doors'][door[0]]; pivot = B(*(d['pivot'] if door[1] == 1 else d['pivot2']))
-        add(key, ms, pivot); parts.append({'key': key, 'obj': ms[0]['obj'], 'door': door})
+        ob = add(key, ms, pivot); parts.append({'key': key, 'obj': ms[0]['obj'], 'door': door})
+        if door: doors.append(ob); continue                                # 문짝은 움직이니까 그늘을 굽지 않는다
+        still.append(ob)
+        if ms[0]['obj'] >= 0 and not D['objs'][ms[0]['obj']]['struct']:
+            lo = [min(v.co[i] for v in ob.data.vertices) for i in range(3)]; hi = [max(v.co[i] for v in ob.data.vertices) for i in range(3)]
+            if min(hi[i] - lo[i] for i in range(3)) < .05: flat.append(ob)   # 러그·그림처럼 납작한 것: 밑에 그늘을 만들지 않게
+            if any(all(lo[i] - .15 <= p[i] <= hi[i] + .15 for i in range(3)) for p, _ in points): glow.append(ob)   # 전등 자신은 그림자를 드리우지 않게
+    if res:
+        bpy.context.view_layer.update()
+        sp_bake.unwrap(still, margin=3.5 / res); sp_bake.blank_uv(doors)
+        for o in doors: o.hide_render = True
+        sp_bake.bake(still, os.path.join(TEX_DIR, 'T_%s_Shade.png' % name), res=res, flat=flat, lights=points, no_shadow=glow)
+        for o in doors: o.hide_render = False
     export(os.path.join(MESH_DIR, name + '.fbx'))
     print('FBX', name, 'parts', len(parts), 'tris', sum(len(o.data.polygons) for o in bpy.data.objects))
     return parts
 
-parts = house(D['meshes'], NAME)
-empty_parts = house(D['empty']['meshes'], NAME + 'Empty')
+sp_bake.ONE_SIDED = {'h%d' % i for i, m in enumerate(D['mats']) if m['side'] != 'both'}
+RES = int(ARGV[ARGV.index('--shade') + 1]) if '--shade' in ARGV else 4096     # 그늘 지도 크기 (0 = 굽지 않음: 모양만 빨리 확인할 때)
+parts = house(D['meshes'], NAME, D['lights'], RES)
+empty_parts = house(D['empty']['meshes'], NAME + 'Empty', D['empty']['lights'], RES // 2)
 clear()
 for k, ms in D['special'].items(): add(k, ms)
 rigs = {}

@@ -148,7 +148,7 @@ namespace Liminal.Editor
                             if (tex >= 0)
                             {
                                 string tp = $"{HouseTexFolder}/T_SP_House_{tex}.png";
-                                HouseTexture(tp, (bool)mi["nearest"]);
+                                HouseTexture(tp, (bool)mi["nearest"], F(mi["alphaTest"]) <= 0);
                                 m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tp));
                             }
                             else m.SetTexture("_BaseMap", null);
@@ -178,6 +178,7 @@ namespace Liminal.Editor
                 go.name = file; go.transform.SetParent(info.root.transform, false);
                 go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.Euler(0, 180, 0));   // 목업 (x, y, z) → (x, y, -z)
                 Materials(go);
+                Shade(go, $"{HouseTexFolder}/T_{file}_Shade.png");
                 foreach (Transform c in go.transform)
                 {
                     part[c.name] = c;
@@ -409,13 +410,29 @@ namespace Liminal.Editor
             go.GetComponent<MeshRenderer>().sharedMaterial = m;
         }
 
-        static void HouseTexture(string path, bool nearest)
+        // 블렌더에서 구운 그늘 지도 (구석·가구 밑·전등 그림자)를 모델에 넣는다. 그림이 없으면 그냥 넘어감
+        static void Shade(GameObject go, string path)
+        {
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (imp == null) return;
+            var ps = imp.GetDefaultPlatformTextureSettings();
+            if (imp.sRGBTexture || imp.wrapMode != TextureWrapMode.Clamp || !imp.mipmapEnabled || ps.format != TextureImporterFormat.R8 || imp.maxTextureSize < 4096)
+            {
+                imp.sRGBTexture = false; imp.wrapMode = TextureWrapMode.Clamp; imp.filterMode = FilterMode.Bilinear; imp.mipmapEnabled = true; imp.maxTextureSize = 4096;
+                imp.npotScale = TextureImporterNPOTScale.None; ps.format = TextureImporterFormat.R8; ps.maxTextureSize = 4096; imp.SetPlatformTextureSettings(ps);
+                imp.SaveAndReimport();
+            }
+            var shade = go.AddComponent<DemoBakedShade>(); shade.map = AssetDatabase.LoadAssetAtPath<Texture2D>(path); shade.Apply();
+        }
+
+        // mips: 멀리서 줄무늬 벽지가 지글거리지(물결무늬) 않게 작은 그림도 같이 만든다. 모양을 오려내는 그림(러그)은 가장자리가 뭉개지니까 뺀다
+        static void HouseTexture(string path, bool nearest, bool mips)
         {
             var imp = (TextureImporter)AssetImporter.GetAtPath(path);
             if (imp == null) return;
             var filter = nearest ? FilterMode.Point : FilterMode.Bilinear;
-            if (imp.filterMode == filter && imp.wrapMode == TextureWrapMode.Repeat && !imp.mipmapEnabled && imp.alphaIsTransparency) return;
-            imp.filterMode = filter; imp.wrapMode = TextureWrapMode.Repeat; imp.mipmapEnabled = false; imp.alphaIsTransparency = true;
+            if (imp.filterMode == filter && imp.wrapMode == TextureWrapMode.Repeat && imp.mipmapEnabled == mips && imp.alphaIsTransparency) return;
+            imp.filterMode = filter; imp.wrapMode = TextureWrapMode.Repeat; imp.mipmapEnabled = mips; imp.alphaIsTransparency = true;
             imp.textureCompression = TextureImporterCompression.Uncompressed; imp.npotScale = TextureImporterNPOTScale.None;
             imp.SaveAndReimport();
         }
@@ -430,6 +447,7 @@ namespace Liminal.Editor
             var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             go.name = file; go.transform.SetParent(root, false);
             go.transform.SetPositionAndRotation(new Vector3(mx, 0, -mz), Quaternion.Euler(0, 180, 0));   // FBX(-x, y, z) → Y축 180° → (x, y, -z)
+            Shade(go, $"{TexFolder}/T_{file}_Shade.png");
 
             ColorUtility.TryParseHtmlString(info.fogColor, out var fog);
             var byName = new Dictionary<string, MatInfo>();

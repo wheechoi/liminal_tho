@@ -114,10 +114,11 @@ class Room:
 
 
     # ---- 유니티용 내보내기: FBX(모델) + PNG(질감) + JSON(재질·안개·meta) ----
-    def export_fbx(self, name):
+    def export_fbx(self, name, shade=2048, **shade_opts):
         """Assets/_Project/Meshes/SP/Environment/<name>.fbx (+ .json), 질감은 Assets/_Project/Textures/SP/Rooms/T_<name>_<질감>.png
         조각 이름 = 재질 이름 (유니티 쪽 SPDemoRoomsBuilder가 이 이름으로 재질을 붙임). 꼭짓점 색은 화면에 보일 값 그대로 (유니티 셰이더가 sRGB로 다룸).
-        좌표: 유니티에서는 목업의 (x, y, z)가 (x, y, -z)가 되도록 놓는다 (FBX를 Y축 180° 돌려서)."""
+        좌표: 유니티에서는 목업의 (x, y, z)가 (x, y, -z)가 되도록 놓는다 (FBX를 Y축 180° 돌려서).
+        shade: 구석 그늘 지도(T_<name>_Shade.png)의 크기 — sp_bake로 굽는다 (0 = 안 구움). 주울 수 있는 것(item_*)과 스스로 빛나는 것은 굽지 않음."""
         mesh_dir = os.path.join(ROOT, 'Assets', '_Project', 'Meshes', 'SP', 'Environment'); tex_dir = os.path.join(ROOT, 'Assets', '_Project', 'Textures', 'SP', 'Rooms')
         os.makedirs(mesh_dir, exist_ok=True); os.makedirs(tex_dir, exist_ok=True)
         for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
@@ -136,6 +137,16 @@ class Room:
                 o = len(verts); verts += list(p); faces.append((o, o + 1, o + 2, o + 3)); cols += [col] * 4; uvs += uv
             add(mat, verts, faces, cols, uvs, False)
         for (mname, verts, norms, tris, cols) in self.meshes: add(mname, verts, tris, cols, None, True)
+        if shade:
+            import sp_bake
+            objs = [o for o in sc.collection.objects if o.type == 'MESH']
+            skip = [o for o in objs if o.name.startswith('item_') or self.mats.get(o.name, {}).get('kind') == 'basic']
+            still = [o for o in objs if o not in skip]
+            bpy.context.view_layer.update()
+            sp_bake.unwrap(still, margin=3.5 / shade); sp_bake.blank_uv(skip)
+            for o in skip: o.hide_render = True                      # 바닥의 빛나는 선·화면이 밑에 그늘을 만들지 않게
+            sp_bake.bake(still, os.path.join(tex_dir, 'T_%s_Shade.png' % name), res=shade, **shade_opts)
+            for o in skip: o.hide_render = False
         bpy.ops.export_scene.fbx(filepath=os.path.join(mesh_dir, name + '.fbx'), object_types={'MESH'}, apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True,
                                  colors_type='LINEAR', mesh_smooth_type='OFF', bake_anim=False, path_mode='STRIP')
         for k, (img, _) in self.tex.items():

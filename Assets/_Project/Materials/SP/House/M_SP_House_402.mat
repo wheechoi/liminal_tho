@@ -27,6 +27,10 @@ Material:
         m_Texture: {fileID: 2800000, guid: 59b0e34ae4419a1408ff8a87ed4f2a8e, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _LightMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _Cull: 2
