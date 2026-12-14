@@ -175,13 +175,16 @@ def preview(folder, look):
     bpy.data.objects.remove(cam, do_unlink=True)
 
 sp_furniture.setup(D)
-if 'mon' in D['rigs']: sp_actors.mon_pose(D['rigs']['mon'])     # 괴물 팔다리 마디의 방향 (근육·팔꿈치 뼈가 제자리에 오게)
+if 'mon' in D['rigs']: sp_actors.mon_pose(D['rigs']['mon']); sp_actors.mon_skin(D)     # 괴물: 마디의 자리·방향, 살갗 무늬
 sp_bake.ONE_SIDED = {'h%d' % i for i, m in enumerate(D['mats']) if m['side'] != 'both'}
 RES = int(ARGV[ARGV.index('--shade') + 1]) if '--shade' in ARGV else 4096     # 그늘 지도 크기 (0 = 굽지 않음: 모양만 빨리 확인할 때)
 if '--actors' in ARGV:                                                         # 인물만: 확인용 그림(--preview) 또는 SP_DemoActors.fbx만 다시 뽑기 (집은 안 건드림 — 그늘을 다시 굽지 않아도 됨)
     rigs = actors()
     if '--preview' in ARGV: preview_actors(ARGV[ARGV.index('--preview') + 1]); sys.exit(0)
     export(os.path.join(CHAR_DIR, 'SP_DemoActors.fbx'))
+    for t in sorted({D['mats'][m]['tex'] for m in used_mats} - {-1}):                 # 인물이 쓰는 질감 (괴물 살갗은 sp_actors가 새로 그린다)
+        p = os.path.join(TEX_DIR, 'T_%s_%d.png' % (NAME, t)); data = base64.b64decode(D['texs'][t]['png'].split(',', 1)[1])
+        if not os.path.exists(p) or open(p, 'rb').read() != data: open(p, 'wb').write(data)
     jp = os.path.join(MESH_DIR, NAME + '.json'); out = json.load(open(jp, encoding='utf-8')); have = {m['id'] for m in out['mats']}
     out['mats'] += [dict(D['mats'][i], id=i, nearest=(D['texs'][D['mats'][i]['tex']]['nearest'] if D['mats'][i]['tex'] >= 0 else True)) for i in sorted(used_mats - have)]
     out['rigs'] = rigs

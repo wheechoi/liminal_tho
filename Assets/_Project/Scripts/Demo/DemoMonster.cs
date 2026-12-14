@@ -73,7 +73,7 @@ namespace Liminal.Demo
             new Limb { s = new Vector3(-.22f, .4f, -.62f), r = new Vector3(-.74f, 0, -.95f), a = .52f, b = .56f, pole = new Vector3(-1, 1.2f, -.3f).normalized, off = .35f },
         };
         float phase, k, twitchAt, spasmIn = 2;
-        Vector3 twitch = new Vector3(-.5f, 0, 0), headRot, bodyPos0;
+        Vector3 twitch = new Vector3(-.5f, 0, 0), headRot, bodyPos0, mouth0;
         bool posed;
 
         static Vector3 Mx(Vector3 v) => new Vector3(-v.x, v.y, v.z);
@@ -82,7 +82,7 @@ namespace Liminal.Demo
         void LateUpdate()
         {
             if (!body) return;
-            if (!posed) { posed = true; bodyPos0 = body.localPosition; }
+            if (!posed) { posed = true; bodyPos0 = body.localPosition; if (mouth) mouth0 = mouth.localScale; }
             float dt = Time.deltaTime, T = Time.time, v = moved ? speed : 0; moved = false;
             const float stride = .42f, lift = .16f;
             k += ((v > 0 ? 1 : 0) - k) * Mathf.Min(1, dt * 6);
@@ -96,7 +96,7 @@ namespace Liminal.Demo
             headRot += (twitch - headRot) * Mathf.Min(1, dt * 22); headRot.z += Mathf.Sin(T * 47) * .02f;
             if (head) head.localRotation = Rot(headRot.x, headRot.y, headRot.z);
             if (neck) neck.localRotation = Rot(0, 0, Mathf.Sin(T * 1.3f) * .15f);
-            if (mouth) mouth.localScale = new Vector3(.12f * (1 + .1f * Mathf.Sin(T * 2.1f)), .26f * (1 + .18f * Mathf.Sin(T * 1.7f)), .1f);
+            if (mouth) mouth.localScale = new Vector3(mouth0.x * (1 + .08f * Mathf.Sin(T * 2.1f)), mouth0.y * (1 + .05f * Mathf.Sin(T * 1.7f)), mouth0.z);   // 입 안이 꿈틀 (크기는 모델의 입 구멍에 맞춘 값)
             spasmIn -= dt; if (spasmIn <= 0) { spasmIn = 1.2f + Random.value * 3; limbs[Random.Range(0, 4)].spasm = .28f; }   // 관절 하나가 반대로 꺾이는 경련
 
             for (int i = 0; i < limbs.Length && i < up.Length; i++)
