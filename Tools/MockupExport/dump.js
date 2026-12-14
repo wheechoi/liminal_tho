@@ -1,20 +1,26 @@
 // 목업(SP_1-1_mockup.html)이 코드로 만든 집(2층 저택 + 현관 밖)을 통째로 뽑아낸다 → 유니티로 옮기기 위한 중간 파일.
 // export.html이 목업을 연 뒤 이 스크립트를 붙여 실행한다. 결과(JSON)는 <pre id="spdump">에 들어가고, 크롬의 --dump-dom으로 파일에 받는다.
-// 뽑는 것: 메시(물건별로 묶음, 문짝은 따로), 재질·질감(캔버스 그림 → PNG), 조명, 걷는 범위, 막힌 곳, 카메라 구역, 문, 조사 자리.
+// 뽑는 것:
+//   1) 평소의 집 (단계 '기상' 상태): 메시(물건별로 묶음, 문짝은 따로), 재질·질감(캔버스 그림 → PNG), 조명, 걷는 범위, 막힌 곳, 카메라 구역, 문, 조사 자리
+//   2) 텅 빈 집 (단계 '텅 빈 집' 상태 = 누런 벽지, 가구 없음, 현관 밖은 선으로 그린 세계): 메시·조명·막힌 곳만 다시
+//   3) 따로 움직이는 것들 (제자리 기준 좌표): 창밖의 눈, 괴물, 엄마, 미희
 // 소희 방 구역은 목업에서 카메라가 따로(시점 전환용 CAMS) 있어서 그 구석 고정 카메라를 넣는다.
-// 안 뽑는 것: x > 55에 있는 방들(살덩이 방·호텔·벽돌 복도·계단·연구소 — 블렌더 모델이 따로 있음), 인물·괴물, 숨겨진 것, 편집용 표시.
+// 안 뽑는 것: x > 55에 있는 방들(살덩이 방·호텔·벽돌 복도·계단·연구소 — 블렌더 모델이 따로 있음), 소희, 숨겨진 것, 편집용 표시.
 (function () {
   const sp = window.__sp, V3 = THREE.Vector3;
   let S = sp.OBJS[0].g; while (S.parent) S = S.parent;
-  S.updateMatrixWorld(true);
   const b64 = buf => { const u = new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
   const r3 = v => Math.round(v * 1000) / 1000;
+  const errs = [];
+  const tryDo = (what, f) => { try { f(); } catch (e) { errs.push(what + ': ' + e.message); } };
 
-  // 빼야 할 것: 인물·괴물·편집용 표시
+  // 빼야 할 것: 인물·괴물·눈·편집용 표시·소희
   const skip = new Set();
   for (const k in sp.NPCS) skip.add(sp.NPCS[k].root);
   if (sp.mon && sp.mon.g) skip.add(sp.mon.g);
+  if (sp.EYE && sp.EYE.g) skip.add(sp.EYE.g);
   for (const s of sp.spots) if (s.vis) for (const k in s.vis) if (s.vis[k] && s.vis[k].isObject3D) skip.add(s.vis[k]);
+  S.updateMatrixWorld(true);
   for (const c of S.children) {          // 소희: 물건 목록에 없고, 지금 소희 자리에 있는 작은 묶음
     if (sp.OBJS.some(o => o.g === c) || skip.has(c)) continue;
     let n = 0; c.traverse(o => { if (o.isMesh) n++; }); if (!n) continue;
@@ -24,7 +30,7 @@
 
   const objOf = new Map(); sp.OBJS.forEach((o, i) => objOf.set(o.g, i));
   const doorOf = new Map(); sp.DOORS.forEach((d, i) => { if (d.leaf) doorOf.set(d.leaf, [i, 1]); if (d.leaf2) doorOf.set(d.leaf2, [i, 2]); });
-  const mats = [], matIx = new Map(), texs = [], texIx = new Map(), meshes = [], skipped = { far: 0, hidden: 0, shader: 0, person: 0 };
+  const mats = [], matIx = new Map(), texs = [], texIx = new Map();
 
   function texOf(map) {
     if (!map || !map.image || !map.image.toDataURL) return -1;
@@ -40,62 +46,89 @@
     }
     return matIx.get(m.uuid);
   }
-
-  function visit(o, top, hidden, door) {
-    if (skip.has(o)) { skipped.person++; return; }
-    hidden = hidden || !o.visible;
-    if (doorOf.has(o)) door = doorOf.get(o);
-    if (o.isMesh && o.geometry && o.geometry.attributes.position) {
-      const m = o.material;
-      if (hidden) skipped.hidden++;
-      else if (!m || !m.color || m.type === 'ShaderMaterial') skipped.shader++;
-      else {
-        const g = o.geometry, pa = g.attributes.position, na = g.attributes.normal, ua = g.attributes.uv, n = pa.count;
-        const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2), v = new V3(), nm = new THREE.Matrix3().getNormalMatrix(o.matrixWorld);
-        let cx = 0;
-        const rep = m.map ? m.map.repeat : { x: 1, y: 1 }, off = m.map ? m.map.offset : { x: 0, y: 0 };
-        for (let i = 0; i < n; i++) {
-          v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld); P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z; cx += v.x;
-          if (na) { v.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); N[i * 3] = v.x; N[i * 3 + 1] = v.y; N[i * 3 + 2] = v.z; } else N[i * 3 + 1] = 1;
-          if (ua) { U[i * 2] = ua.getX(i) * rep.x + off.x; U[i * 2 + 1] = ua.getY(i) * rep.y + off.y; }
-        }
-        if (cx / n > 55) skipped.far++;
-        else {
-          const I = g.index ? Uint32Array.from(g.index.array) : Uint32Array.from({ length: n }, (_, i) => i);
-          meshes.push({ top, obj: objOf.has(top) ? objOf.get(top) : -1, door: door || null, mat: matOf(m), n, P: b64(P), N: b64(N), U: b64(U), I: b64(I) });
-        }
-      }
+  // 메시 하나 → 숫자 묶음. base가 있으면 그 물건 기준 좌표로 (없으면 세계 좌표)
+  function pack(o, base) {
+    const m = o.material; if (!m || !m.color || m.type === 'ShaderMaterial') return null;
+    const g = o.geometry, pa = g.attributes.position, na = g.attributes.normal, ua = g.attributes.uv, n = pa.count;
+    const M = base ? new THREE.Matrix4().copy(base.matrixWorld).invert().multiply(o.matrixWorld) : o.matrixWorld;
+    const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2), v = new V3(), nm = new THREE.Matrix3().getNormalMatrix(M);
+    let cx = 0;
+    const rep = m.map ? m.map.repeat : { x: 1, y: 1 }, off = m.map ? m.map.offset : { x: 0, y: 0 };
+    for (let i = 0; i < n; i++) {
+      v.fromBufferAttribute(pa, i).applyMatrix4(M); P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z; cx += v.x;
+      if (na) { v.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); N[i * 3] = v.x; N[i * 3 + 1] = v.y; N[i * 3 + 2] = v.z; } else N[i * 3 + 1] = 1;
+      if (ua) { U[i * 2] = ua.getX(i) * rep.x + off.x; U[i * 2 + 1] = ua.getY(i) * rep.y + off.y; }
     }
-    for (const c of o.children) visit(c, top, hidden, door);
+    const I = g.index ? Uint32Array.from(g.index.array) : Uint32Array.from({ length: n }, (_, i) => i);
+    return { cx: cx / n, mat: matOf(m), n, P: b64(P), N: b64(N), U: b64(U), I: b64(I) };
   }
-  S.children.forEach((c, i) => visit(c, c, false, null));
-  meshes.forEach(m => { m.top = S.children.indexOf(m.top); });
 
-  const lights = [];
-  S.traverse(o => {
-    if (!o.isLight) return; const p = o.getWorldPosition(new V3());
-    if (o.isPointLight && p.x > 55) return;
-    lights.push({ type: o.type, color: '#' + o.color.getHexString(), intensity: r3(o.intensity), range: o.distance || 0, p: p.toArray().map(r3) });
-  });
+  // 지금 보이는 집 전체
+  function snapshot() {
+    S.updateMatrixWorld(true);
+    const meshes = [], skipped = { far: 0, hidden: 0, shader: 0, person: 0 };
+    function visit(o, top, hidden, door) {
+      if (skip.has(o)) { skipped.person++; return; }
+      hidden = hidden || !o.visible;
+      if (doorOf.has(o)) door = doorOf.get(o);
+      if (o.isMesh && o.geometry && o.geometry.attributes.position) {
+        if (hidden) skipped.hidden++;
+        else { const k = pack(o, null); if (!k) skipped.shader++; else if (k.cx > 55) skipped.far++; else { delete k.cx; meshes.push(Object.assign({ top: S.children.indexOf(top), obj: objOf.has(top) ? objOf.get(top) : -1, door: door || null }, k)); } }
+      }
+      for (const c of o.children) visit(c, top, hidden, door);
+    }
+    S.children.forEach(c => visit(c, c, false, null));
+    // 선으로만 그린 것 (현관 밖의 선으로 그린 세계): 선분의 양 끝점들
+    const lines = [];
+    S.traverse(o => {
+      if (!(o.isLine || o.isLineSegments) || !o.geometry || !o.geometry.attributes.position || !o.material || !o.material.color) return;
+      for (let q = o; q; q = q.parent) if (!q.visible || skip.has(q)) return;
+      const pa = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : pa.count, v = new V3(), pts = [];
+      for (let i = 0; i < n; i++) { v.fromBufferAttribute(pa, ix ? ix.getX(i) : i).applyMatrix4(o.matrixWorld); pts.push([r3(v.x), r3(v.y), r3(v.z)]); }
+      const seg = [];
+      if (o.isLineSegments) for (let i = 0; i + 1 < pts.length; i += 2) seg.push(...pts[i], ...pts[i + 1]);
+      else for (let i = 0; i + 1 < pts.length; i++) seg.push(...pts[i], ...pts[i + 1]);
+      if (seg.length && seg[0] < 55) lines.push({ color: '#' + o.material.color.getHexString(), opacity: o.material.transparent ? r3(o.material.opacity) : 1, seg });
+    });
+    const lights = [];
+    S.traverse(o => {
+      if (!o.isLight || !o.visible) return; const p = o.getWorldPosition(new V3());
+      if (o.isPointLight && (p.x > 55 || skip.has(o.parent))) return;
+      lights.push({ type: o.type, color: '#' + o.color.getHexString(), intensity: r3(o.intensity), range: o.distance || 0, p: p.toArray().map(r3) });
+    });
+    return { meshes, lights, lines, skipped, solids: sp.SOL.filter(b => b[0] < 55).map(b => Array.from(b).map(r3)),
+             background: S.background && S.background.getHexString ? '#' + S.background.getHexString() : '#000000' };
+  }
+  // 물건 하나를 제자리 기준 좌표로 (숨겨져 있어도)
+  function local(obj) { obj.updateMatrixWorld(true); const out = []; obj.traverse(o => { if (o.isMesh && o.geometry && o.geometry.attributes.position) { const k = pack(o, obj); if (k) { delete k.cx; out.push(k); } } }); return out; }
+
+  tryDo('goto wake', () => { sp.storyGoto(0); sp.frame(0.016); });
+  const start = { x: sp.P.x, y: sp.P.y, z: sp.P.z, a: sp.P.a };
+  const house = snapshot();
   const walks = sp.WALK.filter(w => w.x0 < 55).map(w => {
     const zm = (w.z0 + w.z1) / 2, xm = (w.x0 + w.x1) / 2, hz = [], hx = [];
     for (let i = 0; i <= 16; i++) { hz.push(r3(w.h(xm, w.z0 + (w.z1 - w.z0) * i / 16))); hx.push(r3(w.h(w.x0 + (w.x1 - w.x0) * i / 16, zm))); }
     return { x0: w.x0, z0: w.z0, x1: w.x1, z1: w.z1, hz, hx };
   });
-  const lines = l => (l || []).map(x => typeof x === 'string' ? { t: x } : { t: x.t, w: x.w || x.who || '' , n: x.n || ''});
+  const lines = l => (l || []).map(x => typeof x === 'string' ? { t: x } : { t: x.t, w: x.w || x.who || '' });
   const out = {
-    stage: sp.STORY.stage, start: { x: sp.P.x, y: sp.P.y, z: sp.P.z, a: sp.P.a },
-    background: S.background && S.background.getHexString ? '#' + S.background.getHexString() : '#000000',
+    start, background: house.background,
     fog: S.fog ? { color: '#' + S.fog.color.getHexString(), near: S.fog.near, far: S.fog.far } : null,
-    objs: sp.OBJS.map(o => ({ name: o.name, lib: o.lib || '', fixed: !!o.fixed })),
-    mats, texs, meshes, lights, walks,
-    solids: sp.SOL.filter(b => b[0] < 55).map(b => Array.from(b).map(r3)),
-    zones: sp.ZONES.filter(z => z.x0 < 55).map(z => ({ name: z.name, label: z.label || z.name, x0: z.x0, z0: z.z0, x1: z.x1, z1: z.z1, ymin: z.ymin, ymax: z.ymax, cam: z.cam || sp.CAMS[0].ref, tone: z.tone || null })),
+    objs: sp.OBJS.map(o => ({ name: o.name, lib: o.lib || '', fixed: !!o.fixed, struct: !!o.struct, door: !!o.door })),
+    meshes: house.meshes, lights: house.lights, solids: house.solids, skipped: house.skipped, walks,
+    zones: sp.ZONES.filter(z => z.x0 < 55).map(z => ({ name: z.name, label: z.label || z.name, mod: z.mod ? (z.mod.id || '') : '', x0: z.x0, z0: z.z0, x1: z.x1, z1: z.z1, ymin: z.ymin, ymax: z.ymax, cam: z.cam || sp.CAMS[0].ref, tone: z.tone || null })),
     doors: sp.DOORS.map(d => ({ name: d.name, swing: d.swing, y: d.y, cx: d.cx, cz: d.cz, block: d.block, locked: !!d.locked, lines: lines(d.lines),
                                 pivot: d.leaf.getWorldPosition(new V3()).toArray().map(r3), pivot2: d.leaf2 ? d.leaf2.getWorldPosition(new V3()).toArray().map(r3) : null })),
     spots: sp.spots.filter(s => s.x < 55).map(s => ({ id: s.id, kind: s.kind || 'inspect', group: s.group || '', obj: s.obj || '', x: s.x, y: s.y, z: s.z, r: s.r, on: s.on !== false, prompt: s.prompt || '', lines: lines(s.lines), secret: lines(s.secret) })),
-    skipped,
+    mon: { speed: sp.MON.speed, scale: sp.MON.scale, x: sp.MON.x, y: sp.MON.y, z: sp.MON.z },
+    special: {},
   };
+  tryDo('npc', () => { out.special.mom = local(sp.NPCS.mom.root); out.special.mihee = local(sp.NPCS.mihee.root); });
+  tryDo('mon', () => { out.special.mon = local(sp.mon.g); });
+  tryDo('eye', () => { sp.storyGoto(6); sp.frame(0.016); out.special.eye = local(sp.EYE.g); out.eyeScale = sp.EYE.s; out.eyePos = sp.EYE.g.position.toArray().map(r3); });
+  tryDo('empty house', () => { sp.storyGoto(8); sp.frame(0.016); sp.frame(0.016); const e = snapshot(); out.empty = { meshes: e.meshes, lights: e.lights, lines: e.lines, solids: e.solids, skipped: e.skipped, background: e.background }; });
+  out.mats = mats; out.texs = texs; out.errors = errs;
+
   const pre = document.createElement('pre'); pre.id = 'spdump'; pre.textContent = btoa(unescape(encodeURIComponent(JSON.stringify(out)))); document.body.appendChild(pre);
-  document.title = 'SPDUMP_DONE meshes ' + meshes.length;
+  document.title = 'SPDUMP_DONE meshes ' + out.meshes.length + ' empty ' + (out.empty ? out.empty.meshes.length : -1) + ' errors ' + errs.length + ' ' + errs.join(' / ');
 })();

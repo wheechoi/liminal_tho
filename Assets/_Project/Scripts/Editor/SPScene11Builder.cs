@@ -138,7 +138,7 @@ namespace Liminal.Editor
             });
         }
 
-        static Material Col(int hex) => GetMat($"M_Color_{hex:x6}", m => m.SetColor("_BaseColor", C(hex)));
+        internal static Material Col(int hex) => GetMat($"M_Color_{hex:x6}", m => m.SetColor("_BaseColor", C(hex)));
 
         static Material Glow(int hex) => GetMat($"M_Glow_{hex:x6}", m =>
         {
@@ -182,10 +182,10 @@ namespace Liminal.Editor
         }
 
         /// <summary>최소/최대 좌표로 상자 만들기.</summary>
-        static GameObject Box(string name, Material m, Vector3 min, Vector3 max, Transform p = null, bool collider = false)
+        internal static GameObject Box(string name, Material m, Vector3 min, Vector3 max, Transform p = null, bool collider = false)
             => Prim(PrimitiveType.Cube, name, m, (min + max) / 2, max - min, p, collider);
 
-        static GameObject Cyl(string name, Material m, Vector3 center, float radius, float height, Transform p = null, bool collider = false)
+        internal static GameObject Cyl(string name, Material m, Vector3 center, float radius, float height, Transform p = null, bool collider = false)
             => Prim(PrimitiveType.Cylinder, name, m, center, new Vector3(radius * 2, height / 2, radius * 2), p, collider);
 
         static GameObject Ball(string name, Material m, Vector3 center, Vector3 size, Transform p = null)

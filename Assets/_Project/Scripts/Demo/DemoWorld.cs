@@ -32,21 +32,22 @@ namespace Liminal.Demo
 
     /// <summary>못 지나가는 것 (가구). 위에서 본 네모 + 높이 범위.</summary>
     [Serializable]
-    public class SolidBox { public float x0, z0, x1, z1, y0 = -0.6f, y1 = 1.6f; }
+    public class SolidBox { public float x0, z0, x1, z1, y0 = -0.6f, y1 = 1.6f; [Tooltip("평소의 집에만 있는 것 (가구) — 텅 빈 집에서는 안 막힘")] public bool furniture; }
 
     /// <summary>집 안의 여닫는 문. 닫혀 있으면 block 네모를 못 지나간다.</summary>
     [Serializable]
     public class HouseDoor
     {
         public string name;
-        public Transform leaf, leaf2;
+        [Tooltip("문짝 (평소의 집·텅 빈 집 둘 다)")] public Transform[] leaves = new Transform[0];
+        [Tooltip("두 짝 문의 반대쪽 문짝")] public Transform[] leaves2 = new Transform[0];
         [Tooltip("다 열렸을 때 돌아가는 각 (도)")] public float swing;
         public float y;
         public float x0, z0, x1, z1;
         public bool locked;
         public string[] lockedLines;
         [HideInInspector] public float open, target;
-        [HideInInspector] public Quaternion rot0, rot20;
+        [HideInInspector] public Quaternion[] rot, rot2;
     }
 
     /// <summary>카메라 구역: 소희가 이 네모 안에 있으면 이 고정 카메라로 바뀐다.</summary>
@@ -98,6 +99,7 @@ namespace Liminal.Demo
         public Vector3 houseStart;
         public float houseYaw;
         public Color houseSky = Color.black;
+        [Tooltip("텅 빈 집 상태 (가구가 없어 안 막힘)")] public bool emptyHouse;
 
         [Header("끝 장면: 연구소 인큐베이터에 누워 올려다보는 시점")]
         public Vector3 wakePos;
@@ -134,25 +136,29 @@ namespace Liminal.Demo
                 if (d.target <= 0 && Mathf.Abs(c.Value - d.y) <= 1 && x > d.x0 - Body && x < d.x1 + Body && z > d.z0 - Body && z < d.z1 + Body) return null;
             foreach (var b in solids)
             {
-                if (c < b.y0 || c > b.y1) continue;
+                if (c < b.y0 || c > b.y1 || (emptyHouse && b.furniture)) continue;
                 if (x > b.x0 - Body && x < b.x1 + Body && z > b.z0 - Body && z < b.z1 + Body) return null;
             }
             return c;
         }
 
-        void Awake() { foreach (var d in doors) { if (d.leaf) d.rot0 = d.leaf.localRotation; if (d.leaf2) d.rot20 = d.leaf2.localRotation; } }
+        void Awake()
+        {
+            foreach (var d in doors) { d.rot = System.Array.ConvertAll(d.leaves, t => t.localRotation); d.rot2 = System.Array.ConvertAll(d.leaves2, t => t.localRotation); }
+        }
 
         void Update()
         {
             foreach (var d in doors)
             {
                 d.open += (d.target - d.open) * Mathf.Min(1, Time.deltaTime * 5);
-                if (d.leaf) d.leaf.localRotation = d.rot0 * Quaternion.Euler(0, d.swing * d.open, 0);
-                if (d.leaf2) d.leaf2.localRotation = d.rot20 * Quaternion.Euler(0, -d.swing * d.open, 0);
+                for (int i = 0; i < d.leaves.Length; i++) d.leaves[i].localRotation = d.rot[i] * Quaternion.Euler(0, d.swing * d.open, 0);
+                for (int i = 0; i < d.leaves2.Length; i++) d.leaves2[i].localRotation = d.rot2[i] * Quaternion.Euler(0, -d.swing * d.open, 0);
             }
         }
 
         public void ResetDoors() { foreach (var d in doors) d.open = d.target = 0; }
+        public HouseDoor Door(string name) => doors.Find(d => d.name == name);
 
         public CamZone ZoneAt(Vector3 p)
         {

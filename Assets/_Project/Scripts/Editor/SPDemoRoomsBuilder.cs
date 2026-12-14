@@ -58,7 +58,7 @@ namespace Liminal.Editor
             var world = new GameObject("DemoWorld").AddComponent<DemoWorld>();
             foreach (var (file, x, z) in Rooms) AddRoomData(world, file, x, z, root.Find(file));
             SoheeLights();
-            var house = PlaceHouse(world, root, out var ambient);
+            var house = PlaceHouse(world, root);
 
             // 소희 (예전 씬 1-1의 도형 모델 그대로, 조작만 데모용으로)
             SPScene11Builder.BuildSohee(out _);
@@ -82,13 +82,14 @@ namespace Liminal.Editor
 
             var tone = BuildScreen(rt, girl.transform, areas, out var screen);
             var game = BuildHud(screen, world, player, rig, tone);
-            game.rooms = new[] { "SP_House", "SP_Room_Flesh", "SP_Room_BrickCorridor", "SP_Room_MonoHotel", "SP_Room_DarkStairs", "SP_Room_Lab" }.Select(n => root.Find(n).gameObject).ToArray();
+            WireFront(game, house, screen, girl.transform);
+            game.rooms = new[] { "House", "SP_Room_Flesh", "SP_Room_BrickCorridor", "SP_Room_MonoHotel", "SP_Room_DarkStairs", "SP_Room_Lab" }.Select(n => root.Find(n).gameObject).ToArray();
             girl.transform.SetPositionAndRotation(world.houseStart, Quaternion.Euler(0, world.houseYaw, 0));
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = Color.white;
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogColor = new Color32(0x1a, 0x14, 0x14, 255);   // 집·소희(조명 받는 재질)용 안개 — 목업과 같은 38~65m
             RenderSettings.fogStartDistance = 38; RenderSettings.fogEndDistance = 65;
-            new GameObject("PS1Settings").AddComponent<PS1Settings>().ambient = house ? ambient : new Color(0.5f, 0.47f, 0.45f);   // 조명 받는 재질(집·소희)의 기본 밝기
+            new GameObject("PS1Settings").AddComponent<PS1Settings>().ambient = house.ambient;   // 조명 받는 재질(집·소희)의 기본 밝기
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
             Debug.Log($"[SP] 데모 방 {Rooms.Length}개 배치 → {ScenePath}");
@@ -100,96 +101,123 @@ namespace Liminal.Editor
         const string HouseTexFolder = "Assets/_Project/Textures/SP/House";
         const float LightScale = 1.55f;   // 목업(three.js) 조명 세기 → 유니티 (예전 씬 1-1 빌더와 같은 비율)
 
-        static GameObject PlaceHouse(DemoWorld w, Transform root, out Color ambient)
+        class HouseInfo { public GameObject root, normal, empty; public Color ambient, ambientEmpty, skyEmpty; public DemoActor mom, mihee; public DemoMonster monster; public Transform eye; public Renderer eyeWindow; }
+
+        static HouseInfo PlaceHouse(DemoWorld w, Transform root)
         {
-            ambient = new Color(0.45f, 0.41f, 0.37f);
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{MeshFolder}/SP_House.fbx");
+            var info = new HouseInfo { ambient = new Color(0.45f, 0.41f, 0.37f) };
             var json = AssetDatabase.LoadAssetAtPath<TextAsset>($"{MeshFolder}/SP_House.json");
-            if (prefab == null || json == null) { Debug.LogError("[SP] SP_House 모델 또는 json이 없음 — Tools/Blender/sp_house.py로 다시 뽑을 것"); return null; }
+            if (json == null) { Debug.LogError("[SP] SP_House.json이 없음 — Tools/Blender/sp_house.py로 다시 뽑을 것"); return info; }
             var d = JObject.Parse(json.text);
             float F(JToken t) => (float)t;
             Color Hex(JToken t) { ColorUtility.TryParseHtmlString((string)t, out var c); return c; }
-            string[] Lines(JToken t) => t == null ? new string[0] : t.Select(l => $"{(string)l["w"] ?? ""}|{(string)l["t"]}").ToArray();
+            string[] Lines(JToken t) => t == null ? new string[0] : t.Select(l => ((string)l["w"] ?? "") + "|" + (string)l["t"]).ToArray();
 
             if (!AssetDatabase.IsValidFolder(HouseMatFolder)) AssetDatabase.CreateFolder("Assets/_Project/Materials/SP", "House");
-            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-            go.name = "SP_House"; go.transform.SetParent(root, false);
-            go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.Euler(0, 180, 0));   // 목업 (x, y, z) → (x, y, -z)
-
-            // 재질: FBX의 재질 이름 h<번호> → Liminal/PS1Lit (색 × 질감, basic = 스스로 빛남)
+            info.root = new GameObject("House"); info.root.transform.SetParent(root, false);
             var mats = d["mats"].ToDictionary(m => "h" + (int)m["id"], m => m);
             var made = new Dictionary<string, Material>();
             var lit = Shader.Find("Liminal/PS1Lit");
-            foreach (var r in go.GetComponentsInChildren<MeshRenderer>())
+
+            // 재질: FBX의 재질 이름 h<번호> → Liminal/PS1Lit (색 × 질감, basic = 스스로 빛남)
+            void Materials(GameObject go)
             {
-                var ms = r.sharedMaterials;
-                for (int i = 0; i < ms.Length; i++)
+                foreach (var r in go.GetComponentsInChildren<MeshRenderer>())
                 {
-                    string key = ms[i] != null ? ms[i].name : "";
-                    if (!mats.TryGetValue(key, out var mi)) continue;
-                    if (!made.TryGetValue(key, out var m))
+                    var ms = r.sharedMaterials;
+                    for (int i = 0; i < ms.Length; i++)
                     {
-                        string path = $"{HouseMatFolder}/M_SP_House_{key.Substring(1)}.mat";
-                        m = AssetDatabase.LoadAssetAtPath<Material>(path);
-                        if (m == null) { m = new Material(lit); AssetDatabase.CreateAsset(m, path); }
-                        m.shader = lit;
-                        int tex = (int)mi["tex"];
-                        if (tex >= 0)
+                        string key = ms[i] != null ? ms[i].name : "";
+                        if (!mats.TryGetValue(key, out var mi)) continue;
+                        if (!made.TryGetValue(key, out var m))
                         {
-                            string tp = $"{HouseTexFolder}/T_SP_House_{tex}.png";
-                            HouseTexture(tp, (bool)mi["nearest"]);
-                            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tp));
+                            string path = $"{HouseMatFolder}/M_SP_House_{key.Substring(1)}.mat";
+                            m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                            if (m == null) { m = new Material(lit); AssetDatabase.CreateAsset(m, path); }
+                            m.shader = lit;
+                            int tex = (int)mi["tex"];
+                            if (tex >= 0)
+                            {
+                                string tp = $"{HouseTexFolder}/T_SP_House_{tex}.png";
+                                HouseTexture(tp, (bool)mi["nearest"]);
+                                m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tp));
+                            }
+                            else m.SetTexture("_BaseMap", null);
+                            m.SetColor("_BaseColor", Hex(mi["color"]));
+                            m.SetFloat("_Unlit", (string)mi["kind"] == "basic" ? 1 : 0);
+                            m.SetFloat("_Cutoff", F(mi["alphaTest"]));
+                            string side = (string)mi["side"];   // 목업처럼 벽은 안쪽 면만 그린다 — 카메라가 벽 밖에 있어도 안이 들여다보임
+                            m.SetFloat("_Cull", side == "both" ? 0 : side == "back" ? 1 : 2);
+                            m.SetVector("_SnapRes", new Vector4(480, 360, 0, 0));
+                            EditorUtility.SetDirty(m);
+                            made[key] = m;
                         }
-                        else m.SetTexture("_BaseMap", null);
-                        m.SetColor("_BaseColor", Hex(mi["color"]));
-                        m.SetFloat("_Unlit", (string)mi["kind"] == "basic" ? 1 : 0);
-                        m.SetFloat("_Cutoff", F(mi["alphaTest"]));
-                        string side = (string)mi["side"];   // 목업처럼 벽은 안쪽 면만 그린다 — 카메라가 벽 밖에 있어도 안이 들여다보임
-                        m.SetFloat("_Cull", side == "both" ? 0 : side == "back" ? 1 : 2);
-                        m.SetVector("_SnapRes", new Vector4(480, 360, 0, 0));
-                        EditorUtility.SetDirty(m);
-                        made[key] = m;
+                        ms[i] = m;
                     }
-                    ms[i] = m;
+                    r.sharedMaterials = ms;
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
                 }
-                r.sharedMaterials = ms;
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
             }
 
-            // 조각 이름 뒤에 한글 이름을 붙여 둔다 (o12 → "o12 소희방·침대")
+            // 집 한 벌 놓기. 조각 이름 뒤에 한글 이름을 붙여 둔다 (o12 → "o12 소희방·침대")
             var objs = (JArray)d["objs"];
-            var part = new Dictionary<string, Transform>();
-            foreach (Transform c in go.transform)
+            GameObject Model(string file, Dictionary<string, Transform> part)
             {
-                part[c.name] = c;
-                var mm = Regex.Match(c.name, @"^o(\d+)");
-                if (mm.Success) c.name += " " + ((string)objs[int.Parse(mm.Groups[1].Value)]["name"]).Replace('/', '·');
-            }
-
-            // 조명 (집을 끄면 같이 꺼지게 집 아래에)
-            var lights = new GameObject("Lights").transform; lights.SetParent(go.transform, true);
-            foreach (var l in d["lights"])
-            {
-                var c = Hex(l["color"]); float k = F(l["intensity"]); var p = l["p"];
-                switch ((string)l["type"])
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{MeshFolder}/{file}.fbx");
+                if (prefab == null) { Debug.LogError($"[SP] {file}.fbx가 없음"); return null; }
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                go.name = file; go.transform.SetParent(info.root.transform, false);
+                go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.Euler(0, 180, 0));   // 목업 (x, y, z) → (x, y, -z)
+                Materials(go);
+                foreach (Transform c in go.transform)
                 {
-                    case "AmbientLight": ambient = c * k; break;
-                    case "DirectionalLight":
+                    part[c.name] = c;
+                    var mm = Regex.Match(c.name, @"^o(\d+)");
+                    if (mm.Success) c.name += " " + ((string)objs[int.Parse(mm.Groups[1].Value)]["name"]).Replace('/', '·');
+                }
+                return go;
+            }
+            // 조명 (집을 끄면 같이 꺼지게 그 집 아래에)
+            Color Lights(GameObject house, JToken list)
+            {
+                Color amb = Color.gray;
+                var lights = new GameObject("Lights").transform; lights.SetParent(house.transform, true);
+                foreach (var l in list)
+                {
+                    var c = Hex(l["color"]); float k = F(l["intensity"]); var p = l["p"];
+                    switch ((string)l["type"])
                     {
-                        var sun = new GameObject("Sun").AddComponent<Light>(); sun.transform.SetParent(lights, true);
-                        sun.type = LightType.Directional; sun.color = c; sun.intensity = k * LightScale; sun.shadows = LightShadows.None;
-                        sun.transform.rotation = Quaternion.LookRotation(-new Vector3(F(p[0]), F(p[1]), -F(p[2])));   // 빛이 그 자리에서 원점 쪽으로
-                        break;
-                    }
-                    case "PointLight":
-                    {
-                        var pl = new GameObject("Point").AddComponent<Light>(); pl.transform.SetParent(lights, true);
-                        pl.transform.position = new Vector3(F(p[0]), F(p[1]), -F(p[2]));
-                        pl.type = LightType.Point; pl.color = c; pl.intensity = k * LightScale; pl.range = F(l["range"]); pl.shadows = LightShadows.None;
-                        break;
+                        case "AmbientLight": amb = c * k; break;
+                        case "DirectionalLight":
+                        {
+                            var sun = new GameObject("Sun").AddComponent<Light>(); sun.transform.SetParent(lights, true);
+                            sun.type = LightType.Directional; sun.color = c; sun.intensity = k * LightScale; sun.shadows = LightShadows.None;
+                            sun.transform.rotation = Quaternion.LookRotation(-new Vector3(F(p[0]), F(p[1]), -F(p[2])));   // 빛이 그 자리에서 원점 쪽으로
+                            break;
+                        }
+                        case "PointLight":
+                        {
+                            var pl = new GameObject("Point").AddComponent<Light>(); pl.transform.SetParent(lights, true);
+                            pl.transform.position = new Vector3(F(p[0]), F(p[1]), -F(p[2]));
+                            pl.type = LightType.Point; pl.color = c; pl.intensity = k * LightScale; pl.range = F(l["range"]); pl.shadows = LightShadows.None;
+                            break;
+                        }
                     }
                 }
+                return amb;
             }
+
+            var partN = new Dictionary<string, Transform>(); var partE = new Dictionary<string, Transform>();
+            info.normal = Model("SP_House", partN); info.empty = Model("SP_HouseEmpty", partE);
+            if (info.normal == null || info.empty == null) return info;
+            info.ambient = Lights(info.normal, d["lights"]); info.ambientEmpty = Lights(info.empty, d["empty"]["lights"]);
+            info.skyEmpty = Hex(d["empty"]["background"]);
+            GridWorld(info.empty.transform);
+            info.empty.SetActive(false);
+
+            // 거실 동쪽 큰 창 (눈이 나타나는 창): 첫 번째 재질 = 유리
+            int win = objs.Select((o, i) => (string)o["name"] == "거실/큰 창1" ? i : -1).Max();
+            if (win >= 0 && partN.TryGetValue("o" + win, out var wt)) info.eyeWindow = wt.GetComponent<Renderer>();
 
             // 걷는 범위 (계단은 z나 x 방향 경사로)
             foreach (var k in d["walks"])
@@ -202,10 +230,14 @@ namespace Liminal.Editor
                 else a.ramp = new[] { new Vector2(0, hz[0]) };
                 w.walks.Add(a);
             }
+            // 막힌 곳: 텅 빈 집에 없는 것 = 가구 (텅 빈 집에서는 안 막힘)
+            string Key(JToken b) => string.Join(",", b.Take(4).Select(v => F(v).ToString("0.00")));
+            var kept = new HashSet<string>(d["empty"]["solids"].Select(Key));
             foreach (var b in d["solids"])
             {
                 var s = new SolidBox { x0 = F(b[0]), x1 = F(b[2]), z0 = -F(b[3]), z1 = -F(b[1]) };
                 if (b.Count() > 4) { s.y0 = F(b[4]); s.y1 = F(b[5]); }
+                s.furniture = !kept.Contains(Key(b));
                 w.solids.Add(s);
             }
             foreach (var z in d["zones"])
@@ -215,18 +247,15 @@ namespace Liminal.Editor
                                           pos = new Vector3(F(c["p"][0]), F(c["p"][1]), -F(c["p"][2])), look = new Vector3(F(c["t"][0]), F(c["t"][1]), -F(c["t"][2])), fov = F(c["fov"]) });
             }
 
-            // 문: 문짝 조각(o<물건>_d<문>_<1|2>)을 찾아 연결. 닫혀 있으면 block 네모를 못 지나감
+            // 문: 문짝 조각(o<물건>_d<문>_<1|2>)을 두 집에서 찾아 연결. 닫혀 있으면 block 네모를 못 지나감
             int n = 0;
             foreach (var k in d["doors"])
             {
                 var b = k["block"];
                 var door = new HouseDoor { name = (string)k["name"], swing = -F(k["swing"]) * Mathf.Rad2Deg, y = F(k["y"]), locked = (bool)k["locked"], lockedLines = Lines(k["lines"]),
                                            x0 = F(b[0]), x1 = F(b[2]), z0 = -F(b[3]), z1 = -F(b[1]) };
-                foreach (var kv in part)
-                {
-                    if (kv.Key.EndsWith($"_d{n}_1")) door.leaf = kv.Value;
-                    if (kv.Key.EndsWith($"_d{n}_2")) door.leaf2 = kv.Value;
-                }
+                door.leaves = partN.Concat(partE).Where(kv => kv.Key.EndsWith($"_d{n}_1")).Select(kv => kv.Value).ToArray();
+                door.leaves2 = partN.Concat(partE).Where(kv => kv.Key.EndsWith($"_d{n}_2")).Select(kv => kv.Value).ToArray();
                 w.doors.Add(door); n++;
             }
             foreach (var s in d["spots"])
@@ -238,14 +267,102 @@ namespace Liminal.Editor
                     sp.door = w.doors.FindIndex(x => "door_" + x.name == sp.id);
                     if (sp.door < 0) continue;
                 }
-                else { sp.kind = SpotKind.Inspect; sp.prompt = "[E] 조사"; }
+                else if ((string)s["kind"] == "inspect") { sp.kind = SpotKind.Inspect; sp.prompt = "[E] 조사"; }
+                else continue;
                 w.spots.Add(sp);
             }
 
-            // 시작 자리: 소희 방 가운데 (이야기 단계가 들어오면 침대에서 일어나는 연출로 바뀔 자리)
-            w.houseStart = new Vector3(0.5f, 0, -3f); w.houseYaw = 180;
+            // 따로 움직이는 것들: 엄마·미희·괴물·창밖의 눈 (제자리 기준 모델 — 감싸는 빈 물체를 움직인다. 앞 = +z)
+            var actors = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Meshes/SP/Characters/SP_DemoActors.fbx");
+            if (actors != null)
+            {
+                var a = (GameObject)PrefabUtility.InstantiatePrefab(actors);
+                PrefabUtility.UnpackPrefabInstance(a, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                Materials(a);
+                Transform Wrap(string child, string name)
+                {
+                    var c = a.transform.Find(child); if (c == null) return null;
+                    var wrap = new GameObject(name).transform; wrap.SetParent(info.root.transform, false);
+                    c.SetParent(wrap, false);
+                    return wrap;
+                }
+                var mom = Wrap("mom", "Mom"); var mihee = Wrap("mihee", "Mihee"); var mon = Wrap("mon", "Monster"); info.eye = Wrap("eye", "WindowEye");
+                if (mom) { info.mom = mom.gameObject.AddComponent<DemoActor>(); info.mom.body = mom.GetChild(0); }
+                if (mihee) { info.mihee = mihee.gameObject.AddComponent<DemoActor>(); info.mihee.body = mihee.GetChild(0); }
+                if (mon) { info.monster = mon.gameObject.AddComponent<DemoMonster>(); info.monster.world = w; info.monster.speed = F(d["mon"]["speed"]); mon.gameObject.SetActive(false); }
+                if (info.eye) { var e = d["eyePos"]; info.eye.position = new Vector3(F(e[0]), F(e[1]), -F(e[2])); info.eye.localScale = Vector3.one * F(d["eyeScale"]); info.eye.gameObject.SetActive(false); }
+                Object.DestroyImmediate(a);
+            }
+
+            // 시작 자리: 침대 옆에 서 있는 자리 (목업의 기상 연출이 끝난 자리. 침대에서 일어나는 연출은 아직 없음)
+            var st = d["start"];
+            w.houseStart = new Vector3(F(st["x"]), 0, -F(st["z"])); w.houseYaw = 180 - F(st["a"]) * Mathf.Rad2Deg;
             w.houseSky = Hex(d["background"]);
-            return go;
+            return info;
+        }
+
+        // 집 앞부분 이야기에 쓰는 것들을 DemoGame에 연결 + 피자 상자·스마트폰 화면·"잡혔다" 글자
+        static void WireFront(DemoGame game, HouseInfo h, Transform screen, Transform girl)
+        {
+            game.houseNormal = h.normal; game.houseEmpty = h.empty; game.mom = h.mom; game.mihee = h.mihee; game.monster = h.monster; game.eye = h.eye; game.eyeWindow = h.eyeWindow;
+            game.ambientNormal = h.ambient; game.ambientEmpty = h.ambientEmpty; game.skyEmpty = h.skyEmpty;
+            if (h.monster) h.monster.target = girl;
+
+            string clearPath = $"{HouseMatFolder}/M_SP_House_Clear.mat";   // 투명해진 유리 (눈이 보이게): 알파 0 + 오려내기
+            var clear = AssetDatabase.LoadAssetAtPath<Material>(clearPath);
+            if (clear == null) { clear = new Material(Shader.Find("Liminal/PS1Lit")); AssetDatabase.CreateAsset(clear, clearPath); }
+            clear.SetColor("_BaseColor", new Color(1, 1, 1, 0)); clear.SetFloat("_Cutoff", 0.5f); EditorUtility.SetDirty(clear);
+            game.clearMaterial = clear;
+
+            // 피자 상자 (현관 앞에 닫힌 것 / 거실 탁자 위에 열린 것)
+            Material box = SPScene11Builder.Col(0xd9b98a), inner = SPScene11Builder.Col(0xf1e3c8), dough = SPScene11Builder.Col(0xe0a04a), pep = SPScene11Builder.Col(0x9b2f2a);
+            var closed = new GameObject("PizzaClosed").transform; closed.SetParent(h.root.transform, false);
+            SPScene11Builder.Box("Box", box, new Vector3(-.22f, 0, -.22f), new Vector3(.22f, .065f, .22f), closed);
+            var open = new GameObject("PizzaOpen").transform; open.SetParent(h.root.transform, false);
+            SPScene11Builder.Box("Box", box, new Vector3(-.22f, 0, -.22f), new Vector3(.22f, .045f, .22f), open);
+            SPScene11Builder.Box("Inner", inner, new Vector3(-.2f, .045f, -.2f), new Vector3(.2f, .05f, .2f), open);
+            var lid = new GameObject("Lid").transform; lid.SetParent(open, false); lid.localPosition = new Vector3(0, .05f, .22f); lid.localRotation = Quaternion.Euler(-48, 0, 0);
+            SPScene11Builder.Box("LidBoard", box, new Vector3(-.22f, 0, 0), new Vector3(.22f, .02f, .44f), lid);
+            SPScene11Builder.Cyl("Pizza", dough, new Vector3(0, .06f, 0), .19f, .02f, open);
+            for (int i = 0; i < 7; i++) { float a = i * Mathf.PI * 2 / 7; SPScene11Builder.Cyl("Pepperoni", pep, new Vector3(Mathf.Cos(a) * .11f, .072f, Mathf.Sin(a) * .11f), .025f, .006f, open); }
+            closed.gameObject.SetActive(false); open.gameObject.SetActive(false);
+            game.pizzaClosed = closed.gameObject; game.pizzaOpen = open.gameObject;
+
+            // 스마트폰 화면 (피자 주문)
+            var phone = UiNode("Phone", screen, typeof(Image));
+            var pr = (RectTransform)phone.transform; pr.anchorMin = new Vector2(.36f, .2f); pr.anchorMax = new Vector2(.64f, .82f);
+            phone.GetComponent<Image>().color = new Color(.08f, .08f, .1f, .96f); phone.GetComponent<Image>().raycastTarget = false;
+            var pt = UiNode("Text", phone.transform, typeof(TextMeshProUGUI), typeof(UseRuntimeFont)).GetComponent<TextMeshProUGUI>();
+            pt.fontSize = 30; pt.color = new Color(.93f, .9f, .84f); pt.alignment = TextAlignmentOptions.Center; pt.raycastTarget = false;
+            game.phonePanel = phone; game.phoneText = pt; phone.SetActive(false);
+
+            var over = UiNode("Over", screen, typeof(TextMeshProUGUI), typeof(UseRuntimeFont)).GetComponent<TextMeshProUGUI>();
+            over.fontSize = 56; over.color = new Color(.75f, .1f, .1f); over.alignment = TextAlignmentOptions.Center; over.raycastTarget = false;
+            over.GetComponent<UseRuntimeFont>().kind = UseRuntimeFont.Kind.Serif; over.gameObject.SetActive(false);
+            game.overText = over;
+        }
+
+        // 현관 밖의 선으로 그린 세계 (텅 빈 집일 때만 보임): 바닥과 6m 위 천장에 1m 격자 선. 목업은 셰이더로 그렸던 것 — 여기서는 선 메시 + 가까운 검은 안개(멀수록 어둠에 묻힘)
+        static void GridWorld(Transform parent)
+        {
+            const float x0 = 20.3f, x1 = 58.3f, zc = 6.5f, half = 60, y0 = -3.6f, h = 6;
+            var v = new List<Vector3>(); var col = new List<Color>();
+            foreach (float y in new[] { y0 + 0.005f, y0 + h })
+            {
+                for (float x = x0; x <= x1 + 0.01f; x += 1) { v.Add(new Vector3(x, y, zc - half)); v.Add(new Vector3(x, y, zc + half)); }
+                for (float z = zc - half; z <= zc + half + 0.01f; z += 1) { v.Add(new Vector3(x0, y, z)); v.Add(new Vector3(x1, y, z)); }
+            }
+            for (int i = 0; i < v.Count; i++) col.Add(new Color(0.95f, 0.95f, 0.95f));
+            var mesh = new Mesh { name = "GridWorldLines" };
+            mesh.SetVertices(v); mesh.SetColors(col); mesh.SetIndices(Enumerable.Range(0, v.Count).ToArray(), MeshTopology.Lines, 0);
+            mesh.bounds = new Bounds(new Vector3((x0 + x1) / 2, y0 + h / 2, zc), new Vector3(x1 - x0, h, half * 2));
+            var go = new GameObject("GridWorld", typeof(MeshFilter), typeof(MeshRenderer)); go.transform.SetParent(parent, true);
+            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+            string path = $"{HouseMatFolder}/M_SP_House_GridLines.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(Shader.Find("Liminal/RoomUnlit")); AssetDatabase.CreateAsset(m, path); }
+            m.SetColor("_FogColor", Color.black); m.SetFloat("_FogNear", 2); m.SetFloat("_FogFar", 26); EditorUtility.SetDirty(m);
+            go.GetComponent<MeshRenderer>().sharedMaterial = m;
         }
 
         static void HouseTexture(string path, bool nearest)

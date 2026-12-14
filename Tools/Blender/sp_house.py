@@ -2,8 +2,10 @@
 #   모양을 새로 만드는 게 아니라, 목업에서 뽑아낸 파일(Tools/MockupExport/export_house.sh → house_dump.html)을 읽어 FBX로 바꾼다.
 #   집 모양을 고치려면: 목업을 고친다 → export_house.sh로 다시 뽑는다 → 이 스크립트를 다시 돌린다.
 # 사용: <블렌더>\blender.exe -b --factory-startup --python Tools\Blender\sp_house.py -- --dump <house_dump.html>
-#   → Assets/_Project/Meshes/SP/Environment/SP_House.fbx + SP_House.json (재질·조명·걷는 범위·카메라 구역·문·조사 자리)
-#   → Assets/_Project/Textures/SP/House/T_SP_House_<번호>.png
+#   → Assets/_Project/Meshes/SP/Environment/SP_House.fbx       평소의 집
+#   → Assets/_Project/Meshes/SP/Environment/SP_HouseEmpty.fbx  텅 빈 집 (누런 벽지, 가구 없음, 현관 밖은 선으로 그린 세계)
+#   → Assets/_Project/Meshes/SP/Characters/SP_DemoActors.fbx   창밖의 눈(eye)·괴물(mon)·엄마(mom)·미희(mihee) — 제자리 기준, 서 있는 자세 그대로
+#   → SP_House.json (재질·조명·걷는 범위·카메라 구역·문·조사 자리 — 세 파일이 같이 씀), Assets/_Project/Textures/SP/House/T_SP_House_<번호>.png
 #   조각 이름: o<물건 번호> (json의 objs 순서) / t<목업 최상위 번호> (물건 목록에 없는 것) + 문짝은 _d<문 번호>_<1|2> (원점 = 경첩)
 #   좌표: 다른 방 모듈과 같다 — 유니티에서 목업의 (x, y, z)가 (x, y, -z)가 되도록 FBX를 Y축 180° 돌려 놓는다.
 import bpy, sys, os, re, json, base64, html, struct
@@ -14,34 +16,26 @@ ARGV = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 DUMP = ARGV[ARGV.index('--dump') + 1]
 NAME = 'SP_House'
 MESH_DIR = os.path.join(ROOT, 'Assets', '_Project', 'Meshes', 'SP', 'Environment'); TEX_DIR = os.path.join(ROOT, 'Assets', '_Project', 'Textures', 'SP', 'House')
-os.makedirs(MESH_DIR, exist_ok=True); os.makedirs(TEX_DIR, exist_ok=True)
+CHAR_DIR = os.path.join(ROOT, 'Assets', '_Project', 'Meshes', 'SP', 'Characters')
+for d in (MESH_DIR, TEX_DIR, CHAR_DIR): os.makedirs(d, exist_ok=True)
 B = lambda x, y, z: Vector((x, -z, y))
 
 raw = open(DUMP, encoding='utf-8', errors='ignore').read()
 D = json.loads(base64.b64decode(html.unescape(re.search(r'<pre id="spdump">([^<]+)</pre>', raw).group(1))).decode('utf-8'))
-print('DUMP meshes', len(D['meshes']), 'mats', len(D['mats']), 'texs', len(D['texs']), 'skipped', D['skipped'])
+print('DUMP meshes', len(D['meshes']), 'empty', len(D['empty']['meshes']), 'mats', len(D['mats']), 'texs', len(D['texs']), 'skipped', D['skipped'], D['empty']['skipped'], 'errors', D['errors'])
 
-for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
 f32 = lambda s: struct.unpack('<%df' % (len(base64.b64decode(s)) // 4), base64.b64decode(s))
 u32 = lambda s: struct.unpack('<%dI' % (len(base64.b64decode(s)) // 4), base64.b64decode(s))
+used_mats = set()
 
-# 질감: 쓰이는 것만 PNG로
-used_tex = sorted({D['mats'][m['mat']]['tex'] for m in D['meshes']} - {-1})
-for t in used_tex:
-    open(os.path.join(TEX_DIR, 'T_%s_%d.png' % (NAME, t)), 'wb').write(base64.b64decode(D['texs'][t]['png'].split(',', 1)[1]))
+def clear():
+    for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
 
-# 조각 묶기: (물건, 문짝) 마다 하나, 그 안에서 재질별 칸
-groups = {}
-for m in D['meshes']:
-    key = ('o%d' % m['obj'] if m['obj'] >= 0 else 't%d' % m['top']) + ('_d%d_%d' % tuple(m['door']) if m['door'] else '')
-    groups.setdefault(key, []).append(m)
-parts = []
-for key, ms in groups.items():
-    door = ms[0]['door']; pivot = Vector((0, 0, 0))
-    if door: d = D['doors'][door[0]]; pivot = B(*(d['pivot'] if door[1] == 1 else d['pivot2']))
+def add(key, ms, pivot=Vector((0, 0, 0))):
+    """메시 묶음 하나 → 블렌더 물체 하나 (재질별 칸). 목업의 법선 그대로 (상자는 각지게, 공·원통은 둥글게)"""
     verts, norms, uvs, faces, fmat, slots = [], [], [], [], [], []
     for m in ms:
-        P, N, U, I = f32(m['P']), f32(m['N']), f32(m['U']), u32(m['I']); o = len(verts)
+        P, N, U, I = f32(m['P']), f32(m['N']), f32(m['U']), u32(m['I']); o = len(verts); used_mats.add(m['mat'])
         if m['mat'] not in slots: slots.append(m['mat'])
         for i in range(m['n']):
             verts.append(B(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]) - pivot); norms.append(B(N[i * 3], N[i * 3 + 1], N[i * 3 + 2])); uvs.append((U[i * 2], U[i * 2 + 1]))
@@ -51,20 +45,45 @@ for key, ms in groups.items():
     me = bpy.data.meshes.new(key); me.from_pydata(verts, [], faces)
     me.polygons.foreach_set('material_index', fmat)
     ul = me.uv_layers.new(name='UV'); ul.data.foreach_set('uv', [c for l in me.loops for c in uvs[l.vertex_index]])
-    me.shade_smooth(); me.normals_split_custom_set_from_vertices(norms)          # 목업의 법선 그대로 (상자는 각지게, 공·원통은 둥글게)
+    me.shade_smooth(); me.normals_split_custom_set_from_vertices(norms)
     for s in slots: me.materials.append(bpy.data.materials.get('h%d' % s) or bpy.data.materials.new('h%d' % s))
     ob = bpy.data.objects.new(key, me); ob.location = pivot; bpy.context.scene.collection.objects.link(ob)
-    parts.append({'key': key, 'obj': ms[0]['obj'], 'door': door})
 
-bpy.ops.export_scene.fbx(filepath=os.path.join(MESH_DIR, NAME + '.fbx'), object_types={'MESH'}, apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True,
-                         mesh_smooth_type='OFF', bake_anim=False, path_mode='STRIP')
+def export(path):
+    bpy.ops.export_scene.fbx(filepath=path, object_types={'MESH'}, apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True, mesh_smooth_type='OFF', bake_anim=False, path_mode='STRIP')
 
-used_mats = sorted({m['mat'] for m in D['meshes']})
-out = {k: D[k] for k in ('stage', 'start', 'background', 'fog', 'objs', 'lights', 'walks', 'solids', 'zones', 'doors', 'spots')}
-out['mats'] = [dict(D['mats'][i], id=i, nearest=(D['texs'][D['mats'][i]['tex']]['nearest'] if D['mats'][i]['tex'] >= 0 else True)) for i in used_mats]
+def house(meshes, name):
+    """집 한 벌: (물건, 문짝) 마다 조각 하나"""
+    clear(); groups = {}
+    for m in meshes:
+        key = ('o%d' % m['obj'] if m['obj'] >= 0 else 't%d' % m['top']) + ('_d%d_%d' % tuple(m['door']) if m['door'] else '')
+        groups.setdefault(key, []).append(m)
+    parts = []
+    for key, ms in groups.items():
+        door = ms[0]['door']; pivot = Vector((0, 0, 0))
+        if door: d = D['doors'][door[0]]; pivot = B(*(d['pivot'] if door[1] == 1 else d['pivot2']))
+        add(key, ms, pivot); parts.append({'key': key, 'obj': ms[0]['obj'], 'door': door})
+    export(os.path.join(MESH_DIR, name + '.fbx'))
+    print('FBX', name, 'parts', len(parts), 'tris', sum(len(o.data.polygons) for o in bpy.data.objects))
+    return parts
+
+parts = house(D['meshes'], NAME)
+empty_parts = house(D['empty']['meshes'], NAME + 'Empty')
+clear()
+for k, ms in D['special'].items(): add(k, ms)
+export(os.path.join(CHAR_DIR, 'SP_DemoActors.fbx'))
+print('FBX SP_DemoActors', {k: len(v) for k, v in D['special'].items()})
+
+# 질감: 쓰이는 것만 PNG로 (내용이 같으면 다시 쓰지 않음 — 유니티가 쓸데없이 다시 읽지 않게)
+used_tex = sorted({D['mats'][m]['tex'] for m in used_mats} - {-1})
+for t in used_tex:
+    p = os.path.join(TEX_DIR, 'T_%s_%d.png' % (NAME, t)); data = base64.b64decode(D['texs'][t]['png'].split(',', 1)[1])
+    if not os.path.exists(p) or open(p, 'rb').read() != data: open(p, 'wb').write(data)
+
+out = {k: D[k] for k in ('start', 'background', 'fog', 'objs', 'lights', 'walks', 'solids', 'zones', 'doors', 'spots', 'mon', 'eyeScale', 'eyePos')}
+out['mats'] = [dict(D['mats'][i], id=i, nearest=(D['texs'][D['mats'][i]['tex']]['nearest'] if D['mats'][i]['tex'] >= 0 else True)) for i in sorted(used_mats)]
 out['parts'] = parts
+out['empty'] = {'lights': D['empty']['lights'], 'lines': D['empty'].get('lines', []), 'solids': D['empty']['solids'], 'background': D['empty']['background'], 'parts': empty_parts}
 with open(os.path.join(MESH_DIR, NAME + '.json'), 'w', encoding='utf-8') as f: json.dump(out, f, ensure_ascii=False, indent=1)
-print('FBX', NAME, 'parts', len(parts), 'mats', len(used_mats), 'tex', len(used_tex), 'tris', sum(len(o.data.polygons) for o in bpy.data.objects))
-print('OBJS without mesh:', [o['name'] for i, o in enumerate(D['objs']) if not any(p['obj'] == i for p in parts) ][:40])
-print('NON-OBJ parts:', [p['key'] for p in parts if p['obj'] < 0])
-print('zones', len(D['zones']), 'walks', len(D['walks']), 'solids', len(D['solids']), 'doors', [d['name'] for d in D['doors']], 'spots', [(s['id'], s['kind']) for s in D['spots']])
+print('JSON mats', len(used_mats), 'tex', len(used_tex), 'empty lights', len(D['empty']['lights']), 'solids', len(D['solids']), '→', len(D['empty']['solids']), 'bg', D['background'], D['empty']['background'])
+print('EMPTY non-struct parts:', [(p['key'], D['objs'][p['obj']]['name'] if p['obj'] >= 0 else '') for p in empty_parts if p['obj'] < 0 or not D['objs'][p['obj']]['struct']])

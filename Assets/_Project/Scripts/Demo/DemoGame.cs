@@ -16,7 +16,7 @@ namespace Liminal.Demo
     /// 집(House)은 아직 자유롭게 돌아다니기만 된다 (앞부분 이야기 단계 1~11은 다음 작업).
     /// 시험용: 숫자 키 1 = 집, 2 = 살덩이 방, 3 = 벽돌 복도, 4 = 흑백 호텔, 5 = 계단에서 바로 시작.
     /// </summary>
-    public class DemoGame : MonoBehaviour
+    public partial class DemoGame : MonoBehaviour
     {
         public DemoWorld world;
         public DemoPlayer player;
@@ -69,7 +69,7 @@ namespace Liminal.Demo
             CloseLines(); Organs = 0; hiding = null; player.Show(true);
             if (tone) tone.warp = 0;
             if (endCard) endCard.gameObject.SetActive(false);
-            rig.ClearOverride(); world.ResetDoors();
+            rig.ClearOverride(); world.ResetDoors(); FrontReset();
             foreach (var sp in world.spots)
             {
                 sp.on = sp.kind != SpotKind.Door;
@@ -78,7 +78,7 @@ namespace Liminal.Demo
             }
             switch (s)
             {
-                case DemoStage.House: StartCoroutine(Room(s, world.houseStart, world.houseYaw, null, null, "")); break;
+                case DemoStage.House: BeginHouse(); break;
                 case DemoStage.Flesh: StartCoroutine(Room(s, new Vector3(67, 0, 32.8f), 180, LFlesh, "mouth", "저 입으로 가자")); break;
                 case DemoStage.Brick: StartCoroutine(Room(s, new Vector3(140, 0, 3.2f), 0, LBrick, "brick_exit", "복도 끝까지 가자")); break;
                 case DemoStage.Hotel: StartCoroutine(Room(s, new Vector3(120, 0, 3.5f), 0, LHotel, "hotel_exit", "떼인 것들을 되찾자 (0/3)")); break;
@@ -104,11 +104,13 @@ namespace Liminal.Demo
             bool e = interact != null && interact.action.WasPressedThisFrame();
             if (e) Interact();
 
-            bool free = !Busy && lineAt < 0;
+            bool free = !Busy && lineAt < 0 && !phoneOpen;
             player.control = free && hiding == null;
             if (hiding != null) player.transform.position = hiding.inside;
             var near = free ? (hiding ?? world.NearestSpot(player.transform.position)) : null;
             SetText(prompt, near != null ? near.prompt : "");
+
+            FrontUpdate(free);
 
             // 끊긴 계단 끝을 넘어가면 떨어짐 → 눈뜸
             if (Stage == DemoStage.Stairs && !Busy && player.transform.position.z > fallZ) StartCoroutine(Wake());
@@ -119,6 +121,7 @@ namespace Liminal.Demo
         {
             if (Stage == DemoStage.End && !Busy) { Begin(startStage); return; }   // 끝 화면에서 [E] = 처음부터
             if (lineAt >= 0) { NextLine(); return; }
+            if (phoneOpen) { PhoneOrder(); return; }
             if (Busy) return;
             if (hiding != null)
             {
@@ -128,6 +131,7 @@ namespace Liminal.Demo
             }
             var s = world.NearestSpot(player.transform.position);
             if (s == null) return;
+            if (Stage == DemoStage.House && FrontInteract(s)) return;   // 이야기가 가로채는 문 (피자 받기·잠긴 현관·방문 → 텅 빈 방 …)
             switch (s.kind)
             {
                 case SpotKind.Organ:   // 장기 줍기 (나중에: 주울 때마다 괴물이 빨라지고 똑똑해짐)
@@ -237,7 +241,7 @@ namespace Liminal.Demo
         void CloseLines() { lines = null; lineAt = -1; if (linePanel) linePanel.SetActive(false); }
 
         void Toast(string s) { SetText(toast, s); toastLeft = 1.8f; }
-        void SetGoal(string s) => SetText(goal, s == "" ? "" : "▸ " + s);
+        void SetGoal(string s) => SetText(goal, s == "" ? "" : "» " + s);
         static void SetText(TMP_Text t, string s) { if (t && t.text != s) t.text = s; }
 
         void SetFade(float a) { if (fade) { var c = fade.color; c.a = a; fade.color = c; } }

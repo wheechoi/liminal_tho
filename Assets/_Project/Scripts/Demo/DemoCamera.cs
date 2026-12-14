@@ -26,7 +26,7 @@ namespace Liminal.Demo
             transform.position = pos; transform.LookAt(look); cam.fieldOfView = fov;
         }
 
-        public void ClearOverride() { locked = false; }
+        public void ClearOverride() { if (locked) Zone = null; locked = false; }
 
         void Awake() => cam = GetComponent<UnityEngine.Camera>();
 

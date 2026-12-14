@@ -34,7 +34,8 @@ namespace Liminal.Demo
 
         void Update()
         {
-            CurrentSpeed = control ? Move(Time.deltaTime) : 0;
+            CurrentSpeed = control ? Move(Time.deltaTime) : scripted;
+            scripted = 0;
             if (!control) { frozen = false; combo = Vector2Int.zero; }
             if (anim) anim.overrideSpeed = CurrentSpeed;
         }
@@ -80,6 +81,22 @@ namespace Liminal.Demo
             transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
             frozen = false; combo = Vector2Int.zero;
         }
+
+        float scripted;
+
+        /// <summary>연출 중 스스로 걷기: 이 프레임만큼 target 쪽으로 간다 (벽 판정 없이, 바닥 높이만 따라감). 다 왔으면 true.</summary>
+        public bool ScriptStep(Vector3 target, float speed)
+        {
+            Vector3 p = transform.position, d = new Vector3(target.x - p.x, 0, target.z - p.z);
+            float st = speed * Time.deltaTime; bool done = d.magnitude <= st;
+            if (done) { p.x = target.x; p.z = target.z; }
+            else { p += d.normalized * st; transform.rotation = Quaternion.LookRotation(d); }
+            float? y = world.FloorAt(p.x, p.z, p.y); if (y != null) p.y = y.Value;
+            transform.position = p; scripted = speed;
+            return done;
+        }
+
+        public void Face(Vector3 point) { var d = point - transform.position; d.y = 0; if (d.sqrMagnitude > 1e-4f) transform.rotation = Quaternion.LookRotation(d); }
 
         public void Show(bool on) { if (visual) visual.SetActive(on); }
     }
