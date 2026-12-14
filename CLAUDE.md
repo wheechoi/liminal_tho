@@ -88,7 +88,7 @@ Claude Code가 이 저장소에서 작업할 때 따르는 지침입니다.
 - 같은 이름이 이미 있으면 덮어쓰기 전에 물어본다.
 - `.meta`는 만들지 않는다. 유니티 에디터가 켜져 있으면 MCP `assets-refresh`로 읽어 들이게 해서 유니티가 만들게 한다 (만들어진 `.meta`는 에셋과 같이 커밋).
 - 넣은 뒤에는 **넣은 파일의 전체 경로 목록**과 폴더 `file:///` 링크를 사용자에게 알려주고, `Docs/SurplusPerson/ASSETS.md` 목록에 한 줄씩 추가한다.
-- NPC 모델은 작업실(`Docs/SurplusPerson/SP_NPC_workshop.html`)에서 만들고 `Tools/NpcExport/export_npc_models.ps1`로 다시 뽑는다 (작업실 "설정 복사" 값을 `-Settings`로 주면 고른 색·키 반영).
+- NPC 모델은 작업실(`Docs/SurplusPerson/SP_NPC_workshop.html`)에서 만들고 `Tools/NpcExport/export_npc_models.ps1`로 다시 뽑는다 (작업실 "설정 복사" 값을 `-Settings`로 주면 고른 색·키 반영). 다시 뽑은 뒤에는 `Tools/Blender/sp_npc_polish.py`를 돌려 팔다리·손·신발을 다듬는다 (블렌더, 위 "블렌더 모델링" 참고).
 
 ## 목업 에셋 규칙 (`Docs/SurplusPerson/SP_1-1_mockup.html`)
 - 목업에 새로 만드는 물건(가구·소품·문·창·방 장식)은 **전부 보관함 에셋**으로 만든다. 그래야 편집 모드에서 옮기기·복제·빼기·색·조사 범위·대사를 바꿀 수 있다.

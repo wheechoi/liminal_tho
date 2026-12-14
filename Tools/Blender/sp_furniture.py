@@ -109,7 +109,7 @@ class Out:
     def __init__(self, frame):
         self.o, self.u, self.w = frame.c.copy(), frame.u, frame.w; self.parts = {}
 
-    def add(self, mat, bm, at=(0, 0, 0), sharp=50, uv=None, rot=None, box=None, face=None, planar=None):
+    def add(self, mat, bm, at=(0, 0, 0), sharp=50, uv=None, rot=None, box=None, face=None, planar=None, tri=None):
         """bm: 이 가구 기준 좌표의 모양. at: 놓을 자리. sharp: 이 각도보다 꺾인 모서리는 각지게. rot: 모양을 돌릴 세 방향.
         질감 좌표: uv = 상자 반 크기로 계산 / box = 원래 상자(GBox)의 것을 그대로 (face = 어느 면 것을 쓸지 고정) / planar = 위에서 본 원(반지름)"""
         bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.normal_update()
@@ -126,7 +126,8 @@ class Out:
                     if g.normal.dot(f.normal) >= cs: n += g.normal * area[g]
                 n = n.normalized() if n.length > 1e-12 else f.normal
                 p = self.o + W(L(v.co) + at); P.extend(p); N.extend(W(L(n)))
-                if box: U.extend(box.uv(p, face or fw))
+                if tri: a = max(range(3), key=lambda i: abs(fw[i])); U.extend(((p.z, p.y) if a == 0 else (p.x, p.z) if a == 1 else (p.x, p.y))[k] * tri for k in (0, 1))
+                elif box: U.extend(box.uv(p, face or fw))
                 elif planar: U.extend(((v.co.x / planar + 1) / 2, (v.co.z / planar + 1) / 2))
                 elif uv:
                     q = [(v.co[i] / max(uv[i], 1e-4) + 1) / 2 for i in range(3)]; a = max(range(3), key=lambda i: abs(f.normal[i]))

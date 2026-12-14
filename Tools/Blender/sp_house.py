@@ -2,6 +2,7 @@
 #   모양을 새로 만드는 게 아니라, 목업에서 뽑아낸 파일(Tools/MockupExport/export_house.sh → house_dump.html)을 읽어 FBX로 바꾼다.
 #   집 모양을 고치려면: 목업을 고친다 → export_house.sh로 다시 뽑는다 → 이 스크립트를 다시 돌린다.
 # 사용: <블렌더>\blender.exe -b --factory-startup --python Tools\Blender\sp_house.py -- --dump <house_dump.html> [--shade <크기|0>]
+#   인물만 다시: … -- --dump <house_dump.html> --actors [--preview <폴더>]  → SP_DemoActors.fbx만 (--preview면 인물 그림만)
 #   모양만 확인: … -- --dump <house_dump.html> --preview <폴더> [--look 37,54,…]  → 물건마다 그림 한 장 (파일은 안 건드림)
 #   가구·소품 모양은 sp_furniture.py가 다시 만든다 (목업의 상자·원통 조합 → 다듬은 모양)
 #   → Assets/_Project/Meshes/SP/Environment/SP_House.fbx       평소의 집
@@ -12,7 +13,7 @@
 #   좌표: 다른 방 모듈과 같다 — 유니티에서 목업의 (x, y, z)가 (x, y, -z)가 되도록 FBX를 Y축 180° 돌려 놓는다.
 import bpy, bmesh, sys, os, re, json, base64, html, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import sp_bake, sp_furniture
+import sp_bake, sp_furniture, sp_actors
 from mathutils import Vector
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -90,11 +91,8 @@ def house(meshes, name, lights, res):
     print('FBX', name, 'parts', len(parts), 'tris', sum(len(o.data.polygons) for o in bpy.data.objects))
     return parts
 
-def preview(folder, look):
-    """확인용 그림: 물건 번호(json의 objs 순서)마다 방 가운데 쪽에서 바라본 그림 한 장 (o<번호>.png)"""
-    folder = os.path.abspath(folder); os.makedirs(folder, exist_ok=True); sc = bpy.context.scene
-    sc.render.engine = 'BLENDER_WORKBENCH'; sh = sc.display.shading; sh.light = 'STUDIO'; sh.color_type = 'MATERIAL'; sh.show_cavity = True; sh.show_backface_culling = True
-    sc.render.resolution_x, sc.render.resolution_y = 900, 680; sc.render.image_settings.file_format = 'PNG'; sc.view_settings.view_transform = 'Standard'
+def paint():
+    """확인용 그림에서 재질 색이 보이게 (질감이 있으면 그 평균 색)"""
     for i, m in enumerate(D['mats']):
         bm = bpy.data.materials.get('h%d' % i)
         if not bm: continue
@@ -102,6 +100,57 @@ def preview(folder, look):
         if m['tex'] >= 0 and os.path.exists(tp):
             im = bpy.data.images.load(tp); px = list(im.pixels); n = max(len(px) // 4, 1); c = [c[k] * sum(px[k::4]) / n for k in range(3)]; bpy.data.images.remove(im)
         bm.diffuse_color = (c[0] ** 2.2, c[1] ** 2.2, c[2] ** 2.2, 1)
+
+def actors():
+    """창밖의 눈 + 관절이 있는 것(괴물·엄마·미희): 마디마다 조각 하나 (<이름>__<마디>, 그 마디 기준 좌표). 모양은 sp_actors.py가 다듬는다"""
+    clear(); rigs = {}
+    for k, ms in D['special'].items(): add(k, sp_actors.remake(k, None, ms, D) or ms)
+    for actor, r in D['rigs'].items():
+        for nd in r['nodes']:
+            ms = sp_actors.remake(actor, nd, nd['meshes'], D) or nd['meshes']
+            if ms: add('%s__%s' % (actor, nd['name']), ms)
+        rigs[actor] = {'P': r.get('P'), 'nodes': [{k: nd[k] for k in ('name', 'parent', 'pos', 'quat', 'scale')} for nd in r['nodes']]}
+    return rigs
+
+def preview_actors(folder):
+    """확인용 그림: 인물마다 마디를 제자리에 조립해 앞·옆·뒤에서 본 그림 (a_<이름>_<방향>.png)"""
+    from mathutils import Quaternion, Matrix
+    folder = os.path.abspath(folder); os.makedirs(folder, exist_ok=True); sc = bpy.context.scene; paint()
+    sc.render.engine = 'BLENDER_WORKBENCH'; sh = sc.display.shading; sh.light = 'STUDIO'; sh.color_type = 'MATERIAL'; sh.show_cavity = True
+    sc.render.resolution_x, sc.render.resolution_y = 700, 900; sc.render.image_settings.file_format = 'PNG'; sc.view_settings.view_transform = 'Standard'
+    cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 70; cam.data.clip_start = .05
+    for o in bpy.data.objects:
+        if o.type == 'MESH': o.hide_render = True
+    for actor, r in D['rigs'].items():
+        world = {}; shown = []
+        for nd in r['nodes']:
+            q = nd['quat']; s = nd['scale']; p = nd['pos']
+            M = Matrix.Translation(B(*p)) @ Quaternion((q[3], q[0], -q[2], q[1])).to_matrix().to_4x4() @ Matrix.Diagonal((s[0], s[2], s[1], 1))
+            world[nd['name']] = (world[nd['parent']] @ M) if nd['parent'] in world else M
+            o = bpy.data.objects.get('%s__%s' % (actor, nd['name']))
+            if o: o.matrix_world = world[nd['name']]; o.hide_render = False; shown.append(o)
+        bpy.context.view_layer.update()
+        pts = [o.matrix_world @ Vector(c) for o in shown for c in o.bound_box]
+        lo = Vector([min(q[k] for q in pts) for k in range(3)]); hi = Vector([max(q[k] for q in pts) for k in range(3)]); c = (lo + hi) / 2; dist = max(hi - lo) * 1.9 + .3
+        for name, d in (('front', Vector((.25, -1, .12))), ('side', Vector((1, -.25, .1))), ('back', Vector((-.4, 1, .25))), ('face', None)):
+            if d is None: t = Vector((c.x, lo.y, hi.z - (hi.z - lo.z) * .1)); cam.location = t + Vector((.12, -.75, .03)) * (1 if actor != 'mon' else 2)
+            else: t = c; cam.location = c + d.normalized() * dist
+            cam.rotation_euler = (t - cam.location).to_track_quat('-Z', 'Y').to_euler()
+            sc.render.filepath = os.path.join(folder, 'a_%s_%s.png' % (actor, name)); bpy.ops.render.render(write_still=True)
+        for name, key, d in (('hand', 'Elbow_0', Vector((-.8, -1, .2))), ('feet', 'Knee_0', Vector((-.7, -1, .5))), ('monhand', 'Hd_0', Vector((.3, -1, .8)))):
+            o = bpy.data.objects.get('%s__%s' % (actor, key))
+            if not o: continue
+            q = [o.matrix_world @ Vector(c) for c in o.bound_box]; t = Vector([min(v[k] for v in q) for k in range(3)]); t = Vector((sum(v.x for v in q) / 8, sum(v.y for v in q) / 8, t.z + .07))
+            cam.location = t + d.normalized() * .55; cam.rotation_euler = (t - cam.location).to_track_quat('-Z', 'Y').to_euler()
+            sc.render.filepath = os.path.join(folder, 'a_%s_%s.png' % (actor, name)); bpy.ops.render.render(write_still=True)
+        for o in shown: o.hide_render = True
+
+def preview(folder, look):
+    """확인용 그림: 물건 번호(json의 objs 순서)마다 방 가운데 쪽에서 바라본 그림 한 장 (o<번호>.png)"""
+    folder = os.path.abspath(folder); os.makedirs(folder, exist_ok=True); sc = bpy.context.scene
+    sc.render.engine = 'BLENDER_WORKBENCH'; sh = sc.display.shading; sh.light = 'STUDIO'; sh.color_type = 'MATERIAL'; sh.show_cavity = True; sh.show_backface_culling = True
+    sc.render.resolution_x, sc.render.resolution_y = 900, 680; sc.render.image_settings.file_format = 'PNG'; sc.view_settings.view_transform = 'Standard'
+    paint()
     def bounds(obs):
         pts = [o.matrix_world @ Vector(c) for o in obs for c in o.bound_box]
         return Vector([min(p[k] for p in pts) for k in range(3)]), Vector([max(p[k] for p in pts) for k in range(3)])
@@ -122,6 +171,15 @@ def preview(folder, look):
 sp_furniture.setup(D)
 sp_bake.ONE_SIDED = {'h%d' % i for i, m in enumerate(D['mats']) if m['side'] != 'both'}
 RES = int(ARGV[ARGV.index('--shade') + 1]) if '--shade' in ARGV else 4096     # 그늘 지도 크기 (0 = 굽지 않음: 모양만 빨리 확인할 때)
+if '--actors' in ARGV:                                                         # 인물만: 확인용 그림(--preview) 또는 SP_DemoActors.fbx만 다시 뽑기 (집은 안 건드림 — 그늘을 다시 굽지 않아도 됨)
+    rigs = actors()
+    if '--preview' in ARGV: preview_actors(ARGV[ARGV.index('--preview') + 1]); sys.exit(0)
+    export(os.path.join(CHAR_DIR, 'SP_DemoActors.fbx'))
+    jp = os.path.join(MESH_DIR, NAME + '.json'); out = json.load(open(jp, encoding='utf-8')); have = {m['id'] for m in out['mats']}
+    out['mats'] += [dict(D['mats'][i], id=i, nearest=(D['texs'][D['mats'][i]['tex']]['nearest'] if D['mats'][i]['tex'] >= 0 else True)) for i in sorted(used_mats - have)]
+    out['rigs'] = rigs
+    with open(jp, 'w', encoding='utf-8') as f: json.dump(out, f, ensure_ascii=False, indent=1)
+    print('FBX SP_DemoActors (인물만)', 'new mats', sorted(used_mats - have)); sys.exit(0)
 if '--preview' in ARGV:                                                        # 모양만 확인: 그림만 뽑고 끝 (파일은 안 건드림)
     def export(path): pass
     house(D['meshes'], NAME, D['lights'], 0)
@@ -129,13 +187,7 @@ if '--preview' in ARGV:                                                        #
     sys.exit(0)
 parts = house(D['meshes'], NAME, D['lights'], RES)
 empty_parts = house(D['empty']['meshes'], NAME + 'Empty', D['empty']['lights'], RES // 2)
-clear()
-for k, ms in D['special'].items(): add(k, ms)
-rigs = {}
-for actor, r in D['rigs'].items():                       # 관절이 있는 것: 마디마다 조각 하나 (<이름>__<마디>, 그 마디 기준 좌표)
-    for nd in r['nodes']:
-        if nd['meshes']: add('%s__%s' % (actor, nd['name']), nd['meshes'])
-    rigs[actor] = {'P': r.get('P'), 'nodes': [{k: nd[k] for k in ('name', 'parent', 'pos', 'quat', 'scale')} for nd in r['nodes']]}
+rigs = actors()
 export(os.path.join(CHAR_DIR, 'SP_DemoActors.fbx'))
 print('FBX SP_DemoActors', {k: len(v) for k, v in D['special'].items()}, {k: [(n['name'], len(n['meshes'])) for n in v['nodes']] for k, v in D['rigs'].items()})
 
