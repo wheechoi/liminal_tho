@@ -10,7 +10,7 @@
 #   좌표: 다른 방 모듈과 같다 — 유니티에서 목업의 (x, y, z)가 (x, y, -z)가 되도록 FBX를 Y축 180° 돌려 놓는다.
 import bpy, sys, os, re, json, base64, html, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import sp_bake
+import sp_bake, sp_furniture
 from mathutils import Vector
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -66,6 +66,7 @@ def house(meshes, name, lights, res):
     for key, ms in groups.items():
         door = ms[0]['door']; pivot = Vector((0, 0, 0))
         if door: d = D['doors'][door[0]]; pivot = B(*(d['pivot'] if door[1] == 1 else d['pivot2']))
+        if not door and ms[0]['obj'] >= 0: ms = sp_furniture.remake(D['objs'][ms[0]['obj']], ms, D['mats']) or ms   # 상자 모양 가구를 다듬은 모양으로
         ob = add(key, ms, pivot); parts.append({'key': key, 'obj': ms[0]['obj'], 'door': door})
         if door: doors.append(ob); continue                                # 문짝은 움직이니까 그늘을 굽지 않는다
         still.append(ob)
