@@ -3,6 +3,7 @@
 #   집 모양을 고치려면: 목업을 고친다 → export_house.sh로 다시 뽑는다 → 이 스크립트를 다시 돌린다.
 # 사용: <블렌더>\blender.exe -b --factory-startup --python Tools\Blender\sp_house.py -- --dump <house_dump.html> [--shade <크기|0>]
 #   인물만 다시: … -- --dump <house_dump.html> --actors [--preview <폴더>]  → SP_DemoActors.fbx만 (--preview면 인물 그림만)
+#   목업에 넣기: … -- --dump <house_dump.html> --mockup  → Docs/SurplusPerson/models/sp_remake.js (다듬은 가구·문·인물을 목업이 읽어 갈아 끼움)
 #   모양만 확인: … -- --dump <house_dump.html> --preview <폴더> [--look 37,54,…]  → 물건마다 그림 한 장 (파일은 안 건드림)
 #   가구·소품 모양은 sp_furniture.py가 다시 만든다 (목업의 상자·원통 조합 → 다듬은 모양)
 #   → Assets/_Project/Meshes/SP/Environment/SP_House.fbx       평소의 집
@@ -151,6 +152,47 @@ def preview_actors(folder):
             sc.render.filepath = os.path.join(folder, 'a_%s_%s.png' % (actor, name)); bpy.ops.render.render(write_still=True)
         for o in shown: o.hide_render = True
 
+def mockup(path):
+    """목업용: 다듬은 모양을 목업이 읽는 파일(models/sp_remake.js)로 뽑는다 — 목업은 물건·인물을 도형으로 만든 뒤 이 파일의 모양으로 갈아 끼운다.
+    물건마다 src = 원래 조각들(꼭짓점 수·가운데 자리·재질 번호: 목업이 제 조각과 짝을 맞추는 데 씀), keep = 그대로 둘 조각, add = 새 조각 (세계 좌표; 인물은 마디 기준)"""
+    import numpy as np
+    b64 = lambda a: base64.b64encode(a.tobytes()).decode('ascii'); stat = {'tris': 0, 'objs': 0}; used = set()
+    def enc(m):
+        n = m['n']; P = np.array(f32(m['P']), dtype=np.float32).reshape(n, 3); N = np.array(f32(m['N']), dtype=np.float32).reshape(n, 3); U = np.array(f32(m['U']), dtype=np.float32).reshape(n, 2); I = np.array(u32(m['I']), dtype=np.uint32)
+        key = np.hstack([np.round(P * 2e4), np.round(N * 60), np.round(U * 4e3)]); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+        inv = inv.reshape(-1); I = inv[I].astype(np.uint32); P, N, U = P[first], N[first], U[first]; stat['tris'] += len(I) // 3; used.add(m['mat'])
+        lo = P.min(axis=0); sz = np.maximum(P.max(axis=0) - lo, 1e-6)                       # 자리는 상자 안의 16비트 눈금으로 (파일을 줄임)
+        return {'mat': m['mat'], 'n': len(P), 'b': [float(x) for x in lo], 's': [float(x) for x in sz], 'P': b64(np.round((P - lo) / sz * 65535).astype(np.uint16)), 'N': b64(np.clip(np.round(N * 127), -127, 127).astype(np.int8)), 'U': b64(U), 'I': b64(I.astype(np.uint16) if len(P) < 65536 else I), 'i32': len(P) >= 65536}
+    def src(m):
+        P = f32(m['P']); c = [(min(P[k::3]) + max(P[k::3])) / 2 for k in range(3)]; return [m['n'], round(c[0], 4), round(c[1], 4), round(c[2], 4), m['mat']]
+    def part(ms, res):
+        return {'src': [src(m) for m in ms], 'keep': [i for i, m in enumerate(ms) if any(m is r for r in res)], 'add': [enc(m) for m in res if m.get('_new')]}
+    groups = {}
+    for m in D['meshes']:
+        if m['obj'] < 0 or D['objs'][m['obj']]['struct']: continue
+        groups.setdefault((m['obj'], tuple(m['door']) if m['door'] else None), []).append(m)
+    objs = {}
+    for (i, door), ms in groups.items():
+        res = sp_furniture.remake(D['objs'][i], ms)
+        if not res or not any(m.get('_new') for m in res): continue
+        p = part(ms, res); p['door'] = list(door) if door else None
+        objs.setdefault(str(i), {'name': D['objs'][i]['name'], 'parts': []})['parts'].append(p); stat['objs'] += 1
+    actors = {}
+    for actor, r in list(D['rigs'].items()) + list(D.get('rigsExtra', {}).items()):       # rigsExtra = 목업에만 나오는 인물 (연구소의 엄마·아빠)
+        nodes = {}
+        for nd in r['nodes']:
+            if not nd['meshes']: continue
+            res = sp_actors.remake(actor, nd, nd['meshes'], D)
+            nodes[nd['name']] = part(nd['meshes'], res if res and any(m.get('_new') for m in res) else nd['meshes'])   # 안 바꾼 마디도 넣는다 (재질 짝 맞추기용)
+        actors[actor] = {'nodes': nodes, 'pose': {nd['name']: {k: nd[k] for k in ('pos', 'quat', 'scale')} for nd in r['nodes']}}
+    if 'mon' in actors:
+        t = next((D['mats'][m['mat']]['tex'] for n in D['rigs']['mon']['nodes'] if n['name'] == 'Body' for m in n['meshes']), -1)
+        if t >= 0: actors['mon']['skin'] = D['texs'][t]['png']
+    out = {'mats': {str(i): {k: D['mats'][i][k] for k in ('kind', 'color')} for i in sorted(used)}, 'n0': D['_n0'], 'objs': objs, 'actors': actors}
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write('// 다듬은 가구·소품·문·인물 모양 (목업용). Tools/Blender/sp_house.py --mockup 으로 다시 뽑는다 — 손으로 고치지 말 것\nwindow.SP_REMAKE=' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n')
+    print('MOCKUP', path, os.path.getsize(path) // 1024, 'KB', stat, {a: len(v['nodes']) for a, v in actors.items()}, 'mats', len(out['mats']))
+
 def preview(folder, look):
     """확인용 그림: 물건 번호(json의 objs 순서)마다 방 가운데 쪽에서 바라본 그림 한 장 (o<번호>.png)"""
     folder = os.path.abspath(folder); os.makedirs(folder, exist_ok=True); sc = bpy.context.scene
@@ -174,10 +216,13 @@ def preview(folder, look):
         sc.render.filepath = os.path.join(folder, 'o%02d.png' % i); bpy.ops.render.render(write_still=True)
     bpy.data.objects.remove(cam, do_unlink=True)
 
+D['_n0'] = len(D['mats'])                                                       # 목업에서 온 재질 수 (그 뒤 번호는 다듬으면서 새로 만든 재질)
 sp_furniture.setup(D)
 if 'mon' in D['rigs']: sp_actors.mon_pose(D['rigs']['mon']); sp_actors.mon_skin(D)     # 괴물: 마디의 자리·방향, 살갗 무늬
 sp_bake.ONE_SIDED = {'h%d' % i for i, m in enumerate(D['mats']) if m['side'] != 'both'}
 RES = int(ARGV[ARGV.index('--shade') + 1]) if '--shade' in ARGV else 4096     # 그늘 지도 크기 (0 = 굽지 않음: 모양만 빨리 확인할 때)
+if '--mockup' in ARGV:                                                         # 목업용 파일만 (유니티 쪽 파일은 안 건드림)
+    mockup(os.path.join(ROOT, 'Docs', 'SurplusPerson', 'models', 'sp_remake.js')); sys.exit(0)
 if '--actors' in ARGV:                                                         # 인물만: 확인용 그림(--preview) 또는 SP_DemoActors.fbx만 다시 뽑기 (집은 안 건드림 — 그늘을 다시 굽지 않아도 됨)
     rigs = actors()
     if '--preview' in ARGV: preview_actors(ARGV[ARGV.index('--preview') + 1]); sys.exit(0)

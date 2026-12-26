@@ -168,6 +168,8 @@
   tryDo('mon', () => { out.rigs.mon = monRig(); });
   tryDo('eye', () => { sp.storyGoto(6); sp.frame(0.016); out.special.eye = local(sp.EYE.g); out.eyeScale = sp.EYE.s; out.eyePos = sp.EYE.g.position.toArray().map(r3); });
   tryDo('empty house', () => { sp.storyGoto(8); sp.frame(0.016); sp.frame(0.016); const e = snapshot(); out.empty = { meshes: e.meshes, lights: e.lights, lines: e.lines, solids: e.solids, skipped: e.skipped, background: e.background }; });
+  // 목업에만 나오는 인물 (연구소의 엄마·아빠): 유니티로는 안 가고, 다듬은 모양을 목업에 되돌려 넣을 때만 쓴다. 재질 번호가 밀리지 않게 맨 끝에 뽑는다
+  tryDo('npc extra', () => { out.rigsExtra = {}; for (const k of ['momMad', 'dadMad']) if (sp.NPCS[k]) out.rigsExtra[k] = npcRig(sp.NPCS[k]); });
   out.mats = mats; out.texs = texs; out.errors = errs;
 
   const pre = document.createElement('pre'); pre.id = 'spdump'; pre.textContent = btoa(unescape(encodeURIComponent(JSON.stringify(out)))); document.body.appendChild(pre);

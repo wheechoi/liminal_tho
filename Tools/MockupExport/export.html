@@ -1,11 +1,11 @@
 <!doctype html>
-<!-- 목업을 그대로 연 뒤 dump.js를 붙여 실행하는 껍데기. Tools/MockupExport/export_house.sh가 화면 없는 크롬으로 연다. -->
+<!-- 목업을 그대로 연 뒤 dump.js를 붙여 실행하는 껍데기 (SP_NO_REMAKE: 블렌더로 다듬은 모양을 끼우기 전의 원래 도형을 뽑는다). Tools/MockupExport/export_house.sh가 화면 없는 크롬으로 연다. -->
 <meta charset="utf-8">
 <script>
 const MOCK = 'http://localhost:8765/SurplusPerson/';
 Promise.all([fetch(MOCK + 'SP_1-1_mockup.html').then(r => r.text()), fetch('dump.js').then(r => r.text())]).then(([html, dump]) => {
   const h = html.indexOf('<head>') + 6, b = html.lastIndexOf('</body>');
-  html = html.slice(0, h) + '<base href="' + MOCK + '">' + html.slice(h, b) + '<script>setTimeout(function(){' + dump + '},1500)<\/script>' + html.slice(b);
+  html = html.slice(0, h) + '<base href="' + MOCK + '"><script>window.SP_NO_REMAKE=1<\/script>' + html.slice(h, b) + '<script>setTimeout(function(){' + dump + '},1500)<\/script>' + html.slice(b);
   document.open(); document.write(html); document.close();
 });
 </script>

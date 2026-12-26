@@ -96,6 +96,7 @@ Claude Code가 이 저장소에서 작업할 때 따르는 지침입니다.
   - 방법 2: `LIB`에 넣고 `libObj(id,'방/이름',x,y,z,ry)`로 놓기
 - 유니티 파일 이름은 `SP_<물건>` (나중의 프리팹 이름). 맨 바닥·벽·천장 판처럼 옮길 일이 없는 것만 예외.
 - 문은 벽 구멍과 붙어 있어 옮기기·빼기를 막아 둔다 (`fixed`). 색·조사 범위·대사만 편집.
+- **다듬은 모양 (블렌더)**: 목업은 가구·소품·문·인물(엄마·미희·아빠·괴물)을 도형 코드로 먼저 만든 뒤 `models/sp_remake.js`의 다듬은 모양으로 갈아 끼운다 (유니티와 같은 모양, 규칙은 `Tools/Blender/sp_furniture.py`·`sp_actors.py`). 목업에서 물건 모양 코드를 고치거나 새 물건을 만들면 다시 뽑는다: 목업 서버 켜기 → `sh Tools/MockupExport/export_house.sh <임시 폴더>` → `blender -b --factory-startup --python Tools/Blender/sp_house.py -- --dump <임시 폴더>/house_dump.html --mockup`. 짝이 안 맞은 물건은 도형 그대로 남고 브라우저 콘솔의 `RMK_STAT.miss`에 이름이 나온다. 주소 끝에 `?plain`을 붙이면 다듬기 전 도형으로 본다.
 
 ## 사용자 정보
 - 작업자는 서사/기획 쪽 배경. 코드 설명은 짧고 쉽게, 결과 위주로 보고할 것.

@@ -310,7 +310,8 @@ kbd{font-family:var(--f-text);font-size:12px;color:var(--ink);border:1px solid v
 <script src="models/sp_flesh_room.js"></script>
 <script src="models/sp_room_mono_hotel.js"></script>
 <script src="models/sp_room_brick_corridor.js"></script>
-<script src="models/sp_room_dark_stairs.js"></script><!-- 블렌더로 만든 살덩이 방 모델 (Tools/Blender/sp_flesh_room.py로 다시 뽑음) -->
+<script src="models/sp_room_dark_stairs.js"></script>
+<script src="models/sp_remake.js"></script><!-- 블렌더로 만든 살덩이 방 모델 (Tools/Blender/sp_flesh_room.py로 다시 뽑음) -->
 <script>
 (function(){
 const $=s=>document.querySelector(s);
@@ -393,6 +394,74 @@ const glow=hex=>{const k='g'+hex;return MC[k]||(MC[k]=new THREE.MeshBasicMateria
 const tex=(tf,rx=1,ry=1,o={})=>lam(Object.assign({map:tf(rx,ry)},o));
 const solids=[]; // 충돌용 xz 상자 (고정)
 // 물건(가구) 단위: 편집 모드에서 클릭해 위치·회전·크기를 바꿀 수 있다. 충돌 상자도 물건을 따라간다
+// ---- 다듬은 모양 (블렌더): 가구·소품·문·인물은 도형 코드로 먼저 만든 뒤, models/sp_remake.js에 다듬은 모양이 있으면 그것으로 갈아 끼운다 ----
+//   다시 뽑기: Tools/MockupExport/export_house.sh → Tools/Blender/sp_house.py --mockup (모양 규칙은 sp_furniture.py·sp_actors.py — 유니티와 같은 모양)
+//   원래 조각은 지우지 않고 숨긴다. 새 조각은 원래 재질을 그대로 써서 편집 모드의 색 바꾸기·보관함·복제가 그대로 먹는다.
+//   짝 맞추기: 뽑을 때의 조각(src: 꼭짓점 수·가운데 자리)과 지금의 조각이 전부 맞을 때만 바꾼다 — 물건 모양 코드를 고쳤으면 그 물건은 도형 그대로 남으니 다시 뽑을 것 (콘솔의 RMK_STAT.miss)
+//   주소 끝에 ?plain 을 붙이면 다듬기 전 도형 그대로 본다. Tools/MockupExport는 늘 원래 도형을 뽑는다 (SP_NO_REMAKE)
+const RMK=(!window.SP_NO_REMAKE&&!/[?&]plain\b/.test(location.search)&&window.SP_REMAKE)||null,rmkMats=new Map(),RMK_STAT={objs:0,actors:[],miss:[]};window.RMK_STAT=RMK_STAT;
+const _rv=new THREE.Vector3();
+function rmkArr(s,T){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer);}
+function rmkMat(id){if(!rmkMats.has(id)){const d=RMK.mats[id]||{color:'#888888'};rmkMats.set(id,d.kind==='basic'?new THREE.MeshBasicMaterial({color:d.color}):new THREE.MeshLambertMaterial({color:d.color}));}return rmkMats.get(id);}
+// 조각 하나 → 메시. M = 좌표를 옮길 행렬 (세계 좌표 → 붙일 곳 기준). 질감을 되풀이해 까는 재질이면 무늬 좌표를 그만큼 되돌린다
+function rmkMesh(a,M){const n=a.n,q=rmkArr(a.P,Uint16Array),P=new Float32Array(n*3),N8=rmkArr(a.N,Int8Array),N=new Float32Array(n*3),U=rmkArr(a.U,Float32Array),mat=rmkMat(a.mat);
+  for(let i=0;i<n*3;i++){P[i]=a.b[i%3]+q[i]/65535*a.s[i%3];N[i]=N8[i]/127;}
+  if(mat.map){const r=mat.map.repeat,o=mat.map.offset;if(r.x!==1||r.y!==1||o.x||o.y)for(let i=0;i<n;i++){U[i*2]=(U[i*2]-o.x)/r.x;U[i*2+1]=(U[i*2+1]-o.y)/r.y;}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('uv',new THREE.BufferAttribute(U,2));
+  g.setIndex(new THREE.BufferAttribute(rmkArr(a.I,a.i32?Uint32Array:Uint16Array),1));if(M)g.applyMatrix4(M);const me=new THREE.Mesh(g,mat);me.userData.rmk=1;return me;}
+function rmkCenter(m,M){const pa=m.geometry.attributes.position,lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
+  for(let i=0;i<pa.count;i++){_rv.fromBufferAttribute(pa,i).applyMatrix4(M);lo[0]=Math.min(lo[0],_rv.x);lo[1]=Math.min(lo[1],_rv.y);lo[2]=Math.min(lo[2],_rv.z);hi[0]=Math.max(hi[0],_rv.x);hi[1]=Math.max(hi[1],_rv.y);hi[2]=Math.max(hi[2],_rv.z);}
+  return[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2];}
+// 뽑을 때의 조각 목록(src)마다 지금의 메시를 하나씩 찾는다. 하나라도 못 찾으면 null
+function rmkPair(src,live,used,cache,MF){const out=[],left=[];
+  src.forEach((s,k)=>{let hit=null,best=.008;
+    for(const m of live){if(used.has(m)||m.geometry.attributes.position.count!==s[0])continue;
+      let c=cache.get(m);if(!c)cache.set(m,c=rmkCenter(m,MF(m)));
+      const d=Math.max(Math.abs(c[0]-s[1]),Math.abs(c[1]-s[2]),Math.abs(c[2]-s[3]));if(d<best){best=d;hit=m;}}   // 가장 가까운 것 (겹쳐 놓인 얇은 조각끼리 헷갈리지 않게)
+    if(hit)used.add(hit);else left.push(k);out[k]=hit;});
+  for(const k of left){  // 자리가 달라진 조각 (장면에 따라 움직이는 이불 등): 꼭짓점 수가 같은 것이 딱 하나씩 남았을 때만 짝지음
+    const c=live.filter(m=>!used.has(m)&&m.geometry.attributes.position.count===src[k][0]);
+    if(left.length*2>src.length||c.length!==1||left.filter(j=>src[j][0]===src[k][0]).length!==1)return null;used.add(c[0]);out[k]=c[0];}
+  return out;}
+const rmkOk=m=>m.isMesh&&m.geometry&&m.geometry.attributes.position&&m.material&&m.material.color&&m.material.type!=='ShaderMaterial';
+function rmkHide(m){m.visible=false;m.userData.rmkOff=1;m.raycast=()=>{};}
+function rmkLearn(src,mt){src.forEach((s,k)=>{if(s[4]<RMK.n0&&!rmkMats.has(s[4]))rmkMats.set(s[4],mt[k].material);});}   // 뽑을 때의 재질 번호 → 지금의 재질
+// 물건 하나 (endObj에서 부름: 아직 처음 자리 = 뽑을 때의 세계 좌표). 문짝 조각은 문짝 묶음 아래에 붙어 같이 열린다
+function rmkObj(o,i){const R=RMK&&RMK.objs[i];if(!R)return;if(R.name!==o.name){RMK_STAT.miss.push(o.name+' (이름이 다름)');return;}
+  o.g.updateMatrixWorld(true);const live=[],used=new Set(),cache=new Map(),plan=[];o.g.traverse(m=>{if(rmkOk(m))live.push(m);});
+  for(const p of R.parts){const mt=rmkPair(p.src,live,used,cache,m=>m.matrixWorld);if(!mt){RMK_STAT.miss.push(o.name);return;}plan.push([p,mt]);}
+  for(const[p,mt]of plan)rmkLearn(p.src,mt);
+  const under=(g,m)=>{for(let q=m.parent;q;q=q.parent)if(q===g)return true;return false;};
+  for(const[p,mt]of plan){let par=mt[0].parent;while(par!==o.g&&!mt.every(m=>under(par,m)))par=par.parent;
+    const inv=new THREE.Matrix4().copy(par.matrixWorld).invert();
+    mt.forEach((m,k)=>{if(!p.keep.includes(k))rmkHide(m);});
+    for(const a of p.add)par.add(rmkMesh(a,inv));}
+  RMK_STAT.objs++;
+  if(o.lib&&!rmkRecipes[o.lib]&&plan.length===1&&!R.parts[0].door){const gi=new THREE.Matrix4().copy(o.g.matrixWorld).invert(),[p,mt]=plan[0]; // 같은 보관함 에셋을 또 꺼낼 때 쓸 본
+    rmkRecipes[o.lib]={src:mt.map(m=>[m.geometry.attributes.position.count,...rmkCenter(m,new THREE.Matrix4().copy(gi).multiply(m.matrixWorld))]),keep:p.keep,
+      add:o.g.children.filter(c=>c.userData.rmk)};if(rmkRecipes[o.lib].add.length!==p.add.length)delete rmkRecipes[o.lib];}}
+// 보관함에서 꺼내 놓은 물건 (libObj): 처음부터 놓여 있던 것은 자리를 잡은 뒤에 위와 같이, 새로 꺼낸 것은 같은 에셋의 본(rmkRecipes)을 베껴서
+const rmkRecipes={};
+function rmkLib(o){const i=OBJS.indexOf(o),R=RMK.objs[i];if(R&&R.name===o.name){rmkObj(o,i);return;}
+  const C=rmkRecipes[o.lib];let done=false;o.g.traverse(m=>{if(m.userData.rmk)done=true;});if(!C||done)return;
+  const gi=new THREE.Matrix4().copy(o.g.matrixWorld).invert(),live=[];o.g.traverse(m=>{if(rmkOk(m))live.push(m);});
+  const mt=rmkPair(C.src,live,new Set(),new Map(),m=>new THREE.Matrix4().copy(gi).multiply(m.matrixWorld));if(!mt)return;
+  mt.forEach((m,k)=>{if(!C.keep.includes(k))rmkHide(m);});
+  for(const a of C.add){const me=new THREE.Mesh(a.geometry.clone(),a.userData.m0||a.material);me.position.copy(a.position);me.quaternion.copy(a.quaternion);me.scale.copy(a.scale);me.userData.rmk=1;o.g.add(me);}}
+// 관절이 있는 인물 (엄마·미희·괴물…): nodes = {마디 이름: 묶음 또는 메시}. 조각은 마디 기준 좌표. 마디가 메시 자체면(괴물 팔다리 토막) 모양만 바꾼다
+function rmkActor(key,nodes){const A=RMK&&RMK.actors[key];if(!A)return false;const set=new Set(Object.values(nodes)),plan=[],I4=new THREE.Matrix4();
+  for(const name in A.nodes){const X=nodes[name],p=A.nodes[name];if(!X){if(p.add.length){RMK_STAT.miss.push(key+'/'+name);return false;}continue;}
+    const live=[],inv=new THREE.Matrix4().copy(X.matrixWorld).invert();
+    (function walk(x){if(x!==X&&set.has(x))return;if(rmkOk(x)&&!(x.material.transparent&&x.material.opacity<.9))live.push(x);for(const c of x.children)walk(c);})(X);
+    const mt=rmkPair(p.src,live,new Set(),new Map(),x=>x===X?I4:new THREE.Matrix4().copy(inv).multiply(x.matrixWorld));
+    if(!mt){if(p.add.length){RMK_STAT.miss.push(key+'/'+name);return false;}continue;}
+    plan.push([X,p,mt]);}
+  for(const[X,p,mt]of plan)rmkLearn(p.src,mt);
+  for(const[X,p,mt]of plan){if(!p.add.length)continue;
+    if(X.isMesh){X.geometry=rmkMesh(p.add[0],null).geometry;continue;}
+    mt.forEach((m,k)=>{if(!p.keep.includes(k))rmkHide(m);});
+    for(const a of p.add)X.add(rmkMesh(a,null));}
+  RMK_STAT.actors.push(key);return true;}
 const OBJS=[];let curObj=null;
 function addSolid(b){(curObj?curObj.sol:solids).push(b);if(!curObj&&curMod)curMod.solids.push(b);} // 방 모듈 안의 고정 충돌 상자는 모듈과 함께 움직임
 // ---- 방 모듈: 문과 함께 통째로 옮겨지는 방. 모듈을 만드는 동안 생긴 것(바닥판·벽·조명·구역·충돌·문·가구)을 기록해 둔다 ----
@@ -405,7 +474,7 @@ function endObj(){const o=curObj;root=o.prevRoot;curObj=null;o.g.updateMatrixWor
   for(const ch of o.g.children)ch.position.sub(pv);o.g.position.copy(pv);
   o.sol=o.sol.map(b=>({rel:[b[0]-pv.x,b[1]-pv.z,b[2]-pv.x,b[3]-pv.z],y0:(b.length>4?b[4]:-.6)-pv.y,y1:(b.length>4?b[5]:1.6)-pv.y}));
   o.orig=[pv.x,pv.y,pv.z]; // 처음 만들어진 자리 (가구에 붙은 조사 지점·누운 자리 계산 기준)
-  o.def={p:[pv.x,pv.y,pv.z],ry:0,s:[1,1,1]};if(curMod)o.mod=curMod.id;OBJS.push(o);if(houseReg)regHouseAsset(o);return o;}
+  o.def={p:[pv.x,pv.y,pv.z],ry:0,s:[1,1,1]};if(curMod)o.mod=curMod.id;if(RMK&&houseReg)rmkObj(o,OBJS.length);OBJS.push(o);if(houseReg)regHouseAsset(o);return o;}
 function O(name,fn){beginObj(name);fn();return endObj();}
 // ---- 에셋: 집에 처음부터 놓인 물건(가구·소품·문·창)도 전부 보관함 에셋. 만들어진 모양을 그대로 본떠 두었다가(tpl) 보관함에서 꺼내거나 복제할 때 똑같이 만든다 ----
 // 앞으로 새 물건도 이렇게 에셋으로 만든다: 보관함(LIB)에 넣고 libObj로 놓거나, O('방/이름',…)로 만들고 아래 ASSET_META에 [보관함 이름, 유니티 파일 이름, 분류]를 적는다
@@ -446,8 +515,8 @@ for(let i=1;i<=8;i++)ASSET_META['연구소/인큐베이터'+i]=['인큐베이터
 const HOUSE_LIB=[],houseIds=new Set();let houseReg=true,libReady=false; // houseReg=false: 보관함 에셋을 꺼내는 중 (다시 등록 안 함)
 function regHouseAsset(o){const m=ASSET_META[o.name]||[o.name.split('/').pop(),'SP_House_'+(houseIds.size+1),'기타'],id='h_'+m[1];o.lib=id;
   if(houseIds.has(id))return;houseIds.add(id);
-  const tpl=o.g.clone(),sol=o.sol.map(b=>[...b.rel,b.y0,b.y1]),fy=o.def.p[1]>-1.5?0:-3.6; // -3.6 = 1층 바닥 (Y1은 아래에서 정의)
-  const L={id,file:m[1],name:m[0],cat:m[2],y:Math.max(0,Math.round((o.def.p[1]-fy)*100)/100),house:1, // y = 바닥에서 뜬 높이 (액자·벽등은 벽 높이로 꺼냄)
+  let tpl=o.g.clone();const sol=o.sol.map(b=>[...b.rel,b.y0,b.y1]),fy=o.def.p[1]>-1.5?0:-3.6; // -3.6 = 1층 바닥 (Y1은 아래에서 정의)
+  const L={id,file:m[1],name:m[0],cat:m[2],y:Math.max(0,Math.round((o.def.p[1]-fy)*100)/100),house:1,src:o,re(){tpl=o.g.clone();}, // y = 바닥에서 뜬 높이 (액자·벽등은 벽 높이로 꺼냄). re = 모양이 바뀌었을 때 본을 다시 뜸
     b(){for(const ch of tpl.children){const c=ch.clone();c.traverse(x=>{if(x.isMesh)x.geometry=x.geometry.clone();});root.add(c);}for(const b of sol)addSolid(b.slice());}};
   if(libReady){LIB.push(L);LIB_BY[id]=L;}else HOUSE_LIB.push(L);}
 let root=S;
@@ -749,7 +818,7 @@ const LIB_BY=Object.fromEntries(LIB.map(L=>[L.id,L]));
 for(const L of HOUSE_LIB){LIB.push(L);LIB_BY[L.id]=L;}libReady=true; // 지금까지 만든 집 물건 에셋도 보관함에 (이후 것은 만들 때 바로 들어감)
 // 보관함 가구를 물건으로 만든다: (x,z)에 가운데, 바닥 높이 y, 회전 ry도
 function libObj(id,name,x,y,z,ry=0){const L=LIB_BY[id];houseReg=false;beginObj(name);let o;try{L.b();}finally{o=endObj();houseReg=true;}o.lib=id;
-  o.g.position.set(x,y,z);o.g.rotation.y=ry*D2R;o.def={p:[x,y,z],ry,s:[1,1,1]};o.orig=[x,y,z];o.g.updateMatrixWorld(true);return o;}
+  o.g.position.set(x,y,z);o.g.rotation.y=ry*D2R;o.def={p:[x,y,z],ry,s:[1,1,1]};o.orig=[x,y,z];o.g.updateMatrixWorld(true);if(RMK)rmkLib(o);return o;}
 
 // ---- 소희의 방: 바닥·문·카메라 ----
 walk(-4,0,4,6,0);
@@ -1117,6 +1186,10 @@ function rebuildSol(){SOL=solids.slice();for(const o of OBJS){if(o.removed||!o.g
 const OBJ_BAKE={'소희방/침대':{p:[-3.03,0,3.5],ry:0,s:[1,1,1]},'소희방/협탁':{p:[-3.61,0,5.73],ry:0,s:[1,1,1]},
   '거실/안락의자1':{p:[8,-3.6,-8.6],ry:-135,s:[1,1,1]},'거실/안락의자2':{p:[8,-3.6,-4.4],ry:105,s:[1,1,1]}}; // 2026-10-21
 for(const o of OBJS){const b=OBJ_BAKE[o.name];if(!b)continue;o.def=jcopyB(b);o.g.position.set(...b.p);o.g.rotation.y=b.ry*D2R;o.g.scale.set(...b.s);}
+// 다듬은 모양: 위에서 기본 자리가 바뀐 물건은 만들 때 짝이 안 맞았으니 이제 다시 맞춘다 (보관함의 본도 새 모양으로)
+function rmkRetry(){if(!RMK)return;const miss=RMK_STAT.miss.splice(0);S.updateMatrixWorld(true);for(const nm of miss){const i=OBJS.findIndex(o=>o.name===nm),o=OBJS[i];if(!o){RMK_STAT.miss.push(nm);continue;}
+  const n0=RMK_STAT.objs;rmkObj(o,i);if(RMK_STAT.objs>n0){const L=LIB_BY[o.lib]||HOUSE_LIB.find(l=>l.id===o.lib);if(L&&L.re&&L.src===o)L.re();}}}
+rmkRetry();
 function jcopyB(v){return JSON.parse(JSON.stringify(v));}
 const OBJ_LS='sp11_objs_v1';
 // ---- 보관함에서 꺼낸 물건 (편집 모드에서 추가·빼기, 이 브라우저에 저장). 이름은 '추가/가구 이름 n' ----
@@ -1711,7 +1784,10 @@ const MON_LIMBS=[
   {s:[.22,.4,-.62],r:[.74,0,-.95],a:.52,b:.56,ra:.09,rb:.065,pole:[1,1.2,-.3],off:Math.PI+.35},
   {s:[-.22,.4,-.62],r:[-.74,0,-.95],a:.52,b:.56,ra:.09,rb:.065,pole:[-1,1.2,-.3],off:.35}];
 function monSeg(r0,r1){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r0,1,7),monMat);monB.add(m);return m;} // r0 = 시작 쪽 굵기
-function segTo(m,A,B){const d=_v1.copy(B).sub(A),L=d.length();m.position.copy(A).addScaledVector(d,.5);m.scale.set(1,Math.max(L,.001),1);m.quaternion.setFromUnitVectors(YV,d.normalize());}
+const _sx=new THREE.Vector3(),_sy=new THREE.Vector3(),_sz=new THREE.Vector3(),_so=new THREE.Vector3(),_sf=new THREE.Vector3(),_sm=new THREE.Matrix4();
+// 마디를 돌린다: +y = y 쪽, +z = z 쪽(에 가장 가깝게). 다듬은 괴물은 근육·팔꿈치가 늘 관절이 튀어나오는 바깥쪽을 보게 (블렌더 sp_actors.mon_pose, 유니티 DemoMonster.Seg와 같은 규칙)
+function faceTo(m,y,z){_sy.copy(y).normalize();_sz.copy(z).addScaledVector(_sy,-z.dot(_sy));if(_sz.lengthSq()<1e-8)return false;_sz.normalize();_sx.crossVectors(_sy,_sz);m.quaternion.setFromRotationMatrix(_sm.makeBasis(_sx,_sy,_sz));return true;}
+function segTo(m,A,B,o){const d=_v1.copy(B).sub(A),L=d.length();m.position.copy(A).addScaledVector(d,.5);m.scale.set(1,Math.max(L,.001),1);d.normalize();if(!(o&&faceTo(m,d,o)))m.quaternion.setFromUnitVectors(YV,d);}
 for(const L of MON_LIMBS){const side=Math.sign(L.s[0]);
   ball(monMat,...L.s,L.ra*2.6,L.ra*2.6,L.ra*2.6,monBody);                     // 어깨·골반 혹
   L.up=monSeg(L.ra,L.ra*.8);L.lo=monSeg(L.rb,L.rb*.65);L.j=ball(monMat,0,0,0,L.ra*2.2,L.ra*2.2,L.ra*2.2,monB);
@@ -1719,6 +1795,13 @@ for(const L of MON_LIMBS){const side=Math.sign(L.s[0]);
   const nf=L.hand?4:3;for(let i=0;i<nf;i++){const f=cyl(monMat,(i-(nf-1)/2)*L.ra*.9,.01,.1,L.ra*.3,L.hand?.22:.13,L.hd,5);f.rotation.set(Math.PI/2-.2,0,(i-(nf-1)/2)*-.3);} // 긴 손가락
   L.hd.rotation.y=side*(L.hand?.35:.7);
   L.S=new THREE.Vector3();L.E=new THREE.Vector3();L.F=new THREE.Vector3();L.P=new THREE.Vector3(...L.pole).normalize();L.fid=0;L.sp=0;}
+// 다듬은 괴물 (블렌더, 참고 그림: 늘어진 살덩이 몸 + 세로로 벌어진 입 + 통통한 팔다리와 사람 손)로 갈아 끼운다. 살갗 무늬도 새 그림 — 이때는 편집 모드의 '질감' 고르기가 안 먹는다 (색·톤은 먹음)
+let monRmk=false;const monMouth0=[.12,.26,.1];
+if(RMK&&RMK.actors.mon){const A=RMK.actors.mon,old=monMat.map,n={Body:monBody,Neck:monNeck,Head:monHead,Mouth:monMouth};
+  MON_LIMBS.forEach((L,i)=>{n['Up_'+i]=L.up;n['Lo_'+i]=L.lo;n['J_'+i]=L.j;n['Hd_'+i]=L.hd;});
+  if(A.skin){const im=new Image(),t=new THREE.Texture(im);im.onload=()=>{t.needsUpdate=true;};im.src=A.skin;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.NearestFilter;monMat.map=t;}
+  mon.g.updateMatrixWorld(true);monRmk=rmkActor('mon',n);
+  if(!monRmk)monMat.map=old;else if(A.pose.Mouth){monMouth.position.set(...A.pose.Mouth.pos);monMouth0.splice(0,3,...A.pose.Mouth.scale);monMouth.scale.set(...monMouth0);}}
 // 두 마디 관절 계산: 어깨 S에서 손발 F까지, 팔꿈치 E는 pole 쪽으로
 function monIK(S,F,a,b,pole,E){const d=_v2.copy(F).sub(S);let L=d.length()||1e-4;d.divideScalar(L);
   if(L>a+b-.002){L=a+b-.002;F.copy(S).addScaledVector(d,L);}
@@ -1732,7 +1815,7 @@ function monPose(dt,v){mon.k+=((v>0?1:0)-mon.k)*Math.min(1,dt*6);const k=mon.k,s
   if(T0>mon.twT){mon.twT=T0+.2+Math.random()*(v>0?.6:1.6);mon.tw={x:-.55+(Math.random()-.5)*.7,y:(Math.random()-.5)*1.4,z:(Math.random()-.5)*1}; } // 머리 경련
   const hs=Math.min(1,dt*22);monHead.rotation.x+=(mon.tw.x-monHead.rotation.x)*hs;monHead.rotation.y+=(mon.tw.y-monHead.rotation.y)*hs;
   monHead.rotation.z+=(mon.tw.z-monHead.rotation.z)*hs+Math.sin(T0*47)*.02;monNeck.rotation.z=Math.sin(T0*1.3)*.15;
-  monMouth.scale.set(.12*(1+.1*Math.sin(T0*2.1)),.26*(1+.18*Math.sin(T0*1.7)),.1);
+  monMouth.scale.set(monMouth0[0]*(1+(monRmk?.08:.1)*Math.sin(T0*2.1)),monMouth0[1]*(1+(monRmk?.05:.18)*Math.sin(T0*1.7)),monMouth0[2]);
   mon.spT-=dt;if(mon.spT<=0){mon.spT=1.2+Math.random()*3;MON_LIMBS[Math.floor(Math.random()*4)].sp=.28;} // 관절 하나가 반대로 꺾이는 경련
   MON_LIMBS.forEach((L,i)=>{let u=((mon.phase+L.off)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)/(2*Math.PI),fz=0,fy=0;
     if(u<.62)fz=lerp(.5,-.5,u/.62)*stride;else{const t=(u-.62)/.38;fz=lerp(-.5,.5,t)*stride;fy=Math.sin(Math.PI*t)*lift;}
@@ -1741,7 +1824,8 @@ function monPose(dt,v){mon.k+=((v>0?1:0)-mon.k)*Math.min(1,dt*6);const k=mon.k,s
     L.S.set(...L.s).applyMatrix4(monBody.matrix);
     L.F.set(L.r[0]+Math.sin(T0*31+i)*.006,fy,L.r[2]+fz);
     if(L.sp>0){L.sp-=dt;_v1.set(-L.P.x*.3,-1,.2).normalize();}else _v1.copy(L.P);const pole=_v1.clone();
-    monIK(L.S,L.F,L.a,L.b,pole,L.E);segTo(L.up,L.S,L.E);segTo(L.lo,L.E,L.F);L.j.position.copy(L.E);L.hd.position.copy(L.F);});}
+    monIK(L.S,L.F,L.a,L.b,pole,L.E);const o=monRmk?_so.copy(L.E).multiplyScalar(2).sub(L.S).sub(L.F):null; // 관절이 튀어나오는 바깥쪽
+    segTo(L.up,L.S,L.E,o);segTo(L.lo,L.E,L.F,o);L.j.position.copy(L.E);L.hd.position.copy(L.F);if(o)faceTo(L.j,o,_sf.copy(L.F).sub(L.S));});}
 // ---- 시야·크기·히트박스 사각형 (바닥에 그림, 흰 동그라미 손잡이 8개) ----
 const MH=[['x0','z0'],['x1','z0'],['x0','z1'],['x1','z1'],['x0',null],['x1',null],[null,'z0'],[null,'z1']];
 function rectVis(color){const g=new THREE.Group();
@@ -2434,7 +2518,7 @@ function garbleText(t,L){const g=GARBLE_ON?STORY.garble*.7:0;if(!g||(L.who&&L.wh
 // ---- NPC (작업실에서 고른 색·키가 이 브라우저에 저장돼 있으면 그대로) ----
 let npcSaved={};try{npcSaved=JSON.parse(localStorage.getItem('sp_npc_v2')||'{}')||{};}catch(e){}
 function npcMake(id,look='basic'){const s=npcSaved[id]||{},c=NPC.build(id,{look,height:s.h,colors:s.c&&s.c[look]});c.root.visible=false;S.add(c.root);c.phase=0;c.sitPh=0;return c;}
-const NPCS={mom:npcMake('mom'),mihee:npcMake('mihee'),momMad:npcMake('mom','poor'),dadMad:npcMake('dad','poor')}; // 아침의 엄마·미희 / 연구소의 (미쳐버린) 엄마·아빠
+const NPCS={mom:npcMake('mom'),mihee:npcMake('mihee'),momMad:npcMake('mom','poor'),dadMad:npcMake('dad','poor')};if(RMK)for(const k in NPCS){const c=NPCS[k],n={Body:c.body};c.hips.forEach((g,i)=>n['Hip_'+i]=g);c.knees.forEach((g,i)=>n['Knee_'+i]=g);c.shoulders.forEach((g,i)=>n['Shoulder_'+i]=g);c.elbows.forEach((g,i)=>n['Elbow_'+i]=g);c.root.updateMatrixWorld(true);rmkActor(k,n);} // 다듬은 팔다리·손·신발 (블렌더) // 아침의 엄마·미희 / 연구소의 (미쳐버린) 엄마·아빠
 function npcPlace(c,x,fy,z,a){c.root.visible=true;c.root.position.set(x,fy,z);c.root.rotation.y=a;c.apply(0);}
 function npcFace(c,x,z){c.root.rotation.y=Math.atan2(x-c.root.position.x,z-c.root.position.z);}
 // 걷기: 점 [x,z]들을 차례로 지나감. 끝나면 onDone
@@ -2846,6 +2930,7 @@ function frame(dt){T0+=dt;keyWatch();
 // 첫 화면: 타이틀 뒤로 돌하우스가 보이게
 savedSnap=snapState();applyTone();setMode('play');changed(); // 편집 모드 초기화 (저장된 값 기준)
 applyPose(0);setView(1);updateDev();tick(); // 시점 확정: 구석 고정 카메라 (플레이어 조작 불가)
+rmkRetry(); // 다듬은 모양: 첫 장면 상태가 잡힌 뒤에야 짝이 맞는 물건 (이불 모양이 바뀌는 침대)
 window.__sp={P,spots,FLAG,DOORS,mon,MON,curZone,cam,free,floorAt,solids,WALK,frame,CAMS,OBJS,ZONES,FLY,MODS,modSel,setModOffset,setMode,setTool,STORY,storyGoto,FX,NPCS,FOL,EYE,get CS(){return CS},get toneSel(){return toneSel},set toneSel(v){toneSel=v},toneZoneNow,objSel,spotSel,textSel,zoneSel,objSpot,say,get spotVisOn(){return spotVis.visible},jumpTo,undo,redo,saveAll,TONE,get mode(){return mode},get SOL(){return SOL},get oSel(){return oSel},get editing(){return editing},skip:skipSeq,action,setView,get dlg(){return dlg},get control(){return control},K};
 })();
 </script>
