@@ -865,6 +865,7 @@ def special(name, ms):
     if '의자 6개' in name: return chairs(ms)
     if name == '식당/식탁': return turn_legs(ms, candles=True)
     if '난간' in name or '화장대' in name: return turn_legs(ms)
+    if '캐노피' in name: return curtains(ms)
     if '커튼' in name: return curtains(ms, .12)
     if '큰 창' in name: return curtains(ms)
     if '벽등' in name: return sconce(ms)
