@@ -498,7 +498,7 @@ function O(name,fn){beginObj(name);fn();return endObj();}
 // 같은 파일 이름 = 같은 에셋 (모양이 똑같은 물건끼리)
 const ASSET_META={
   '소희방/창틀':['창틀 (소희방 창)','SP_WindowFrame_Bedroom','문·창'],'소희방/커튼':['커튼 (소희방)','SP_Curtain_Bedroom','벽'],
-  '소희방/침대':['소희 침대','SP_Bed_Sohee','침실'],'소희방/캐노피':['레이스 캐노피 (소희 침대)','SP_Bed_Canopy','침실'],'소희방/협탁':['협탁·알람시계','SP_Nightstand_Clock','침실'],'소희방/옷장':['옷장 (소희방)','SP_Wardrobe_Sohee','침실'],
+  '소희방/침대':['소희 침대','SP_Bed_Sohee','침실'],'소희방/화장대 장식':['화장대 장식 (거울 머리·작은 서랍·소품)','SP_Vanity_Decor','침실'],'소희방/벽등1':['벽등 (소희방)','SP_Sconce_Bedroom','벽'],'소희방/벽등2':['벽등 (소희방)','SP_Sconce_Bedroom','벽'],'소희방/캐노피':['레이스 캐노피 (소희 침대)','SP_Bed_Canopy','침실'],'소희방/협탁':['협탁·알람시계','SP_Nightstand_Clock','침실'],'소희방/옷장':['옷장 (소희방)','SP_Wardrobe_Sohee','침실'],
   '소희방/화장대':['화장대·거울','SP_Vanity_Sohee','침실'],'소희방/의자':['둥근 스툴','SP_Stool_Round','침실'],'소희방/서랍장':['서랍장·꽃병','SP_Dresser_Flowers','침실'],
   '소희방/풍경화':['풍경화 (소희방)','SP_Painting_Landscape_Bedroom','벽'],'소희방/초상화':['초상화 (소희방)','SP_Painting_Portrait_Bedroom','벽'],
   '소희방/안락의자':['안락의자 (소희방)','SP_Armchair_Sohee','거실'],'소희방/둥근 탁자':['둥근 탁자','SP_RoundTable','거실'],'소희방/스탠드':['플로어 스탠드 (소희방)','SP_FloorLamp_Bedroom','거실'],
@@ -576,7 +576,7 @@ boxMM(fr,wx0-.1,wy0-.05,5.75,wx1+.1,wy0,6.02);boxMM(fr,wx0,wy0,5.97,wx0+.05,wy1,
 boxMM(fr,-2.47,wy0,6.0,-2.43,wy1,6.04);endObj();
 beginObj('소희방/커튼');const curt=tex(tCurtain,3,1);
 boxMM(curt,-3.7,.12,5.78,-3.03,2.52,5.84);boxMM(curt,-2.67,.12,5.78,-1.7,2.52,5.84);
-boxMM(col(0x7e464b),-3.8,2.48,5.74,-1.6,2.75,5.86);boxMM(col(0xc9a24a),-3.85,2.55,5.8,-1.55,2.58,5.83);endObj();
+boxMM(col(0x4a2f25),-3.8,2.48,5.74,-1.6,2.75,5.86);boxMM(tex(tCurtain,8,.4),-3.76,2.14,5.71,-1.64,2.5,5.76);boxMM(col(0xc9a24a),-3.85,2.55,5.8,-1.55,2.58,5.83);endObj();
 
 // 침대 (머리 서쪽)
 beginObj('소희방/침대');
@@ -627,10 +627,17 @@ beginObj('소희방/화장대');
 boxMM(tex(tWood,1,.5),-3.95,.7,.5,-3.4,.76,1.7,root,true);
 for(const z of[.55,1.65])boxMM(col(0x4a2f25),-3.47,0,z-.03,-3.42,.7,z+.03);
 boxMM(col(0x8a5f48),-3.95,.45,.55,-3.42,.7,1.65);
-boxMM(col(0xb8964f),-3.98,.95,.72,-3.93,2.05,1.48);boxMM(col(0xc8d5d9),-3.94,1.02,.79,-3.91,1.98,1.41);
+boxMM(col(0x5a3a2c),-3.98,.95,.72,-3.93,2.05,1.48);boxMM(col(0xc8d5d9),-3.94,1.02,.79,-3.91,1.98,1.41);
 ball(col(0xe7b8c0),-3.7,.82,.7,.06,.1,.06);
 endObj();
-O('소희방/의자',()=>{cyl(col(0x9b4f57),-3.0,.22,1.1,.2,.44);addSolid([-3.2,.9,-2.8,1.3]);});
+// 화장대 장식 (2026-12-27 참고 그림): 거울 위 조각 머리·금빛 꼭지, 양옆 작은 서랍, 향수병·레이스 받침·작은 액자
+O('소희방/화장대 장식',()=>{const dk=col(0x5a3a2c),gd=col(0xc9a24a);
+  boxMM(dk,-3.985,2.05,.8,-3.925,2.17,1.4);boxMM(dk,-3.985,2.17,.95,-3.925,2.26,1.25);ball(gd,-3.955,2.31,1.1,.11);for(const z of[.76,1.44])ball(gd,-3.955,2.1,z,.08);
+  for(const z0 of[.52,1.46]){boxMM(tex(tWood,1,.5),-3.93,.76,z0,-3.62,.93,z0+.22);boxMM(col(0x8a5f48),-3.62,.79,z0+.02,-3.61,.9,z0+.2);ball(gd,-3.6,.845,z0+.11,.035);}
+  boxMM(col(0xf6f0e2),-3.86,.76,.86,-3.5,.766,1.34);cyl(col(0xcfe0e0),-3.74,.83,1.0,.03,.13);cyl(col(0xe7b8c0),-3.66,.81,1.22,.035,.09);ball(gd,-3.74,.91,1.0,.04);
+  boxMM(gd,-3.9,.93,.56,-3.88,1.12,.7);boxMM(gd,-3.9,.93,1.5,-3.88,1.12,1.64);});
+O('소희방/벽등1',()=>sconce(-3.93,1.75,.38));O('소희방/벽등2',()=>sconce(-3.93,1.75,1.82));
+O('소희방/의자',()=>{cyl(col(0xe6d8b8),-3.0,.22,1.1,.2,.44);addSolid([-3.2,.9,-2.8,1.3]);});
 // 서랍장 + 꽃
 beginObj('소희방/서랍장');
 boxMM(tex(tWood,1,1),-.9,0,5.5,.5,.95,5.92,root,true);
@@ -645,7 +652,7 @@ O('소희방/풍경화',()=>painting(tLand,-.2,1.9,5.94,.9,.68,0));
 O('소희방/초상화',()=>painting(tPortrait,-3.94,1.95,5.3,.45,.6,-Math.PI/2));
 // 안락의자 + 탁자 + 스탠드
 beginObj('소희방/안락의자');
-const ch=group(2.6,0,2.75);ch.rotation.y=-120*D2R;const vel=col(0x9b4f57);
+const ch=group(2.6,0,2.75);ch.rotation.y=-120*D2R;const vel=col(0xd9c8a4);
 boxMM(vel,-.4,.2,-.4,.4,.45,.4,ch);boxMM(vel,-.4,.45,-.45,.4,1.05,-.28,ch);boxMM(vel,-.48,.2,-.4,-.36,.65,.4,ch);boxMM(vel,.36,.2,-.4,.48,.65,.4,ch);
 for(const[x,z]of[[-.38,-.38],[.38,-.38],[-.38,.38],[.38,.38]])boxMM(col(0x3e2820),x-.03,0,z-.03,x+.03,.2,z+.03,ch);
 addSolid([2.1,2.25,3.1,3.25]); // 문 앞 통로를 막지 않게 안쪽으로
@@ -655,7 +662,7 @@ O('소희방/스탠드',()=>{cyl(col(0xc9a24a),3.6,.8,.25,.025,1.6);cyl(glow(0xf
 // 화분
 O('소희방/화분',()=>{cyl(col(0xb5694a),-1.35,.2,5.55,.18,.4);ball(col(0x5f8a4a),-1.35,.7,5.55,.5,.7,.5);ball(col(0x739e57),-1.25,.95,5.5,.3,.4,.3);addSolid([-1.55,5.35,-1.15,5.75]);});
 // 러그 + 샹들리에
-O('소희방/러그',()=>quad(lam({map:tRug(),alphaTest:.5,transparent:false}),.2,.012,2.6,3.4,2.5,-Math.PI/2,0));
+O('소희방/러그',()=>quad(lam({map:tRug(),alphaTest:.5,transparent:false}),.3,.012,2.6,4.4,3.3,-Math.PI/2,0));
 beginObj('소희방/샹들리에');
 const cd=group(.2,2.65,2.6);boxMM(col(0x3a2a20),-.01,.1,-.01,.01,HH-2.65,.01,cd);cyl(col(0xc9a24a),0,0,0,.38,.04,cd,16);
 for(let i=0;i<6;i++){const a=i*Math.PI/3,x=Math.cos(a)*.34,z=Math.sin(a)*.34;cyl(col(0xf6efe4),x,.08,z,.025,.14,cd);ball(glow(0xffe7b0),x,.18,z,.06,.06,.06,cd);}
@@ -669,7 +676,7 @@ for(const[x,z,s]of[[-6.5,9.5,1.1],[3.5,13.5,1.3],[-1.5,15,.9]]){cyl(col(0x6a4636
 // 조명
 S.add(new THREE.AmbientLight(0xd8c4b4,0.62));
 const sun=new THREE.DirectionalLight(0xfff1d6,0.55);sun.position.set(-1.5,6,9);S.add(sun);
-for(const[c,i,d,x,y,z]of[[0xe6f1ff,.9,5,-2.7,1.9,5.2],[0xffe2b0,.8,7,.2,2.5,2.6],[0xffd59a,.7,3,-3.6,1.1,4.9],[0xffd59a,.6,3.5,3.5,1.6,.4]]){const l=new THREE.PointLight(c,i,d,1);l.position.set(x,y,z);S.add(l);}
+for(const[c,i,d,x,y,z]of[[0xe6f1ff,.9,5,-2.7,1.9,5.2],[0xffe2b0,.8,7,.2,2.5,2.6],[0xffd59a,.7,3,-3.6,1.1,4.9],[0xffd59a,.6,3.5,3.5,1.6,.4],[0xffd59a,.55,2.6,-3.5,1.8,1.1]]){const l=new THREE.PointLight(c,i,d,1);l.position.set(x,y,z);S.add(l);}
 
 /* ================= 집 나머지: 2층 복도·로비·계단 → 1층 거실 + 방 3개 (전부 한 장면, 로딩 없음) =================
    배치(위에서 본 모습, x=동쪽, z=북쪽)
