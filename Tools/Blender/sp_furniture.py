@@ -328,10 +328,18 @@ def bed(ms):
     mat_ = [b for m, b in boxes if MATS[b.mat]['color'] == '#f2eee6' and b.ok]
     if not mat_: return None
     M = max(mat_, key=lambda b: b.vol); out = Out(M); keep = []
+    top = [(b, local(M, b)) for m, b in boxes if b.ok and b is not M and b.bottom >= M.top - .02]
+    Me = local(M, M)[1]; a = 0 if Me.x >= Me.z else 2                        # 침대의 긴 쪽
     for m in ms:
         b = next((b for mm, b in boxes if mm is m), None)
         if b is None or not b.ok or not (b is M or b.bottom >= M.top - .02): keep.append(m); continue
         c, e = local(M, b); tex = MATS[b.mat]['tex'] >= 0
+        pil = [(c2, e2) for b2, (c2, e2) in top if b2 is not b and MATS[b2.mat]['tex'] < 0]
+        if b is not M and tex and pil and e[a] < Me[a] * .6:                # 발치에 걷어 둔 이불 → 베개 밑까지 펴서 덮는다 (2026-12-27 사용자 요청)
+            s = 1 if c[a] >= 0 else -1; foot = c[a] + s * e[a]; head = max((c2[a] + s * e2[a] for c2, e2 in pil), key=lambda v: v * s) + s * .2
+            y0 = c.y - e.y; e = e.copy(); c = c.copy(); e[a] = abs(foot - head) / 2; c[a] = (foot + head) / 2; e.y = e.y / 1.4; c.y = y0 + e.y
+            e[2 - a] = max(e[2 - a], Me[2 - a] + .02)                        # 옆으로 살짝 넘치게
+            out.add(b.mat, rbox(e.x, e.y + .012, e.z, min(.055, e.y * .9), 4), c + Vector((0, .012, 0)), uv=tuple(e / 2)); continue
         if b is M: out.add(b.mat, rbox(e.x, e.y, e.z, .05), c)
         else: out.add(b.mat, rbox(e.x, e.y + .012, e.z, min(.055, e.y * .9), 4), c + Vector((0, .012, 0)), uv=tuple(e) if tex else None)
     return keep + out.meshes(ms[0])
