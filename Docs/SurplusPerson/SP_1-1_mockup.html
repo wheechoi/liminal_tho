@@ -1018,7 +1018,7 @@ libObj('armchair','미희방/안락의자',8.8,0,7.1,160);libObj('armchair','미
 libObj('floorLamp','미희방/스탠드',11.45,0,7.75);libObj('plantBig','미희방/화분',11.3,0,2.7);
 O('미희방/풍경화',()=>painting(tLand,11.84,1.85,3.1,.8,.6,Math.PI/2));libObj('paintPortrait','미희방/초상화',4.2,1.85,2.9,90);
 pLight(0xffe2b0,.85,7,6.3,2.6,5.2);pLight(0xffe2b0,.7,7,9.9,2.6,5.0);
-zone('미희의 방',4.15,2.2,11.85,8.25,-1,2,{p:[11.5,2.95,2.5],t:[7.3,.3,5.7],fov:72},'언니 방');
+zone('미희의 방',4.15,2.2,11.85,8.25,-1,2,{p:[6.56,2.9,2.14],t:[7.69,-.12,5.96],fov:84},'언니 방');   // 2026-12-27 사용자 조정: 방문 쪽에서 방 안을 봄
 zone('2층 복도',4.05,-.2,12,2.2,-1,2,{p:[4.21,2.23,.97],t:[8.26,-.7,.97],fov:74}); // 2026-12-27 사용자 조정: 소희 방문 쪽 끝에서 로비 쪽을 봄 (전: 반대) // 로비 쪽 끝에서 소희 방문 쪽을 봄
 
 // ---- 2층 로비 x12~17 z-1~4 (남쪽은 난간, 거실이 내려다보임) ----
@@ -1034,7 +1034,7 @@ O('로비/큰 그림',()=>painting(tLand,14.5,1.9,3.94,1.2,.9,0));
 O('로비/콘솔',()=>{boxMM(tex(tWood,1,.5),13.6,.8,3.5,15.4,.85,3.95);boxMM(col(0x4a2f25),13.65,0,3.55,15.35,.8,3.9);solid(13.6,3.5,15.4,4,0);}); // 콘솔 (그림 아래)
 O('로비/화분',()=>plant(19.45,0,3.5,1.1));libObj('armchair','로비/안락의자',18.2,0,2.9,170);libObj('sideT','로비/둥근 탁자',19.2,0,2.3);
 pLight(0xffe2b0,.8,7,14.5,2.7,1.5);pLight(0xffe2b0,.6,6,18.5,2.7,1.5);
-zone('2층 로비',12,-1,20.2,4.2,-1,2,{p:[16.75,2.95,3.75],t:[13.6,-.6,-1.4],fov:66});
+zone('2층 로비',12,-1,20.2,4.2,-1,2,{p:[16.53,2.95,3.43],t:[13.98,.1,.2],fov:66});   // 2026-12-27 사용자 조정
 
 // ---- 계단: 18단, 단 높이 0.2 / 깊이 0.3 ----
 const stairY=(x,z)=>clamp(Y1*(-1-z)/5.4,Y1,0);
@@ -1047,7 +1047,7 @@ beginObj('계단/난간');for(const x of[13.45,15.55]){
   const r=boxMM(col(0x4a2f25),x-.04,-.04,-3.25,x+.04,.04,3.25);r.position.set(x,-1.8+.92,-3.7);r.rotation.x=-slope;}
 boxMM(col(0x4a2f25),13.4,Y1,-6.5,13.6,Y1+1.1,-6.3);boxMM(col(0x4a2f25),15.4,Y1,-6.5,15.6,Y1+1.1,-6.3);endObj(); // 계단 기둥
 addSolid([13.5,-5.0,15.5,-1,Y1-.2,Y1+.7]);             // 계단 밑 (1층에서 못 들어가게)
-zone('계단',13.58,-6.85,15.43,-1.15,Y1+.03,.05,{p:[17.79,4.06,.11],t:[15.36,.44,-2.33],fov:38}); // 2026-12-27 사용자 조정 // 계단 위에서는 계단이 잘 보이는 구도 (원래 거실 카메라)
+zone('계단',13.58,-6.85,15.43,-.75,Y1+.03,.05,{p:[17.79,4.06,.11],t:[15.36,.44,-2.33],fov:38}); // 2026-12-27 사용자 조정 // 계단 위에서는 계단이 잘 보이는 구도 (원래 거실 카메라)
 
 // ---- 1층 거실 x6~20 z-12~-1 (천장 3.2 = 2층까지 뚫림) ----
 walk(6,-12,20,-1,Y1);
@@ -1132,7 +1132,7 @@ beginObj('거실/샹들리에');const bc=group(10,1.0,-6.5);boxMM(col(0x3a2a20),
 for(let i=0;i<10;i++){const a=i*Math.PI/5;cyl(col(0xf6efe4),Math.cos(a)*.62,.1,Math.sin(a)*.62,.03,.16,bc);ball(glow(0xffe7b0),Math.cos(a)*.62,.22,Math.sin(a)*.62,.08,.1,.08,bc);}endObj();
 pLight(0xffe2b0,1.1,14,10,.6,-6.5);pLight(0xf08a3c,.7,5,7,Y1+.8,-4);pLight(0xdcecff,.7,10,18.8,Y1+2.5,-6.5);
 zone('거실 오른쪽',15.5,-12.1,20.1,-.95,-4,.05,{p:[13.02,.25,-11.52],t:[16.28,-2.78,-9.25],fov:66},'거실'); // 2026-10-23 직접 조정 // 계단 오른쪽 끝(x 15.5)을 넘으면 이 카메라로 컷: 남동쪽 높은 모서리 (왼쪽 거실 카메라와 마주 보는 구도)
-zone('거실',6,-12.16,20.1,-.95,-4,.05,{p:[15.37,-.3,-11.32],t:[11.89,-2.7,-8.65],fov:70}); // 2026-12-27 사용자 조정: 남동쪽에서 거실을 봄 // 2026-10-23 직접 조정 // 계단을 다 내려오면 이 카메라로 컷: 남서쪽 높은 모서리에서 계단 아래·거실을 마주 봄
+zone('거실',6.24,-12.16,15.48,-1.01,-4,.05,{p:[15.37,-.3,-11.32],t:[11.89,-2.7,-8.65],fov:70}); // 2026-12-27 사용자 조정: 남동쪽에서 거실을 봄 // 2026-10-23 직접 조정 // 계단을 다 내려오면 이 카메라로 컷: 남서쪽 높은 모서리에서 계단 아래·거실을 마주 봄
 
 // ---- 1층 방 3개 (이름은 임시) ----
 function roomBox(x0,x1,z0,z1,tint,floorTex){
@@ -1186,7 +1186,7 @@ solid(7.6,-16.9,10.4,-16.3,Y1);solid(7.6,-14.5,10.4,-13.9,Y1);endObj();
 O('식당/찬장',()=>{boxMM(tex(tWood,2,.5),6.4,Y1,-17.95,9.9,Y1+.9,-17.45);solid(6.4,-18,9.9,-17.4,Y1);});O('식당/그림',()=>painting(tLand,8.15,Y1+1.9,-17.96,1.3,.8,Math.PI)); // 부엌 아치 자리만큼 왼쪽으로
 O('식당/샹들리에',()=>{const dc=group(9,Y1+2.4,-15.4);cyl(col(0xc9a24a),0,0,0,.4,.04,dc,14);for(let i=0;i<5;i++){const a=i*Math.PI*.4;ball(glow(0xffe7b0),Math.cos(a)*.36,.1,Math.sin(a)*.36,.07,.09,.07,dc);}});
 pLight(0xffe2b0,.9,7,9,Y1+2.3,-15.2);
-zone('식당 (임시)',5.9,-18.1,12.1,-12.1,-4,-.5,{p:[11.7,Y1+2.75,-12.5],t:[7.6,Y1+.2,-16.6],fov:66});
+zone('식당 (임시)',6.06,-18.05,12.26,-12.05,-4,-.5,{p:[11.98,Y1+2.75,-12.48],t:[8.68,Y1+.05,-15.08],fov:66});   // 2026-12-27 사용자 조정
 // 부엌 x6~12 z-25~-18 (식당 남쪽 아치로 연결, 식당 모듈에 포함 → 식당 문을 옮기면 같이 움직임). 가구는 전부 에셋 보관함 가구
 walk(10.2,-18.4,11.4,-17.75,Y1);walk(6,-25,12,-18.15,Y1);
 floorQ(tex(tTile,6,7),6,12,-25,-18.15,Y1);ceilQ(6,12,-25,-18.15,Y1+ROOMH);
@@ -1431,7 +1431,9 @@ function rebuildSol(){SOL=solids.slice();for(const o of OBJS){if(o.removed||!o.g
 const OBJ_BAKE={'소희방/침대':{p:[-3.03,0,3.5],ry:0,s:[1,1,1]},'소희방/협탁':{p:[-3.61,0,5.73],ry:0,s:[1,1,1]},
   '거실/안락의자1':{p:[8,-3.6,-8.6],ry:-135,s:[1,1,1]},'거실/안락의자2':{p:[8,-3.6,-4.4],ry:105,s:[1,1,1]}, // 2026-10-21
   '소희방/화장대':{p:[3.68,0,3.67],ry:-180,s:[1,1,1]},'소희방/화장대 장식':{p:[3.79,.76,3.66],ry:-180,s:[1,1,1]},'소희방/의자':{p:[2.99,0,3.44],ry:0,s:[1,1,1]},
-  '소희방/안락의자':{p:[-1.85,0,.61],ry:120,s:[1,1,1]},'소희방/둥근 탁자':{p:[-1.91,0,1.54],ry:0,s:[1.21,1.21,1.21]},
+  '소희방/안락의자':{p:[-1.17,0,.5],ry:120,s:[1,1,1]},'소희방/둥근 탁자':{p:[-1.19,0,1.4],ry:0,s:[1.21,1.21,1.21]},
+  // 2026-12-27 (3차) 거실 풍경화 셋을 사용자가 옮김: 둘은 거실 남쪽 벽, 하나는 응접실 서쪽 벽 (가족사진은 벽난로 위 그대로)
+  '거실/풍경화1':{p:[11.52,-1.96,-11.95],ry:-90,s:[1.21,1.21,1.21]},'거실/풍경화2':{p:[6.03,-2.11,2.75],ry:0,s:[1,1,1]},'거실/풍경화3':{p:[14.8,-1.96,-11.98],ry:-90,s:[1.21,1.21,1.21]},
   // 2026-12-27 (2차) 응접실·다이닝룸·거실: 사용자가 편집 모드에서 옮기고 키운 값
   '응접실/러그':{p:[9.3,-3.59,1.9],ry:0,s:[1.1,1.1,1.1]},'응접실/탁자':{p:[9.37,-3.6,1.9],ry:0,s:[1.33,1.33,1.33]},'응접실/피아노':{p:[6.45,-3.6,.36],ry:90,s:[1.33,1.33,1.33]},'응접실/장식장':{p:[14.07,-3.6,4.23],ry:180,s:[1,1,1]},
   '주방/냉장고':{p:[15.78,-3.6,4.38],ry:180,s:[1.46,1.46,1.46]},'주방/조리대1':{p:[17.23,-3.6,4.19],ry:180,s:[1.21,1.21,1.21]},'주방/싱크대':{p:[18.64,-3.6,4.16],ry:180,s:[1.21,1.21,1.21]},
@@ -1548,7 +1550,7 @@ function applyPose(walkSw){
 const SH={
   anchor:{p:[-2.25,2.05,7],t:[-3,.42,2.33],fov:38},            // ② 창밖 앵커 컷 (엔딩 1초 깜빡임에 재사용)
   doll:(()=>{const c=new THREE.Vector3(.2,1.5,3.0),d=new THREE.Vector3(1,1.05,-1).normalize().multiplyScalar(25).add(c);return{p:[d.x,d.y,d.z],t:[c.x,c.y,c.z],fov:21};})(),
-  corner:{p:[-3.72,3.22,.28],t:[-.62,.29,2.9],fov:68}, // 소희의 방 (2026-10-21 직접 조정)
+  corner:{p:[-3.76,3.22,.26],t:[-.56,.29,2.75],fov:68}, // 소희의 방 (2026-12-27 사용자 조정)
   clock:{p:[-3.0,.8,4.74],t:[-3.55,.55,4.76],fov:40},
 };
 const VIEWS=['돌하우스','구석 고정 카메라','3인칭'];
@@ -2588,7 +2590,7 @@ for(const d of DOORS)spots.push({id:'door_'+d.name,kind:'door',door:d,x:d.cx,y:d
 spotsReady=true; // 이제부터 방 모듈을 옮기면 문 조사 지점도 같이 옮김
 // 가구에 붙은 조사 지점은 가구를 옮기면 같이 따라간다
 for(const s of spots)if(s.obj){s.o=OBJS.find(o=>o.name===s.obj);if(s.o)s.ofs=[s.x-s.o.orig[0],s.z-s.o.orig[2]];} // ofs = 가구 기준 위치 (off는 '없애기' 표시라 이름을 나눔)
-const spotXZ=s=>s.o?[s.o.g.position.x+s.ofs[0],s.o.g.position.z+s.ofs[1]]:[s.x,s.z];
+const spotXZ=s=>s.xz?s.xz():s.o?[s.o.g.position.x+s.ofs[0],s.o.g.position.z+s.ofs[1]]:[s.x,s.z];
 const bedroomSpots=spots.filter(s=>s.group==='bedroom');
 const allSeen=()=>bedroomSpots.every(s=>s.seen>0);
 // ---- 텍스트: 조사 지점마다 대사. 문은 문의 대사, 가구는 '가구 텍스트 지점'(kind:'text')을 만들어 붙인다 ----
@@ -2728,10 +2730,10 @@ function opening(){
    → 주변이 홀로그램으로 → 창밖의 눈이 이글거리며 붉어진다 → 1-1 끝
    단계는 화면 오른쪽 위 '단계' 목록으로 바로 갈 수 있음 (개발용). 대사는 아래 LINES에 모아 둠. */
 const ST=['wake','breakfast','greet','fruit','frames','odd','dizzy','eye','walls','avoid','chase','backrooms','grid','search','flesh','brick','hotel','stairs','end']; // 2026-12-14 데모 흐름: 이상해진 집부터는 소희 혼자 (미희 합류 'mihee'·연구소의 부모 'lab'은 본편용으로 함수만 남김)
-const ST_KO={wake:'1 기상 — 소희의 방',breakfast:'2 아침 식사 — 엄마와 대화, 진수성찬',greet:'3 가족에게 아침 인사 (아빠·언니)',fruit:'4 언니의 과일 심부름 (냉장고까지)',frames:'5 바뀐 액자 — 엄마에게 묻기, 2층 깜빡임',odd:'6 언니 방 — 비싼 과일, 텅 빈 옷장',dizzy:'7 복도 혼잣말 → 내 방, 어지러움·경고음',eye:'8 창밖의 붉은 눈 (소희 방)',walls:'9 벽을 보는 가족 — 언니 · 엄마 · 아빠 · 거실 창',
+const ST_KO={wake:'1 기상 — 소희의 방',breakfast:'2 아침 식사 — 엄마와 대화, 진수성찬',greet:'3 가족에게 아침 인사 (아빠·언니)',fruit:'4 언니의 과일 심부름 (냉장고까지)',frames:'5 바뀐 액자 (살펴보는 것은 자유) — 2층 깜빡임',odd:'6 언니 방 — 비싼 과일, 텅 빈 옷장',dizzy:'7 복도 혼잣말 → 내 방, 어지러움·경고음',eye:'8 창밖의 붉은 눈 (소희 방)',walls:'9 벽을 보는 가족 — 언니 · 엄마 · 아빠 · 거실 창',
   avoid:'10 눈을 피해 현관으로',chase:'11 잠긴 현관 — 괴물 추격',backrooms:'12 텅 빈 집 (백룸)',grid:'13 현관 밖 — 무한 그리드',search:'14 혼자 문을 열며 헤매기',
   flesh:'15 살덩이 방 → 입 안',brick:'16 벽돌 복도',hotel:'17 흑백 호텔 — 장기 되찾기',stairs:'18 어둠 속 계단 → 떨어짐',end:'19 데모 끝 — 인큐베이터에서 눈뜸'};
-// bf 0 엄마와 대화 전 · 1 먹으러 가는 중 · 2 먹음 / fruit 0 · 1 부탁받음 · 2 꺼냄 · 3 갖다줌 / pic 0 · 1 액자가 바뀜 · 2 하나 살펴봄 · 3 엄마에게 물어봄 / flick 2층 깜빡임을 봄
+// bf 0 엄마와 대화 전 · 1 먹으러 가는 중 · 2 먹음 / fruit 0 · 1 부탁받음 · 2 꺼냄 · 3 갖다줌 / pic 0 · 1 액자가 바뀜 · 2 하나 살펴봄(자유) · 3 엄마에게 물어봄(자유) / flick 2층 깜빡임을 봄
 // ward 0 · 1 옷을 골라 달라는 부탁 · 2 텅 빈 옷장을 봄 · 3 복도 혼잣말 / dz 어지러움 연출을 봄 / void 창밖이 검음 / wall 가족이 벽을 보고 섬 / wM·wMom·wDad·wWin 벽을 보는 언니·엄마·아빠, 거실 창을 확인함
 const STORY0={bf:0,sawFeast:0,ate:0,hiDad:0,hiMihee:0,fruit:0,sawEmpty:0,pic:0,flick:0,ward:0,dz:0,void:0,wall:0,wM:0,wMom:0,wDad:0,wWin:0};
 const STORY=Object.assign({i:0,stage:'wake',br:false,dark:false,mon:false,monPersist:false,gaze:0,doneA:0,doneB:0,seenStudy:0,seenGuest:0,garble:0},STORY0);
@@ -2754,13 +2756,11 @@ const LINES={
  picN_p1:[Ln('설산과 호수 그림.'),Lw('소희','아빠가 아끼는 그림이야.')],
  picN_p2:[Ln('꽃 언덕 위의 저택 그림. 우리 집을 닮았다.')],
  picN_p3:[Ln('바다와 등대 그림.'),Lw('소희','여름에 다 같이 갔던 곳.')],
- picNotice:[Lw('소희','…어?'),Ln('벽에 걸린 액자들이 어딘가 달라 보인다.')],
  picR_fam:[Ln('가족사진… 인데, 옷이 다르다. 해지고 얼룩진 옷. 뒤의 벽에는 금이 가 있다.'),Lw('소희','…우리가 언제 이런 옷을 입었지?')],
  picR_p1:[Ln('산이 있던 자리에, 다닥다닥 붙은 낡은 집들이 그려져 있다.'),Lw('소희','이런 그림이었나…? 그런데 왜… 낯이 익지.')],
  picR_p2:[Ln('좁고 가파른 골목. 녹슨 대문 하나.'),Lw('소희','…이 골목, 아는 것 같아.')],
  picR_p3:[Ln('좁은 방 한 칸. 이불 한 채, 베개 넷, 밥상 위에 그릇 넷.'),Lw('소희','…여기서 넷이 산다고?')],
- picOdd:[Lw('소희','액자가… 뭔가 이상해.'),Lw('소희','엄마한테 물어보자.')],
- picGate:[Lw('소희','…액자가 마음에 걸려.')],
+ picOdd:[Lw('소희','액자가… 뭔가 이상해.')],
  picMom:[Lw('소희','엄마. 저 액자들… 원래 저랬어?'),Lw('엄마','액자? 늘 걸려 있던 거잖니.'),Lw('엄마','우리 가족사진이랑 풍경화 세 점. 그대로인데, 왜?'),Lw('소희','……아니야.'),Lw('소희','(요즘 좀 피곤한가.) …언니한테 과일이나 갖다주자.')],
  momPic:[Lw('엄마','액자는 그대로란다. 피곤하면 좀 쉬렴.')],
  flick:[Lw('소희','…!'),Lw('소희','방금… 뭐였지.'),Lw('소희','…정말 피곤한가 봐.')],
@@ -2771,6 +2771,7 @@ const LINES={
  wardEmpty:[Ln('옷장 문을 연다.'),Ln('텅 비어 있다. 빈 옷걸이 몇 개만 걸려 있다.'),Lw('소희','…언니. 옷장이 비었는데?'),Lw('미희','뭔 소리야? 옷이 이렇게 많은데.'),Lw('미희','고르기 귀찮으면 그냥 나가. 진짜.'),Lw('소희','……')],
  miheeAnnoyed:[Lw('미희','됐어. 내가 고를게. 나가.')],
  hall:[Lw('소희','(액자도, 옷장도… 나한테만 이상하게 보이는 건가.)'),Lw('소희','요즘 내가 어디 아픈가…'),Lw('소희','…방에 가서 좀 쉬자.')],
+ hallNoPic:[Lw('소희','(옷장이 분명 비어 있었는데… 나한테만 그렇게 보이는 건가.)'),Lw('소희','요즘 내가 어디 아픈가…'),Lw('소희','…방에 가서 좀 쉬자.')],   // 액자를 안 살펴본 경우
  dizzy:[Lw('소희','윽…'),Lw('소희','…어지러워.')],
  strange:[Ln('방을 둘러본다. 침대, 옷장, 화장대. 전부 그대로다.'),Lw('소희','…내 방인데. 왜 이렇게 낯설지.')],
  beep:[Ln('삐— 삐— 삐—'),Lw('소희','…뭐야, 이 소리.'),Ln('창밖이 어둡다.')],
@@ -2995,8 +2996,11 @@ const SP_MIHEE=storySpot('mihee',7.35,0,4.7,1.5,'[E] 말 걸기'),SP_TABLE=story
 SPOT_NAMES.mihee='미희 (언니 방)';SPOT_NAMES.table='식탁 (다이닝룸)';SPOT_NAMES.fridge='냉장고 (다이닝룸)';
 // 거실 액자 넷 (늘 조사할 수 있음 — 평소 그림 / 바뀐 그림에 따라 글이 다름), 언니 옷장, 거실 창 (창밖이 검어진 뒤). 물건을 옮기면 조사 자리도 따라감
 const linkSpot=(s,name)=>{const o=OBJS.find(o=>o.name===name);if(o){s.o=o;s.ofs=[s.x-o.orig[0],s.z-o.orig[2]];}return s;};
-const SP_PICS=[['fam','거실/가족사진',7.75,-5.44,1.3,4.0,'가족사진'],['p1','거실/풍경화1',7.0,-2.6,1.0,2.1,'풍경화 1'],['p2','거실/풍경화2',6.95,-7.9,.85,2.1,'풍경화 2'],['p3','거실/풍경화3',7.0,-10.7,1.0,2.1,'풍경화 3']].map(([k,n,x,z,r,d,nm])=>{
-  const s=linkSpot(storySpot('pic_'+k,x,Y1,z,r,'[E] 액자 보기'),n);s.on=true;s.key=k;s.pic=n;s.dist=d;SPOT_NAMES[s.id]=nm+' (거실 액자)';return s;});
+// 액자 조사 자리 = 그림 가운데에서 그림이 보는 쪽으로 front m 앞 (사용자가 액자를 다른 벽으로 옮기고 돌려도 따라감). 처음 방향 = 서쪽 벽에 걸려 동쪽(+x)을 봄
+const picAt=o=>{const g=o.g,k=g.position.x+','+g.position.z+','+g.rotation.y+','+g.scale.x;if(o.picK!==k){o.picK=k;const b=new THREE.Box3().setFromObject(g);o.picC=b.getCenter(new THREE.Vector3());o.picH=b.max.y-b.min.y;}return o;};
+const SP_PICS=[['fam','거실/가족사진',1.7,1.3,4.0,'가족사진'],['p1','거실/풍경화1',.95,1.0,2.1,'풍경화 1'],['p2','거실/풍경화2',.95,1.0,2.1,'풍경화 2'],['p3','거실/풍경화3',.95,1.0,2.1,'풍경화 3']].map(([k,n,front,r,d,nm])=>{
+  const s=storySpot('pic_'+k,0,Y1,0,r,'[E] 액자 보기'),o=OBJS.find(o=>o.name===n);s.o=o;s.ofs=[0,0];s.on=true;s.key=k;s.pic=n;s.dist=d;SPOT_NAMES[s.id]=nm+' (거실 액자)';
+  s.xz=()=>{const c=picAt(o).picC,ry=o.g.rotation.y;return[c.x+Math.cos(ry)*front,c.z-Math.sin(ry)*front];};return s;});
 const SP_WARD=linkSpot(storySpot('ward',5.45,0,3.9,1.0,'[E] 옷장 열기'),'미희방/옷장'),SP_LWIN=storySpot('lwin',19.0,Y1,-8.8,1.3,'[E] 창밖 보기');SPOT_NAMES.ward='옷장 (언니 방)';SPOT_NAMES.lwin='거실 창 (창밖이 검어진 뒤)';
 // ---- 흑백 호텔 복도: 장기 되찾기 · 캐비닛에 숨기 (단계와 상관없이 늘 켜져 있음 — 숫자키 = 로 가서 시험) ----
 {const M=window.SP_MODELS&&SP_MODELS.monoHotel;if(M){const{ox,oz}=HOTEL,nm={heart:'심장',eye:'눈',liver:'간'};
@@ -3025,7 +3029,7 @@ function famGoal(){const n=(STORY.hiDad?1:0)+(STORY.hiMihee?1:0),dad=STORY.hiDad
   if(STORY.fruit===1)return '언니에게 줄 과일을 가져오자 — 다이닝룸 냉장고'+dad;if(STORY.fruit===2)return STORY.hiDad?'과일을 언니에게 갖다주자':'아빠에게 아침 인사를 하자 — 서재';
   return '가족들에게 아침 인사를 하자 ('+n+'/2)';}
 function famUpdate(){SP_FRIDGE.on=STORY.fruit===1;
-  if(STORY.pic){setStage('frames');goal(STORY.pic===1?'액자가 이상하다 — 가까이 가서 살펴보자':STORY.pic===2?'엄마에게 물어보자':'과일을 언니에게 갖다주자');return;}   // 과일을 챙겨 거실로 나온 뒤
+  if(STORY.pic){setStage('frames');goal('과일을 언니에게 갖다주자');return;}   // 과일을 챙겨 거실로 나온 뒤 (액자가 바뀌어 있음 — 살펴보는 것은 자유)
   setStage(STORY.fruit>=1?'fruit':'greet');goal(famGoal());}
 function stGreetStart(){STORY.bf=2;STORY.ate=1;SP_TABLE.on=false;D_A.locked=false;D_A.lines=[];SP_MIHEE.on=true;famUpdate();}   // 밥을 먹고 나면: 언니 방이 열리고 인사 퀘스트 시작
 // 식탁에 앉아 깨작깨작 먹는 연출: 식탁 동쪽 의자에 앉은 자세(엉덩이·무릎을 굽힘)로, 몸을 조금씩 숙였다 폈다
@@ -3035,12 +3039,12 @@ function stMeal(){goal('');SP_TABLE.on=false;const v=new THREE.Vector3();
     {d:4.2,f:k=>{P.tilt=.09+.07*Math.max(0,Math.sin(k*Math.PI*5));}},{say:LINES.meal},
     {d:.35,f:k=>setFade(k)},{run:()=>{Object.assign(P,{x:18.25,z:.8,a:-Math.PI/2,y:Y1,fy:Y1,hip:0,knee:0,tilt:0});override=null;tpSnap=true;}},{d:.5,f:k=>setFade(1-k)}],stGreetStart);}
 // ---- 과일을 챙긴 뒤 ~ 벽을 보는 가족 (2026-12-27 2차 사용자 요청. 소희에게만 이상한 것이 보이기 시작한다) ----
-//   거실 액자가 바뀜 → 하나 살펴봄 → 엄마는 그대로라고 함 → 2층이 잠깐 백룸으로 깜빡 → 언니: 과일이 비싸다고? · 텅 빈 옷장 → 복도 혼잣말 → 내 방에서 어지러움 · 경고음
+//   거실 액자가 바뀜 (살펴보기·엄마에게 묻기는 해도 되고 안 해도 됨) → 2층이 잠깐 백룸으로 깜빡 → 언니: 과일이 비싸다고? · 텅 빈 옷장 → 복도 혼잣말 → 내 방에서 어지러움 · 경고음
 //   → 창밖이 검다, 붉은 눈 → 가족을 부르러 감: 언니(벽을 봄) → 1층: 엄마 · 아빠(벽을 봄) · 거실 창(붉은 눈) → 예전 흐름(현관문)으로 이어짐
 // 액자 가까이 보기: 액자 앞에 띄운 카메라로 그림을 크게 보여 준다 (대사창에 가리지 않게 그림을 화면 위쪽에)
-function stPicLook(s){const o=s.o,real=picsReal.on,first=real&&STORY.pic===1;if(!o)return;const b=new THREE.Box3().setFromObject(o.g),c=b.getCenter(new THREE.Vector3()),hh=(b.max.y-b.min.y)*.15,ry=o.g.rotation.y,nx=Math.cos(ry),nz=-Math.sin(ry);
-  cs([{run:()=>{override={p:[c.x+nx*s.dist,c.y-hh,c.z+nz*s.dist],t:[c.x,c.y-hh,c.z],fov:38};}},{d:.8},{say:LINES[(real?'picR_':'picN_')+s.key]},...(first?[{say:LINES.picOdd}]:[]),{run:()=>{override=null;tpSnap=true;}}],
-    ()=>{if(first){STORY.pic=2;famUpdate();}});}
+function stPicLook(s){const o=s.o,real=picsReal.on,first=real&&STORY.pic===1;if(!o)return;const c=picAt(o).picC,hh=o.picH*.15,ry=o.g.rotation.y,nx=Math.cos(ry),nz=-Math.sin(ry),sc=o.g.scale.x;
+  cs([{run:()=>{override={p:[c.x+nx*s.dist*sc,c.y-hh,c.z+nz*s.dist*sc],t:[c.x,c.y-hh,c.z],fov:38};}},{d:.8},{say:LINES[(real?'picR_':'picN_')+s.key]},...(first?[{say:LINES.picOdd}]:[]),{run:()=>{override=null;tpSnap=true;}}],
+    ()=>{if(first)STORY.pic=2;});}
 // 2층이 잠깐 백룸으로: 화면 효과처럼 몇 번 깜빡였다가 바로 돌아온다
 function brFlash(on){brApply(on);if(!on)feastShow(false);play(buf.click,on?.5:.25);}
 function stFlicker(){STORY.flick=1;goal('');
@@ -3152,11 +3156,11 @@ function storyInspect(s){const st=STORY.stage;
     say(s.id==='mihee'?LINES.wallMihee:s.id==='mom'?LINES.wallMom:LINES.wallDad,()=>{if(st==='walls'&&!STORY[k]){STORY[k]=1;wallsGoal();}});return true;}
   if(s.id==='dad'){if((st==='greet'||st==='fruit')&&!STORY.hiDad)say(LINES.hiDad,()=>{STORY.hiDad=1;famUpdate();});else say(LINES.dad);return true;}
   if(s.id==='mom'){npcFace(NPCS.mom,P.x,P.z);if(st==='breakfast'&&STORY.bf===0)say(LINES.mom,()=>{STORY.bf=1;SP_TABLE.on=true;goal('다이닝룸에서 아침을 먹자');});
-    else if(STORY.pic===2)say(LINES.picMom,()=>{STORY.pic=3;famUpdate();});                                                                    // 액자를 물어봄: 엄마 눈에는 그대로
-    else say(STORY.pic?LINES.momPic:STORY.bf<2?(st==='wake'?LINES.mom:LINES.momWait):LINES.momAfter);return true;}
+    else if(STORY.pic===2)say(LINES.picMom,()=>{STORY.pic=3;});                                                                                // 바뀐 액자를 본 뒤 말을 걸면: 엄마 눈에는 그대로 (안 해도 됨)
+    else say(STORY.pic===3?LINES.momPic:STORY.bf<2?(st==='wake'?LINES.mom:LINES.momWait):LINES.momAfter);return true;}
   if(s.id==='mihee'){npcFace(NPCS.mihee,P.x,P.z);
     if(!STORY.hiMihee)say(LINES.hiMihee,()=>{STORY.hiMihee=1;STORY.fruit=1;feastShow(false);famUpdate();});
-    else if(STORY.fruit===2&&STORY.pic===3)say(LINES.fruitTalk,()=>{STORY.fruit=3;STORY.ward=1;setStage('odd');SP_WARD.on=true;goal('언니 옷장을 열어 보자');});   // 과일을 건넴 → 비싼 과일 이야기 → 옷을 골라 달라고 함
+    else if(STORY.fruit===2&&STORY.pic)say(LINES.fruitTalk,()=>{STORY.fruit=3;STORY.ward=1;setStage('odd');SP_WARD.on=true;goal('언니 옷장을 열어 보자');});   // 과일을 건넴 → 비싼 과일 이야기 → 옷을 골라 달라고 함
     else if(STORY.fruit===3)say(STORY.ward===1?LINES.miheePick:LINES.miheeAnnoyed);
     else say(LINES.miheeWait);return true;}
   if(s.id==='table'){stMeal();return true;}
@@ -3189,10 +3193,9 @@ function storyFrame(dt){csFrame(dt);npcFrame(dt);folFrame(dt);eyeFrame();brFrame
   if(st==='wake'&&inLiving()){setStage('breakfast');STORY.bf=0;goal('엄마에게 말을 걸자');}            // 1층에 내려오면: 엄마에게 말 걸기
   else if(st==='breakfast'&&STORY.bf===1&&din&&!STORY.sawFeast){STORY.sawFeast=1;say(LINES.feast);}  // 다이닝룸에 들어서면 차려진 음식을 봄
   else if(STORY.fruit===1&&din&&!STORY.sawEmpty){STORY.sawEmpty=1;say(LINES.cleared);}               // 과일 가지러 와 보니 식탁이 비어 있음
-  else if(st==='fruit'&&STORY.fruit===2&&STORY.hiDad&&!STORY.pic&&inLiving()){STORY.pic=1;picsReal(true);famUpdate();say(LINES.picNotice);}   // 과일을 챙겨 거실로 나오면 액자가 바뀌어 있다
-  else if(st==='frames'&&STORY.pic<3&&P.fy>Y1+.4&&P.fy<-.2){Object.assign(P,{x:14.5,z:-7.1,y:Y1,fy:Y1});say(LINES.picGate);}               // 액자·엄마를 확인하기 전에는 2층으로 못 올라감
-  else if(st==='frames'&&STORY.pic===3&&!STORY.flick&&P.fy>-.05&&P.z>-.7&&P.x>11.5)stFlicker();                                             // 2층에 올라서면 잠깐 백룸으로 깜빡
-  else if(st==='odd'&&STORY.ward===2&&P.fy>-.5&&P.x>4.3&&P.x<12&&P.z>0&&P.z<1.85){STORY.ward=3;setStage('dizzy');say(LINES.hall,()=>goal('내 방에 가서 좀 쉬자'));}   // 언니 방에서 나와 복도에서 혼잣말
+  else if(st==='fruit'&&STORY.fruit===2&&STORY.hiDad&&!STORY.pic&&inLiving()){STORY.pic=1;picsReal(true);famUpdate();}   // 과일을 챙겨 거실을 밟는 순간 액자 넷이 바뀐다 (응접실에 건 것도 이때 — 다이닝룸에서 응접실이 보이므로 그 전에는 안 바뀜). 알림 없이 조용히
+  else if(st==='frames'&&!STORY.flick&&P.fy>-.05&&P.z>-.7&&P.x>11.5)stFlicker();                                             // 2층에 올라서면 잠깐 백룸으로 깜빡
+  else if(st==='odd'&&STORY.ward===2&&P.fy>-.5&&P.x>4.3&&P.x<12&&P.z>0&&P.z<1.85){STORY.ward=3;setStage('dizzy');say(STORY.pic>=2?LINES.hall:LINES.hallNoPic,()=>goal('내 방에 가서 좀 쉬자'));}   // 언니 방에서 나와 복도에서 혼잣말
   else if(st==='dizzy'&&!STORY.dz&&P.fy>-.5&&P.x<3.3&&P.x>-4&&P.z>0&&P.z<6)stDizzy();                                                       // 내 방에 들어서면 비틀
   else if(st==='walls'&&!STORY.wM&&P.fy<-.3&&P.fy>Y1+.1){Object.assign(P,{x:14.5,z:-.5,y:0,fy:0});say(LINES.sisFirst);}                     // 언니부터 보고 내려감
   else if(st==='backrooms'&&P.x>20.3)stGrid();   // 현관문 밖으로 한 걸음 → 암전 → 그리드 세계로 (카메라·자리 모두 바뀜)
