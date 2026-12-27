@@ -15,10 +15,13 @@ EXTRA = ['Assets/_Project/Meshes/SP/Environment/SP_House.json']      # 넣을 �
 HAN = re.compile('[가-힣]')
 SQ = r"'((?:[^'\\\n]|\\.)*)'"; DQ = r'"((?:[^"\\\n]|\\.)*)"'
 HEAD = ['번호', '구분', '장면', '화자', '지금 글', '고칠 글', '쓰이는 곳', '메모']
-SCENE = {'greet': '거실 — 아침 인사', 'alone': '가족이 나간 뒤', 'quiet': '가족이 나간 뒤', 'bell': '초인종', 'pizza': '피자 도착', 'ate': '피자를 먹음', 'full': '다 먹고 나서',
+SCENE = {'mom': '거실 — 엄마와 대화 (밥 먹으렴)', 'momWait': '거실 — 엄마 (먹기 전 다시 말 걸면)', 'momAfter': '거실 — 엄마 (먹은 뒤 말 걸면)', 'feast': '다이닝룸 — 진수성찬을 봄', 'meal': '다이닝룸 — 앉아서 깨작깨작',
+         'hiDad': '서재 — 아빠에게 아침 인사', 'hiMihee': '언니 방 — 아침 인사·과일 부탁', 'miheeWait': '언니 방 — 과일 기다리는 언니', 'cleared': '다이닝룸 — 치워진 식탁', 'fridge': '다이닝룸 — 냉장고에서 과일',
+         'fruitGive': '언니 방 — 과일을 줌', 'miheeAfter': '언니 방 — 그 뒤 말 걸면',
+         'greet': '거실 — 아침 인사', 'alone': '가족이 나간 뒤', 'quiet': '가족이 나간 뒤', 'bell': '초인종', 'pizza': '피자 도착', 'ate': '피자를 먹음', 'full': '다 먹고 나서',
          'beep': '삐 소리·두통', 'eye': '창밖의 눈', 'locked': '잠긴 현관', 'monster': '괴물 등장', 'bedroom': '텅 빈 내 방', 'grid': '현관 밖 그리드', 'back': '문 안으로 돌아옴',
          'search': '혼자 남음 — 문 열어 보기', 'mihee': '미희와 다시 만남', 'loopA': '복도 문 A 너머', 'doorB': '복도 문 B', 'study': '서재', 'guest': '손님방', 'flesh': '살덩이 방',
-         'lab': '연구소', 'parents': '연구소 — 엄마 아빠', 'holo': '홀로그램', 'redEye': '붉은 눈', 'dad': '서재 — 일하는 아빠', 'brick': '벽돌 복도', 'hotel': '흑백 호텔', 'hotelLocked': '흑백 호텔 — 잠긴 문',
+         'lab': '연구소', 'parents': '연구소 — 엄마 아빠', 'holo': '홀로그램', 'redEye': '붉은 눈', 'dad': '서재 — 일하는 아빠 (인사 뒤·전에 말 걸면)', 'brick': '벽돌 복도', 'hotel': '흑백 호텔', 'hotelLocked': '흑백 호텔 — 잠긴 문',
          'hotelOpen': '흑백 호텔 — 문 열림', 'stairs': '어둠 속 계단', 'wake1': '인큐베이터에서 눈뜸', 'wake2': '인큐베이터에서 눈뜸'}
 SPOT = {'clock': '소희 방 — 알람시계', 'window': '소희 방 — 창문', 'wardrobe': '소희 방 — 옷장', 'mirror': '소희 방 — 거울'}
 read = lambda p: open(os.path.join(ROOT, p), encoding='utf-8').read()
