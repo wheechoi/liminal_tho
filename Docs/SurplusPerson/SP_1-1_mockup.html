@@ -2735,7 +2735,7 @@ const ST_KO={wake:'1 기상 — 소희의 방',breakfast:'2 아침 식사 — �
   flesh:'15 살덩이 방 → 입 안',brick:'16 벽돌 복도',hotel:'17 흑백 호텔 — 장기 되찾기',stairs:'18 어둠 속 계단 → 떨어짐',end:'19 데모 끝 — 인큐베이터에서 눈뜸'};
 // bf 0 엄마와 대화 전 · 1 먹으러 가는 중 · 2 먹음 / fruit 0 · 1 부탁받음 · 2 꺼냄 · 3 갖다줌 / pic 0 · 1 액자가 바뀜 · 2 하나 살펴봄(자유) · 3 엄마에게 물어봄(자유) / flick 2층 깜빡임을 봄
 // ward 0 · 1 옷을 골라 달라는 부탁 · 2 텅 빈 옷장을 봄 · 3 복도 혼잣말 / dz 어지러움 연출을 봄 / void 창밖이 검음 (언니 방에서 복도로 나온 순간부터) / wall 가족이 벽을 보고 섬 / wM·wMom·wDad·wWin 벽을 보는 언니·엄마·아빠, 거실 창을 확인함
-const STORY0={bf:0,sawFeast:0,ate:0,hiDad:0,hiMihee:0,fruit:0,sawEmpty:0,pic:0,flick:0,ward:0,dz:0,void:0,wall:0,wM:0,wMom:0,wDad:0,wWin:0};
+const STORY0={brDoor:0,bf:0,sawFeast:0,ate:0,hiDad:0,hiMihee:0,fruit:0,sawEmpty:0,pic:0,flick:0,ward:0,dz:0,void:0,wall:0,wM:0,wMom:0,wDad:0,wWin:0};
 const STORY=Object.assign({i:0,stage:'wake',br:false,dark:false,mon:false,monPersist:false,gaze:0,doneA:0,doneB:0,seenStudy:0,seenGuest:0,garble:0},STORY0);
 const FX={warp:0,tint:0,tintCol:new THREE.Color(.55,.05,.05),grad:0,pulse:0}; // 이야기 연출 효과 (구역 톤 위에 얹음)
 const D_FRONT=DOORS.find(d=>d.name==='front'),D_A=DOORS.find(d=>d.name==='hallA'),D_B=DOORS.find(d=>d.name==='hallB'),D_BED=DOORS.find(d=>d.name==='bedroom'),D_STUDY=DOORS.find(d=>d.name==='study'),D_DINING=DOORS.find(d=>d.name==='dining');
@@ -2786,6 +2786,7 @@ const LINES={
  locked:[Lw('소희','…잠겼어? 왜…'),Ln('문이 열리지 않는다.')],
  monster:[Lw('소희','……뭐야.'),Ln('무언가가 소희를 따라온다.'),Lw('소희','뭐야, 저거… 뭐야…!')],
  bedroom:[Lw('소희','하아… 하아…'),Lw('소희','……내 방… 맞는데.'),Ln('침대도, 옷장도, 창문도 없다. 누런 벽지와 윙윙거리는 형광등뿐.'),Lw('소희','뭐야… 다 어디 갔어…')],
+ brDoor:[Lw('소희','…문밖에 아직 그게 있으면 어떡하지.'),Lw('소희','……'),Lw('소희','그래도 여기 계속 있을 수는 없어. …나가자.')],   // 텅 빈 방에서 방문을 처음 열 때 (임시)
  grid:[Lw('소희','……'),Ln('끝이 보이지 않는다. 바닥도 하늘도 선으로만 그려진 세계.'),Lw('소희','뭐야… 이게 뭐야…'),Lw('소희','…돌아가자. 안으로.')],
  back:[Ln('문이 닫힌다. 더는 열리지 않는다.')],
  mihee:[Lw('미희','소희야!!'),Lw('소희','언니…! 언니, 언니 맞지?'),Lw('미희','…응. 응, 나야.'),Lw('미희','분명 밖에 나갔는데… 정신 차려 보니까 집이었어. 근데 집이 아니야. 기억도 다 뒤죽박죽이고.'),
@@ -3170,6 +3171,7 @@ function storyInspect(s){const st=STORY.stage;
   if(s.id==='hotel_exit'){if(HOTEL.got<3)say(LINES.hotelLocked);else stStairs();return true;} // 장기 3개를 다 되찾아야 열림
   if(s.id==='door_front'){if(st==='avoid'){stLocked();return true;}return false;}
   if(s.id==='door_hallB'&&st==='search'&&!STORY.doneB){evDoorB();return true;}
+  if(s.id==='door_bedroom'&&st==='backrooms'&&!STORY.brDoor&&s.door.target===0){STORY.brDoor=1;say(LINES.brDoor,()=>{s.door.target=1;snd.door();});return true;}   // 텅 빈 방에서 나가기 전: 망설이는 혼잣말 → 문이 열림 (처음 한 번)
   if(s.id==='door_bedroom'&&st==='chase'){stBackrooms();return true;} // 쫓기다 방문을 여는 순간 암전 → 텅 빈 방 (원래 방은 안 보임)
   if(s.id==='door_dining'&&st==='search'){stFlesh();return true;}     // 식당 문을 여는 순간 암전 → 살덩이 방 (식당 안은 안 보임)
   if(s.kind==='story'){if(s.id==='mouth'&&st==='flesh')stBrick();else if(s.id==='parents'&&st==='lab')stEnd();return true;}

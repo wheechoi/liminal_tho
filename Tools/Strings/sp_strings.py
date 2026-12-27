@@ -24,7 +24,7 @@ SCENE = {'mom': '거실 — 엄마와 대화 (밥 먹으렴)', 'momWait': '거�
          'dizzy': '소희 방 — 어지러움', 'strange': '소희 방 — 낯선 방', 'roomEye': '소희 방 — 창밖의 붉은 눈', 'callFam': '소희 방 — 가족을 부름', 'sisFirst': '2층 — 언니부터 (계단 막힘)',
          'wallMihee': '언니 방 — 벽을 보는 언니', 'wallMom': '거실 — 벽을 보는 엄마', 'wallDad': '서재 — 벽을 보는 아빠', 'livEye': '거실 — 창밖의 붉은 눈', 'wallsEnd': '거실 — 나가야 해',
          'greet': '거실 — 아침 인사', 'alone': '가족이 나간 뒤', 'quiet': '가족이 나간 뒤', 'bell': '초인종', 'pizza': '피자 도착', 'ate': '피자를 먹음', 'full': '다 먹고 나서',
-         'beep': '소희 방 — 경고음', 'eye': '창밖의 눈', 'locked': '잠긴 현관', 'monster': '괴물 등장', 'bedroom': '텅 빈 내 방', 'grid': '현관 밖 그리드', 'back': '문 안으로 돌아옴',
+         'beep': '소희 방 — 경고음', 'eye': '창밖의 눈', 'locked': '잠긴 현관', 'monster': '괴물 등장', 'bedroom': '텅 빈 내 방', 'brDoor': '텅 빈 내 방 — 문 앞에서 망설임', 'grid': '현관 밖 그리드', 'back': '문 안으로 돌아옴',
          'search': '혼자 남음 — 문 열어 보기', 'mihee': '미희와 다시 만남', 'loopA': '복도 문 A 너머', 'doorB': '복도 문 B', 'study': '서재', 'guest': '손님방', 'flesh': '살덩이 방',
          'lab': '연구소', 'parents': '연구소 — 엄마 아빠', 'holo': '홀로그램', 'redEye': '붉은 눈', 'dad': '서재 — 일하는 아빠 (인사 뒤·전에 말 걸면)', 'brick': '벽돌 복도', 'hotel': '흑백 호텔', 'hotelLocked': '흑백 호텔 — 잠긴 문',
          'hotelOpen': '흑백 호텔 — 문 열림', 'stairs': '어둠 속 계단', 'wake1': '인큐베이터에서 눈뜸', 'wake2': '인큐베이터에서 눈뜸'}
