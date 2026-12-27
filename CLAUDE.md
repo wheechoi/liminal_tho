@@ -98,6 +98,11 @@ Claude Code가 이 저장소에서 작업할 때 따르는 지침입니다.
 - 문은 벽 구멍과 붙어 있어 옮기기·빼기를 막아 둔다 (`fixed`). 색·조사 범위·대사만 편집.
 - **다듬은 모양 (블렌더)**: 목업은 가구·소품·문·인물(엄마·미희·아빠·괴물)을 도형 코드로 먼저 만든 뒤 `models/sp_remake.js`의 다듬은 모양으로 갈아 끼운다 (유니티와 같은 모양, 규칙은 `Tools/Blender/sp_furniture.py`·`sp_actors.py`). 목업에서 물건 모양 코드를 고치거나 새 물건을 만들면 다시 뽑는다: 목업 서버 켜기 → `sh Tools/MockupExport/export_house.sh <임시 폴더>` → `blender -b --factory-startup --python Tools/Blender/sp_house.py -- --dump <임시 폴더>/house_dump.html --mockup`. 짝이 안 맞은 물건은 도형 그대로 남고 브라우저 콘솔의 `RMK_STAT.miss`에 이름이 나온다. 주소 끝에 `?plain`을 붙이면 다듬기 전 도형으로 본다.
 
+## 게임 글 (대사·조사 글·목표·안내)
+- 글은 목업(`SP_1-1_mockup.html`)과 유니티(`Scripts/Demo/DemoGame*.cs` 등) 두 곳에 따로 적혀 있다. 한쪽을 고치면 다른 쪽도 같이 고칠 것.
+- 표로 뽑기·다시 넣기: `Tools/Strings/sp_strings.py` (블렌더에 든 파이썬으로 실행 — `<블렌더 폴더>\5.2\python\bin\python.exe -X utf8 Tools/Strings/sp_strings.py export Docs/SurplusPerson/SP_Strings.xlsx` / `apply <고친 파일.xlsx> [--dry]`).
+  사용자가 고친 엑셀을 보내면 `apply --dry`로 먼저 확인 → `apply` → "손볼 것" 목록(숫자가 끼어드는 글, 새 줄, 화자 바꿈)은 손으로 넣는다. 유니티 씬에는 글이 구워져 있으니 넣은 뒤 `Surplus Person > Build Demo Rooms`로 다시 만든다.
+
 ## 사용자 정보
 - 작업자는 서사/기획 쪽 배경. 코드 설명은 짧고 쉽게, 결과 위주로 보고할 것.
 - 응답 언어: 한국어

@@ -664,8 +664,8 @@ const tParquet=T(32,32,(g,w,h)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++){const 
 const tBooks=T(32,32,(g,w,h)=>{const cs=['#7e3b3b','#3b4f6e','#5e7a48','#b8964f','#4a2f25','#9b4f57','#e6dcc6'];
   for(let row=0;row<2;row++){let x=0,i=row*5;while(x<w){const bw=2+(noise(x,row,13)*3|0),bh=11+(noise(x,row,14)*4|0);g.fillStyle=cs[i++%cs.length];g.fillRect(x,row*16+16-bh,bw,bh);x+=bw;}
     g.fillStyle='#3e2820';g.fillRect(0,row*16+15,w,1);}jit(g,w,h,15,.06);});
-const tRunner=T(16,32,(g,w,h)=>{g.fillStyle='#9b4f57';g.fillRect(0,0,w,h);g.fillStyle='#e8d9c2';g.fillRect(1,0,1,h);g.fillRect(w-2,0,1,h);g.fillStyle='#6c2e35';g.fillRect(3,0,1,h);g.fillRect(w-4,0,1,h);
-  for(let y=4;y<h;y+=8){px(g,7,y,'#e8d9c2');px(g,8,y,'#e8d9c2');}jit(g,w,h,16,.05);});
+// 복도 러너: 긴 쪽(가로)으로 까는 무늬 — 가운데는 카펫 색으로 꽉 채우고, 양옆 가장자리에만 줄 (2026-12-27: 무늬가 가로세로 뒤집혀 네모 조각처럼 늘어나 보이던 것 고침)
+const tRunner=T(32,32,(g,w,h)=>{g.fillStyle='#9b4f57';g.fillRect(0,0,w,h);g.fillStyle='#e8d9c2';g.fillRect(0,1,w,1);g.fillRect(0,h-2,w,1);g.fillStyle='#6c2e35';g.fillRect(0,3,w,1);g.fillRect(0,h-4,w,1);jit(g,w,h,16,.05);});
 
 // 벽: 선(축 방향, 위치 c) 위에 두께 TT로 세운다. holes=[[시작,끝,문 높이]]
 function wseg(axis,c,a0,a1,y0,y1,tint){if(a1-a0<.01||y1-y0<.01)return;const m=tint?lam({map:tWall((a1-a0)/.8,(y1-y0)/1.6),color:tint}):wallMat(a1-a0,y1-y0);
@@ -829,7 +829,7 @@ zone('소희의 방, 아침',-4.2,-.2,4.05,6.2,-1,2,null); // 카메라 = SH.cor
 // ---- 2층 복도 x4.15~12 z0~2 ----
 walk(4.15,0,12,2,0);
 floorQ(tex(tParquet,8,2),4.15,12,0,2,0);ceilQ(4.15,12,0,2,HH);
-O('복도/러너',()=>floorQ(tex(tRunner,1,4),4.7,11.6,.65,1.35,.011));
+O('복도/러너',()=>floorQ(tex(tRunner,10,1),4.7,11.6,.65,1.35,.011));
 wallLine('x',-.075,4.15,12,0,HH);
 wallLine('x',2.075,4.15,12,0,HH,[[6,7,2.2],[9,10,2.2]]);
 door('hallA',6,2.075,'x',1.0,-Math.PI/2*.95,0,true,[{t:'잠겨 있다.'}]); // 복도 반대쪽(북쪽)으로 열림. 이야기 뒷부분에서 열림 (문 너머 = 또 복도 / 괴물)
@@ -2492,7 +2492,7 @@ const LINES={
 // 데모: 소희 혼자 헤맴 — 미희와 둘이 하던 대사는 LINES_DUO에 남겨 두고(본편용) 혼잣말로 바꿈
 const LINES_DUO={loopA:LINES.loopA,doorB:LINES.doorB,study:LINES.study,flesh:LINES.flesh};
 Object.assign(LINES,{
- alone:[Lw('소희','…엄마? 아빠? 언니…?'),Ln('대답이 없다. 집 안이 너무 조용하다.'),Lw('소희','…문을 다 열어 보자. 어딘가엔 있을 거야.')],
+ search:[Lw('소희','…엄마? 아빠? 언니…?'),Ln('대답이 없다. 집 안이 너무 조용하다.'),Lw('소희','…문을 다 열어 보자. 어딘가엔 있을 거야.')],
  loopA:[Lw('소희','…또 복도야.'),Lw('소희','문을 열어도 또 여기야. 끝이 없어.')],
  doorB:[Lw('소희','…!!')],
  study:[Lw('소희','여기도… 아무도 없어.')],
@@ -2698,7 +2698,7 @@ function stFlesh(){goal('');cs([{run:()=>{D_DINING.target=1;snd.door();}},{d:.5,
 // ---- 데모 뒷부분 (2026-12-14): 소희 혼자 — 집 → 살덩이 방 → 벽돌 복도 → 흑백 호텔(장기 3개) → 어둠 속 계단 → 떨어짐 → 인큐베이터에서 눈뜸 ----
 const warpTo=(x,z,a)=>{Object.assign(P,{x,y:0,fy:0,z,a});tpSnap=true;};
 function stAlone(){goal('');cs([{d:.35,f:k=>setFade(k)},{run:()=>{Object.assign(P,{x:19.0,z:-6.5,a:-Math.PI/2});tpSnap=true;farRooms(true);D_FRONT.target=0;D_FRONT.open=0;D_FRONT.locked=true;D_FRONT.lines=[{t:'더는 열리지 않는다.'}];}},
-    {d:.3},{d:.6,f:k=>setFade(1-k)},{d:.3},{run:()=>snd.slam()},{say:LINES.back},{d:.4},{say:LINES.alone},{run:()=>{D_A.locked=false;D_A.lines=[];}}], // 그리드에서 돌아오면 거실, 문은 닫힘. 아무도 없음
+    {d:.3},{d:.6,f:k=>setFade(1-k)},{d:.3},{run:()=>snd.slam()},{say:LINES.back},{d:.4},{say:LINES.search},{run:()=>{D_A.locked=false;D_A.lines=[];}}], // 그리드에서 돌아오면 거실, 문은 닫힘. 아무도 없음
     ()=>{setStage('search');goal('문을 열어 보자 — 엄마 아빠를 찾자');});}
 function stRoom(stage,x,z,lines,then){goal('');cs([{d:.6,f:k=>setFade(k)},{run:()=>{setStage(stage);farRooms(true);warpTo(x,z,Math.PI);snd.beep(0);}},{d:.4},{d:.9,f:k=>setFade(1-k)},{d:.5},{say:lines}],then);} // 암전 → 다음 방
 function stBrick(){SP_MOUTH.on=false;stRoom('brick',140,-3.2,LINES.brick,()=>{SP_BRICK.on=true;goal('복도 끝까지 가자');});}

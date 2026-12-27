@@ -116,7 +116,7 @@ class Out:
         P, N, U = self.parts.setdefault(mat, ([], [], []))
         R = rot or (X, UP, Z); L = lambda v: R[0] * v.x + R[1] * v.y + R[2] * v.z
         W = lambda v: self.u * v.x + UP * v.y + self.w * v.z
-        cs = math.cos(math.radians(sharp)); at = Vector(at); area = {f: f.calc_area() for f in bm.faces}
+        cs = math.cos(math.radians(sharp)); at = Vector(at); area = {f: f.calc_area() for f in bm.faces}; uvl = bm.loops.layers.uv.active
         for f in bm.faces:
             if area[f] < 1e-10: continue
             fw = W(L(f.normal))
@@ -126,7 +126,8 @@ class Out:
                     if g.normal.dot(f.normal) >= cs: n += g.normal * area[g]
                 n = n.normalized() if n.length > 1e-12 else f.normal
                 p = self.o + W(L(v.co) + at); P.extend(p); N.extend(W(L(n)))
-                if tri: a = max(range(3), key=lambda i: abs(fw[i])); U.extend(((p.z, p.y) if a == 0 else (p.x, p.z) if a == 1 else (p.x, p.y))[k] * tri for k in (0, 1))
+                if uvl: U.extend(l[uvl].uv)                                   # 모양이 스스로 정한 질감 좌표 (천처럼 휘는 것)
+                elif tri: a = max(range(3), key=lambda i: abs(fw[i])); U.extend(((p.z, p.y) if a == 0 else (p.x, p.z) if a == 1 else (p.x, p.y))[k] * tri for k in (0, 1))
                 elif box: U.extend(box.uv(p, face or fw))
                 elif planar: U.extend(((v.co.x / planar + 1) / 2, (v.co.z / planar + 1) / 2))
                 elif uv:
@@ -322,26 +323,129 @@ def seat(ms):
     return out.meshes(ms[0])
 
 
+def _sm(a, b, x):
+    t = min(1.0, max(0.0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
+
+
+def _up(bm, face):
+    """face가 위를 보도록 (아니면 전부 뒤집는다)"""
+    bm.normal_update()
+    if face.normal.y < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+
+
+def _rim(bm, th):
+    """열린 천의 가장자리를 두께만큼 안으로 접어 넣는다 (종이처럼 얇아 보이지 않게)"""
+    bm.normal_update(); uvl = bm.loops.layers.uv.active; new = {}
+    edges = [e for e in bm.edges if len(e.link_faces) == 1]
+    for e in edges:
+        for v in e.verts:
+            if v not in new: new[v] = bm.verts.new(v.co - v.normal * th)
+    for e in edges:
+        l = e.link_loops[0]; v1, v2 = l.vert, l.link_loop_next.vert; uv = {v1: l[uvl].uv.copy(), v2: l.link_loop_next[uvl].uv.copy()} if uvl else None
+        f = bm.faces.new((v2, v1, new[v1], new[v2]))
+        if uvl:
+            for fl in f.loops: fl[uvl].uv = uv[v1] if fl.vert in (v1, new[v1]) else uv[v2]
+
+
+def pillow(ex, T, ez, seed=0.0):
+    """베개: 가운데가 통통하고 가장자리는 솔기로 납작하게 모이는 모양 (네 귀는 살짝 뾰족, 가운데는 머리 자국). 바닥이 y=0"""
+    bm = bmesh.new(); n = 22; m = 16; seam = T * .36; top = {}; bot = {}
+    for i in range(n + 1):
+        for j in range(m + 1):
+            u = i / n * 2 - 1; v = j / m * 2 - 1; r = (abs(u) ** 8 + abs(v) ** 8) ** .125; k = max(abs(u), abs(v)) / r if r > 1e-6 else 1
+            u2, v2 = u * k, v * k; prof = max(0.0, (1 - u * u) * (1 - v * v)) ** .4
+            x = ex * u2 * (1 - .07 * abs(u2) ** 3 * (1 - v2 * v2)); z = ez * v2 * (1 - .09 * abs(v2) ** 3 * (1 - u2 * u2))   # 옆선은 안으로 살짝 휘고 귀는 나온다
+            w = noise.noise(Vector((u * 2.3 + seed * 5.1, v * 3.1, seed * 2.7)))
+            crease = (1 - prof) * prof * 4 * .012 * math.sin((math.atan2(v * ez, u * ex) * 9) + w * 3 + seed)                        # 귀에서 가운데로 가는 잔주름
+            y = seam + (T - seam) * prof - T * .15 * math.exp(-((u / .5) ** 2 + (v / .6) ** 2)) * prof + w * .006 * prof + crease
+            edge = i in (0, n) or j in (0, m)
+            top[i, j] = bm.verts.new((x, seam if edge else y, z))
+            bot[i, j] = top[i, j] if edge else bm.verts.new((x, seam - seam * min(1.0, prof ** .35 * 1.15), z))
+    f0 = None
+    for i in range(n):
+        for j in range(m):
+            f = bm.faces.new((top[i, j], top[i, j + 1], top[i + 1, j + 1], top[i + 1, j]))
+            if i == n // 2 and j == m // 2: f0 = f
+            bm.faces.new((bot[i, j], bot[i + 1, j], bot[i + 1, j + 1], bot[i, j + 1]))
+    _up(bm, f0)
+    return bm
+
+
+def duvet(a, s, y0, head, foot, wm, sides, footp, seed=0.0):
+    """이불: 매트리스 위에 펴서 덮고, 옆과 발치로 흘러내려 주름지며 늘어진 천. 머리 쪽은 한 번 접어 넘긴 단.
+    a = 침대의 긴 축(0|2), s = 발치 방향(±1), y0 = 매트리스 윗면, head·foot = 머리 쪽 끝·매트리스 발치 끝 (긴 축 좌표 × s),
+    wm = 매트리스 반 폭, sides = {+1|-1: (옆으로 비켜 갈 거리, 늘어지는 길이)}, footp = 발치의 것. 늘어지는 길이가 0이면 그쪽은 모서리만 감싸고 끝난다"""
+    o = 2 - a; rr = .05; th = .034; th2 = .042; band = .27; cell = .038; ay = .065; tile = .73
+    l0 = foot - rr - head; w0 = wm - rr
+    arc = lambda ax: math.pi / 2 * math.sqrt((ax * ax + ay * ay) / 2)
+    par = {k: (rr + r, h, arc(rr + r) + max(h - ay, 0) if h > 0 else arc(rr) * .75) for k, (r, h) in list(sides.items()) + [(0, footp)]}   # (비켜 갈 거리, 늘어짐, 천 길이)
+    q0 = -(w0 + par[-1][2]); q1 = w0 + par[1][2]; p1 = l0 + par[0][2]
+    nq = max(8, round((q1 - q0) / cell)); np_ = max(8, round(p1 / cell)); bm = bmesh.new(); uvl = bm.loops.layers.uv.new('uv'); V = {}; UV = {}
+    for i in range(np_ + 1):
+        for j in range(nq + 1):
+            P = p1 * i / np_; Q = q0 + (q1 - q0) * j / nq; sg = 1 if Q >= 0 else -1; S = par[sg]; F = par[0]
+            ex = max(abs(Q) - w0, 0.0); ez = max(P - l0, 0.0); nx = ex / S[2]; nz = ez / F[2]; d = (nx ** 3 + nz ** 3) ** (1 / 3)
+            if d > 1:                                                                         # 귀퉁이는 둥글게: 넘치는 격자는 단 끝선으로 모은다
+                ex /= d; ez /= d; nx /= d; nz /= d; P = min(P, l0) + ez; Q = sg * (min(abs(Q), w0) + ex); d = 1.0
+            wx = nx * nx / (nx * nx + nz * nz) if d > 1e-9 else 1.0; mix = lambda k: S[k] * wx + F[k] * (1 - wx)
+            ax, hang, H = mix(0), mix(1), mix(2); sa = d * H; Lq = arc(ax)
+            if sa < Lq: t = sa / Lq * math.pi / 2; lat = ax * math.sin(t); drop = ay * (1 - math.cos(t))
+            else: lat = ax; drop = ay + (sa - Lq)
+            g = _sm(.04, .26, drop) if hang > 0 else 0.0                                     # 늘어진 만큼 주름이 커진다
+            tp = min(P, l0) + math.atan2(nz, nx) * .3 + (w0 - min(abs(Q), w0)) * (1 if ez > 0 else 0)      # 가장자리를 따라 도는 길이 (주름이 귀퉁이에서 끊기지 않게)
+            nn = noise.noise(Vector((P * 1.7 + seed, Q * 1.7, drop * 2.0 + seed * 3)))
+            wave = math.sin(tp * math.tau / .47 + nn * 2.6); lat += g * (.026 * wave * (.75 + .5 * nn) + .016 * nn + .012); drop -= g * .018 * math.cos(tp * math.tau / .47 + nn * 2.6 + 1.1)
+            fade = 1 - _sm(0, .1, drop)                                                       # 위에 놓인 부분에만 누빔·잔주름
+            puff = .011 * (abs(math.sin(math.pi * P / .34)) * abs(math.sin(math.pi * (Q + .17) / .34))) ** .45
+            big = .012 * noise.noise(Vector((P * 2.1 + seed * 2, Q * 2.6, seed))) + .006 * noise.noise(Vector((P * 6.3, Q * 5.1 + seed, 1.7)))
+            td = th2 * (1 - _sm(band - .035, band, P + .02 * math.sin(Q * 3.1 + seed)))                                         # 접어 넘긴 단 (머리 쪽이 한 겹 더 두껍다)
+            y = y0 + th * (.3 + .7 * math.sqrt(min(P / .04, 1.0))) + (puff + big + td) * fade - drop
+            lat += td * (1 - fade); m = math.hypot(ex, ez); dx, dz = (ex / m * sg, ez / m) if m > 1e-9 else (0.0, 0.0)
+            p = [0.0, y, 0.0]; p[a] = s * (head + min(P, l0) + dz * lat); p[o] = max(-w0, min(w0, Q)) + dx * lat
+            V[i, j] = bm.verts.new(p); UV[V[i, j]] = (Q / tile, P / tile)
+    f0 = None
+    for i in range(np_):
+        for j in range(nq):
+            f = bm.faces.new((V[i, j], V[i, j + 1], V[i + 1, j + 1], V[i + 1, j]))
+            if i == np_ // 3 and j == nq // 2: f0 = f                                         # 위에 평평하게 놓인 면
+            for l in f.loops: l[uvl].uv = UV[l.vert]
+    _up(bm, f0); _rim(bm, th * .85)
+    return bm
+
+
 def bed(ms):
-    """침대: 매트리스와 그 위의 것(베개·이불)을 폭신하게. 틀은 그대로 (나중에 refine이 모서리를 굴림)"""
+    """침대: 매트리스는 폭신한 상자, 베개는 솔기 있는 통통한 베개, 이불은 펴서 덮고 옆으로 늘어진 천 (2026-12-27 사용자 요청 — 상자를 이어 붙인 티가 나지 않게).
+    틀은 그대로 (나중에 refine이 모서리를 굴림)"""
     boxes = [(m, Box(m)) for m in ms if m['n'] == 24]
     mat_ = [b for m, b in boxes if MATS[b.mat]['color'] == '#f2eee6' and b.ok]
     if not mat_: return None
-    M = max(mat_, key=lambda b: b.vol); out = Out(M); keep = []
-    top = [(b, local(M, b)) for m, b in boxes if b.ok and b is not M and b.bottom >= M.top - .02]
-    Me = local(M, M)[1]; a = 0 if Me.x >= Me.z else 2                        # 침대의 긴 쪽
-    for m in ms:
-        b = next((b for mm, b in boxes if mm is m), None)
-        if b is None or not b.ok or not (b is M or b.bottom >= M.top - .02): keep.append(m); continue
-        c, e = local(M, b); tex = MATS[b.mat]['tex'] >= 0
-        pil = [(c2, e2) for b2, (c2, e2) in top if b2 is not b and MATS[b2.mat]['tex'] < 0]
-        if b is not M and tex and pil and e[a] < Me[a] * .6:                # 발치에 걷어 둔 이불 → 베개 밑까지 펴서 덮는다 (2026-12-27 사용자 요청)
-            s = 1 if c[a] >= 0 else -1; foot = c[a] + s * e[a]; head = max((c2[a] + s * e2[a] for c2, e2 in pil), key=lambda v: v * s) + s * .2
-            y0 = c.y - e.y; e = e.copy(); c = c.copy(); e[a] = abs(foot - head) / 2; c[a] = (foot + head) / 2; e.y = e.y / 1.4; c.y = y0 + e.y
-            e[2 - a] = max(e[2 - a], Me[2 - a] + .02)                        # 옆으로 살짝 넘치게
-            out.add(b.mat, rbox(e.x, e.y + .012, e.z, min(.055, e.y * .9), 4), c + Vector((0, .012, 0)), uv=tuple(e / 2)); continue
-        if b is M: out.add(b.mat, rbox(e.x, e.y, e.z, .05), c)
-        else: out.add(b.mat, rbox(e.x, e.y + .012, e.z, min(.055, e.y * .9), 4), c + Vector((0, .012, 0)), uv=tuple(e) if tex else None)
+    M = max(mat_, key=lambda b: b.vol); out = Out(M)
+    Me = local(M, M)[1]; a = 0 if Me.x >= Me.z else 2; o = 2 - a                 # 침대의 긴 쪽, 폭 쪽
+    ontop = lambda b: b.ok and b is not M and b.bottom >= M.top - .02
+    top = [(b, local(M, b)) for m, b in boxes if ontop(b)]; frame = [local(M, b) for m, b in boxes if b.ok and b is not M and not ontop(b)]
+    pil = [(b, c, e) for b, (c, e) in top if MATS[b.mat]['tex'] < 0]; duv = [(b, c, e) for b, (c, e) in top if MATS[b.mat]['tex'] >= 0]
+    keep = [m for m in ms if not any(mm is m and (b is M or ontop(b)) for mm, b in boxes)]
+    out.add(M.mat, rbox(Me.x, Me.y, Me.z, .05), (0, 0, 0))
+    s = (-1 if sum(c[a] for b, c, e in pil) > 0 else 1) if pil else (1 if (duv and duv[0][1][a] >= 0) else -1)       # 발치 방향 = 베개 반대쪽
+    for k, (b, c, e) in enumerate(pil):
+        bm = pillow(e.x * 1.04, e.y * 2 * 1.45, e.z * 1.04, k * 1.7 + M.c.x); ang = math.radians((3.5, -2.5)[k % 2]); cs, sn = math.cos(ang), math.sin(ang)
+        for v in bm.verts: v.co = Vector((v.co.x * cs - v.co.z * sn, v.co.y, v.co.x * sn + v.co.z * cs))
+        out.add(b.mat, bm, (c.x, c.y - e.y - .008, c.z), sharp=70)
+    for b, c, e in duv:
+        head = max((s * c2[a] + e2[a] for b2, c2, e2 in pil), default=s * c[a] - e[a] - .1) + .1; y0 = Me.y; floor = min(bb.bottom for mm, bb in boxes) - M.c.y
+        lo, hi = min(((l, h) for l, h in ROOMS if all(l[i] - .3 <= M.c[i] <= h[i] + .3 for i in range(3))), key=lambda r: (r[1].x - r[0].x) * (r[1].z - r[0].z), default=(M.c - Vector((99, 99, 99)), M.c + Vector((99, 99, 99))))
+        def side(ax_, d, edge):
+            """그쪽으로 천이 늘어질 수 있나: (틀을 비켜 갈 거리, 늘어지는 길이). 높은 틀(발판)이나 벽이 막으면 (0, 0)"""
+            hang = min(.27, y0 - floor - .12); reach = 0.0
+            for c2, e2 in frame:
+                if d * c2[ax_] + e2[ax_] <= edge - .01: continue
+                if d * c2[ax_] - e2[ax_] >= edge - .06 and c2.y + e2.y > y0 + .03 and e2[2 - ax_] > Me[2 - ax_] * .5: return (0.0, 0.0)   # 발판·옆판이 막음
+                if c2.y + e2.y > y0 - hang and d * c2[ax_] - e2[ax_] < edge + .2: reach = max(reach, d * c2[ax_] + e2[ax_] - edge)
+            p = [0.0, 0.0, 0.0]; p[ax_] = d * (edge + reach + .12); w = M.c + M.u * p[0] + M.w * p[2]
+            if not (lo.x + .15 <= w.x <= hi.x - .15 and lo.z + .15 <= w.z <= hi.z - .15): return (0.0, 0.0)                                    # 벽에 붙은 쪽
+            return (reach + .02, hang)
+        bm = duvet(a, s, y0, head, Me[a], Me[o], {1: side(o, 1, Me[o]), -1: side(o, -1, Me[o])}, side(a, s, Me[a]), M.c.x + M.c.z)
+        out.add(b.mat, bm, (0, 0, 0), sharp=80)
     return keep + out.meshes(ms[0])
 
 
