@@ -18,7 +18,7 @@ HEAD = ['번호', '구분', '장면', '화자', '지금 글', '고칠 글', '쓰
 SCENE = {'greet': '거실 — 아침 인사', 'alone': '가족이 나간 뒤', 'quiet': '가족이 나간 뒤', 'bell': '초인종', 'pizza': '피자 도착', 'ate': '피자를 먹음', 'full': '다 먹고 나서',
          'beep': '삐 소리·두통', 'eye': '창밖의 눈', 'locked': '잠긴 현관', 'monster': '괴물 등장', 'bedroom': '텅 빈 내 방', 'grid': '현관 밖 그리드', 'back': '문 안으로 돌아옴',
          'search': '혼자 남음 — 문 열어 보기', 'mihee': '미희와 다시 만남', 'loopA': '복도 문 A 너머', 'doorB': '복도 문 B', 'study': '서재', 'guest': '손님방', 'flesh': '살덩이 방',
-         'lab': '연구소', 'parents': '연구소 — 엄마 아빠', 'holo': '홀로그램', 'redEye': '붉은 눈', 'brick': '벽돌 복도', 'hotel': '흑백 호텔', 'hotelLocked': '흑백 호텔 — 잠긴 문',
+         'lab': '연구소', 'parents': '연구소 — 엄마 아빠', 'holo': '홀로그램', 'redEye': '붉은 눈', 'dad': '서재 — 일하는 아빠', 'brick': '벽돌 복도', 'hotel': '흑백 호텔', 'hotelLocked': '흑백 호텔 — 잠긴 문',
          'hotelOpen': '흑백 호텔 — 문 열림', 'stairs': '어둠 속 계단', 'wake1': '인큐베이터에서 눈뜸', 'wake2': '인큐베이터에서 눈뜸'}
 SPOT = {'clock': '소희 방 — 알람시계', 'window': '소희 방 — 창문', 'wardrobe': '소희 방 — 옷장', 'mirror': '소희 방 — 거울'}
 read = lambda p: open(os.path.join(ROOT, p), encoding='utf-8').read()
@@ -56,7 +56,7 @@ def collect():
         m = re.match(r'\s*(\w+):\[', l)
         if block and m: key = m.group(1)
         if block and re.match(r'\s*}\)?;', l): block = 0; key = ''
-        duo = block == 1 and key in ('loopA', 'doorB', 'study', 'flesh', 'mihee', 'lab', 'parents', 'holo', 'redEye')
+        duo = block == 1 and key != 'dad' and key in ('loopA', 'doorB', 'study', 'flesh', 'mihee', 'lab', 'parents', 'holo', 'redEye')
         sc = SCENE.get(key, key) + (' (본편용: 미희와 함께)' if duo else '') if block else ''
         for m in re.finditer(r"Lw\('([^']*)'," + SQ + r"\)|Ln\(" + SQ + r"\)", l):
             add('대사' if m.group(1) else '지문', sc, m.group(1) or '', m.group(2) if m.group(1) else m.group(3), '목업')

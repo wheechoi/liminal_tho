@@ -381,6 +381,12 @@ const tRug=T(64,48,(g,w,h)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(
   let c='#a35a60';if(r>.86)c='#6c2e35';else if(r>.78)c=(x+y)%4<2?'#c98d88':'#a35a60';else if(r>.72)c='#6c2e35';else if(Math.abs(r-.4)<.04)c='#c98d88';px(g,x,y,c);}});
 const tCurtain=T(16,32,(g,w,h)=>{for(let x=0;x<w;x++){const f=Math.sin(x/16*Math.PI*4)*.5+.5;const a=[0x9a,0x5d,0x61],b=[0xc4,0x8a,0x88];g.fillStyle=`rgb(${lerp(a[0],b[0],f)|0},${lerp(a[1],b[1],f)|0},${lerp(a[2],b[2],f)|0})`;g.fillRect(x,0,1,h);}jit(g,w,h,5,.05);});
 const tDuvet=T(32,32,(g,w,h)=>{g.fillStyle='#d7a3a3';g.fillRect(0,0,w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){if((x%8===3&&y%8===3)||(x%8===7&&y%8===7))px(g,x,y,'#f2e2d6');if(x%8===4&&y%8===3)px(g,x,y,'#9fb08a');}jit(g,w,h,6,.05);});
+// 서재: 짙은 남색 커튼, 무늬 양탄자 (2026-12-27 부잣집 서재)
+const tCurtainNavy=T(16,32,(g,w,h)=>{for(let x=0;x<w;x++){const f=Math.sin(x/16*Math.PI*4)*.5+.5;const a=[0x1b,0x24,0x3c],b=[0x34,0x42,0x66];g.fillStyle=`rgb(${lerp(a[0],b[0],f)|0},${lerp(a[1],b[1],f)|0},${lerp(a[2],b[2],f)|0})`;g.fillRect(x,0,1,h);}jit(g,w,h,5,.05);});
+const tRugStudy=T(48,48,(g,w,h)=>{g.fillStyle='#232c44';g.fillRect(0,0,w,h);g.fillStyle='#c9b58a';g.fillRect(2,2,w-4,h-4);g.fillStyle='#232c44';g.fillRect(3,3,w-6,h-6);g.fillStyle='#5a1f25';g.fillRect(7,7,w-14,h-14);
+  g.fillStyle='#c9b58a';for(let i=8;i<w-8;i+=4){px(g,i,5,'#c9b58a');px(g,i,h-6,'#c9b58a');px(g,5,i,'#c9b58a');px(g,w-6,i,'#c9b58a');}
+  for(let y=9;y<h-9;y++)for(let x=9;x<w-9;x++){const dx=Math.abs(x-w/2+.5),dy=Math.abs(y-h/2+.5);if(dx+dy<9)px(g,x,y,dx+dy<5?'#c9b58a':'#232c44');else if((x+y)%6===0&&(x-y+48)%6===0)px(g,x,y,'#8a6a3a');}
+  jit(g,w,h,21,.06);});
 const tPlaster=T(32,32,(g,w,h)=>{g.fillStyle='#efeae0';g.fillRect(0,0,w,h);jit(g,w,h,7,.1);});
 const tGrass=T(32,32,(g,w,h)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++)px(g,x,y,noise(x,y,8)>.8?'#9cc070':'#7ea85a');jit(g,w,h,9,.08);});
 const tLand=T(32,24,(g,w,h)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++){const hill=15-Math.sin(x*.25)*3;let c=y>hill?'#7a9a5c':y>hill-1?'#5e7a48':'#a9c8de';if(y<8&&Math.abs(x-24)+Math.abs(y-5)<3)c='#f2e6c8';px(g,x,y,c);}jit(g,w,h,10,.08);});
@@ -500,7 +506,9 @@ const ASSET_META={
   '거실/샹들리에':['큰 샹들리에','SP_Chandelier_Large','거실'],
   '서재/문':['방문 (옆벽)','SP_Door_Side','문·창'],'서재/책장':['붙박이 책장 (서재)','SP_Bookshelf_Study','서재·기타'],'서재/책상':['책상 (서재)','SP_Desk_Study','서재·기타'],
   '서재/의자':['서재 안락의자','SP_Armchair_Study','서재·기타'],'서재/지구본':['지구본 (서재)','SP_Globe_Study','서재·기타'],'서재/스탠드':['플로어 스탠드 (서재)','SP_FloorLamp_Study','서재·기타'],
-  '서재/그림':['풍경화 (서재)','SP_Painting_Landscape_Study','벽'],
+  '서재/그림':['풍경화 (서재)','SP_Painting_Landscape_Study','벽'],'서재/남쪽 책장':['책장 한 쌍 (서재 창 옆)','SP_Bookshelf_Study_Pair','서재·기타'],'서재/큰 창':['큰 창·남색 커튼 (서재)','SP_Window_Study','문·창'],
+  '서재/탁상 스탠드':['탁상 스탠드 (초록 갓)','SP_DeskLamp_Study','서재·기타'],'서재/서류':['펼친 책·서류 (서재)','SP_DeskPapers_Study','서재·기타'],'서재/안락의자1':['가죽 안락의자 (서재)','SP_Armchair_Leather','서재·기타'],'서재/안락의자2':['가죽 안락의자 (서재)','SP_Armchair_Leather','서재·기타'],
+  '서재/낮은 탁자':['낮은 탁자·유리병 (서재)','SP_SideTable_Study','서재·기타'],'서재/러그':['무늬 양탄자 (서재)','SP_Rug_Study','서재·기타'],'서재/벽등':['벽등 (서재)','SP_Sconce_Study','벽'],'서재/초상화':['초상화 (서재)','SP_Painting_Portrait_Study','벽'],
   '식당/문':['방문','SP_Door','문·창'],'식당/식탁':['긴 식탁·촛대','SP_DiningTable_Long','식당'],'식당/의자 6개':['식탁 의자 6개 세트','SP_DiningChairs_Set6','식당'],
   '식당/찬장':['찬장 (식당)','SP_Sideboard_Dining','식당'],'식당/그림':['풍경화 (식당)','SP_Painting_Landscape_Dining','벽'],'식당/샹들리에':['샹들리에 (식당)','SP_Chandelier_Dining','식당'],
   '부엌/창':['작은 창 (부엌)','SP_Window_Small','문·창'],
@@ -832,7 +840,7 @@ floorQ(tex(tParquet,8,2),4.15,12,0,2,0);ceilQ(4.15,12,0,2,HH);
 O('복도/러너',()=>floorQ(tex(tRunner,16,4),4.15,12,0,2,.011));
 wallLine('x',-.075,4.15,12,0,HH);
 wallLine('x',2.075,4.15,12,0,HH,[[6,7,2.2],[9,10,2.2]]);
-door('hallA',6,2.075,'x',1.0,-Math.PI/2*.95,0,true,[{t:'잠겨 있다.'}]); // 복도 반대쪽(북쪽)으로 열림. 이야기 뒷부분에서 열림 (문 너머 = 또 복도 / 괴물)
+door('hallA',6,2.075,'x',1.0,-Math.PI/2*.95,0,true,[{t:'언니 방이다.'}]); // 미희(언니) 방 — 아침에는 언니가 안에 있음 (2026-12-27). // 복도 반대쪽(북쪽)으로 열림. 이야기 뒷부분에서 열림 (문 너머 = 또 복도 / 괴물)
 door('hallB',9,2.075,'x',1.0,-Math.PI/2*.95,0,true,[{t:'잠겨 있다.'}]);
 walk(6,2,7,2.7,0);walk(9,2,10,2.7,0);                                     // 문 너머 한 걸음 (문을 지나가면 이야기가 이어짐)
 O('복도/콘솔',()=>{boxMM(tex(tWood,1,.5),7.6,.75,.05,8.8,.8,.45);for(const x of[7.65,8.7])boxMM(col(0x4a2f25),x,0,.07,x+.05,.75,.43);solid(7.6,0,8.8,.5,0);
@@ -917,16 +925,32 @@ function roomBox(x0,x1,z0,z1,tint,floorTex){
 beginMod('study',{name:'서재',wall:'west',axis:'z',door0:-9,half:3.15});
 walk(5.6,-9.5,6.3,-8.5,Y1);walk(0,-12,5.85,-6,Y1);
 roomBox(0,5.85,-12,-6);
-wallLine('z',-.075,-12.15,-5.85,Y1,Y1+ROOMH,[],0xc9d6c0);wallLine('x',-5.925,-.15,5.85,Y1,Y1+ROOMH,[],0xc9d6c0);wallLine('x',-12.075,-.15,5.85,Y1,Y1+ROOMH,[],0xc9d6c0);
+// 부잣집 서재 (2026-12-27 사용자 요청 + 참고 그림): 어두운 나무빛 벽, 남쪽 창과 짙은 남색 커튼, 그 앞의 큰 책상과 가죽 의자(아빠가 앉아 일함), 창 양옆 책장, 무늬 양탄자, 손님용 가죽 의자 둘과 낮은 탁자
+const STUDY_WALL=0x7d5a44;
+wallLine('z',-.075,-12.15,-5.85,Y1,Y1+ROOMH,[],STUDY_WALL);wallLine('x',-5.925,-.15,5.85,Y1,Y1+ROOMH,[],STUDY_WALL);wallLine('x',-12.075,-.15,5.85,Y1,Y1+ROOMH,[],STUDY_WALL);
 door('study',5.925,-9.5,'z',1.0,-Math.PI/2*.95,Y1,false);
+O('서재/러그',()=>floorQ(tex(tRugStudy,1,1),1.1,4.9,-11.0,-7.1,Y1+.012));
 beginObj('서재/책장');for(let i=0;i<3;i++){const z0=-11.6+i*1.6;boxMM(col(0x4a2f25),0,Y1,z0,.45,Y1+2.5,z0+1.5);quad(tex(tBooks,1,2.5),.455,Y1+1.25,z0+.75,1.4,2.4,0,Math.PI/2);}
 solid(0,-11.6,.5,-6.8,Y1);endObj();
-O('서재/책상',()=>{boxMM(tex(tWood,1,.5),2.2,Y1+.74,-11.2,3.8,Y1+.8,-10.3);boxMM(col(0x4a2f25),2.25,Y1,-11.15,2.6,Y1+.74,-10.35);boxMM(col(0x4a2f25),3.4,Y1,-11.15,3.75,Y1+.74,-10.35);solid(2.2,-11.2,3.8,-10.3,Y1);});
-O('서재/의자',()=>armchair(3,Y1,-9.7,Math.PI,col(0x6a4636)));
-O('서재/지구본',()=>{cyl(col(0xc9a24a),4.9,Y1+.45,-11.3,.03,.9);ball(col(0x7a9ab0),4.9,Y1+1.05,-11.3,.4);solid(4.6,-11.6,5.2,-11,Y1);});
+beginObj('서재/남쪽 책장');for(const x0 of[.6,4.0]){boxMM(col(0x4a2f25),x0,Y1,-12,x0+1.4,Y1+2.5,-11.55);quad(tex(tBooks,1,2.5),x0+.7,Y1+1.25,-11.545,1.3,2.4,0,0);solid(x0,-12,x0+1.4,-11.5,Y1);}endObj(); // 창 양옆
+{beginObj('서재/큰 창');const zc=3,hw=.72;boxMM(glow(0xd7ecf8),zc-hw,Y1+.9,-12,zc+hw,Y1+2.65,-11.98);                    // 남쪽 벽의 창 (책상 뒤)
+ for(const k of[-1,1])boxMM(col(0x3e2820),zc+k*hw/3-.03,Y1+.9,-12,zc+k*hw/3+.03,Y1+2.65,-11.93);boxMM(col(0x3e2820),zc-hw,Y1+2.05,-12,zc+hw,Y1+2.09,-11.93);
+ boxMM(col(0x3e2820),zc-hw-.06,Y1+.82,-12,zc+hw+.06,Y1+.9,-11.88);                                                        // 창턱
+ for(const k of[-1,1])boxMM(tex(tCurtainNavy,3,1),zc+k*(hw+.05)-.26,Y1+.15,-11.94,zc+k*(hw+.05)+.26,Y1+2.85,-11.86);endObj();}
+O('서재/책상',()=>{boxMM(tex(tWood,1,.5),2.05,Y1+.74,-10.75,3.95,Y1+.8,-9.75);boxMM(col(0x4a2f25),2.1,Y1,-10.7,2.55,Y1+.74,-9.8);boxMM(col(0x4a2f25),3.45,Y1,-10.7,3.9,Y1+.74,-9.8);solid(2.05,-10.75,3.95,-9.75,Y1);}); // 방 가운데로 내놓음 (뒤에 앉은 사람이 문 쪽을 봄)
+O('서재/의자',()=>armchair(3,Y1,-11.2,0,col(0x2e2624)));                                                                   // 책상 뒤 가죽 의자 (아빠 자리)
+O('서재/탁상 스탠드',()=>{cyl(col(0xc9a24a),2.42,Y1+.97,-10.4,.02,.34);cyl(glow(0xcfc45a),2.42,Y1+1.17,-10.4,.13,.1);});
+O('서재/서류',()=>{boxMM(col(0x2f4a3a),2.6,Y1+.8,-10.6,3.4,Y1+.806,-9.95);                                               // 초록 가죽 깔판
+  boxMM(col(0xf1ece2),2.78,Y1+.806,-10.42,2.99,Y1+.826,-10.12);boxMM(col(0xf1ece2),3.01,Y1+.806,-10.42,3.22,Y1+.826,-10.12); // 펼친 책
+  boxMM(col(0x3a3a3a),3.5,Y1+.8,-10.3,3.82,Y1+.83,-9.95);boxMM(col(0x7a2f2f),3.52,Y1+.83,-10.28,3.8,Y1+.86,-9.99);cyl(col(0x2a201d),2.72,Y1+.86,-10.52,.045,.12);});
+O('서재/안락의자1',()=>armchair(1.95,Y1,-8.2,Math.PI-.3,col(0x2e2624)));O('서재/안락의자2',()=>armchair(4.05,Y1,-8.2,Math.PI+.3,col(0x2e2624))); // 손님 자리 (책상을 봄)
+O('서재/낮은 탁자',()=>{boxMM(tex(tWood,1,1),2.72,Y1+.42,-8.4,3.28,Y1+.46,-7.84);for(const[a,b]of[[2.76,-8.36],[3.24,-8.36],[2.76,-7.88],[3.24,-7.88]])boxMM(col(0x3e2820),a-.025,Y1,b-.025,a+.025,Y1+.42,b+.025);
+  cyl(col(0xcfe0e0),2.92,Y1+.54,-8.12,.05,.16);cyl(col(0xcfe0e0),2.92,Y1+.65,-8.12,.02,.06);cyl(col(0xdfeaea),3.1,Y1+.5,-8.02,.035,.08);solid(2.72,-8.4,3.28,-7.84,Y1);});   // 유리병·잔
+O('서재/지구본',()=>{cyl(col(0xc9a24a),5.3,Y1+.45,-10.5,.03,.9);ball(col(0x7a9ab0),5.3,Y1+1.05,-10.5,.4);solid(5.0,-10.8,5.6,-10.2,Y1);});
 O('서재/스탠드',()=>{cyl(col(0xc9a24a),5.4,Y1+.8,-6.45,.025,1.6);cyl(glow(0xf3dfb8),5.4,Y1+1.65,-6.45,.2,.3);solid(5.2,-6.65,5.6,-6.25,Y1);}); // 카메라 앞을 가리지 않게 반대쪽 구석
 O('서재/그림',()=>painting(tLand,3,Y1+1.9,-6.06,1.0,.7,0));
-pLight(0xffe2b0,.9,7,3,Y1+2.4,-9);
+O('서재/초상화',()=>painting(tPortrait,5.79,Y1+1.85,-7.35,.5,.66,Math.PI/2));O('서재/벽등',()=>sconce(5.8,Y1+1.95,-8.05));
+pLight(0xffe2b0,.7,7,3,Y1+2.4,-9);pLight(0xfff0a8,.55,3,2.5,Y1+1.3,-10.2);pLight(0xffd59a,.4,3,5.5,Y1+1.9,-8.05);
 zone('서재 (임시)',-.2,-12.1,5.9,-5.9,-4,-.5,{p:[.35,Y1+2.75,-6.3],t:[4.2,Y1+.2,-10.2],fov:66});
 endMod();
 // 식당 x6~12 z-18~-12 (거실 남쪽 왼쪽 문) — 모듈: 문 중심 x=9, 거실 남쪽 벽을 따라 x로 움직임
@@ -1727,7 +1751,7 @@ scrEl.addEventListener('wheel',e=>{if(mode!=='edit'||onUI(e))return;
   else if(flyTool()){e.preventDefault();const a=camAng(FLY),s=-e.deltaY*.004,d=[Math.sin(a.yaw)*Math.cos(a.pitch)*s,Math.sin(a.pitch)*s,Math.cos(a.yaw)*Math.cos(a.pitch)*s];for(let i=0;i<3;i++){FLY.p[i]+=d[i];FLY.t[i]+=d[i];}}},{passive:false});
 
 /* ================= 숫자키로 구역 이동 (플레이·편집 둘 다) ================= */
-const JUMPS=[{x:-3.1,y:0,z:2.4},{x:6,y:0,z:1},{x:14.5,y:0,z:1.5},{x:13,y:Y1,z:-9.5},{x:3,y:Y1,z:-8},{x:9,y:Y1,z:-13.3},{x:17,y:Y1,z:-13.3},{x:9,y:Y1,z:-19.6},
+const JUMPS=[{x:-3.1,y:0,z:2.4},{x:6,y:0,z:1},{x:14.5,y:0,z:1.5},{x:13,y:Y1,z:-9.5},{x:4.9,y:Y1,z:-9},{x:9,y:Y1,z:-13.3},{x:17,y:Y1,z:-13.3},{x:9,y:Y1,z:-19.6},
   {x:22,y:Y1,z:-6.5},{x:67,y:0,z:-32.8},{x:90.5,y:0,z:-1.2},{x:120,y:0,z:-3.5}]; // 1 소희방 … 7 손님방, 8 부엌 / 따로 떨어진 공간: 9 가상 공간(현관문 밖), 0 살덩이 방, - 연구소
 function jumpTo(i){
   const n=['소희의 방','2층 복도','2층 로비','거실','서재','식당','손님방','부엌','가상 공간 (현관 밖)','살덩이 방 · 입구','연구소','흑백 호텔 · 복도 1'][i],k=CAMS.findIndex(c=>c.name===n);
@@ -2465,8 +2489,8 @@ const FX={warp:0,tint:0,tintCol:new THREE.Color(.55,.05,.05),grad:0,pulse:0}; //
 const D_FRONT=DOORS.find(d=>d.name==='front'),D_A=DOORS.find(d=>d.name==='hallA'),D_B=DOORS.find(d=>d.name==='hallB'),D_BED=DOORS.find(d=>d.name==='bedroom'),D_STUDY=DOORS.find(d=>d.name==='study'),D_DINING=DOORS.find(d=>d.name==='dining');
 const Lw=(who,t)=>({who,t}),Ln=t=>({t});
 const LINES={
- greet:[Lw('엄마','소희 일어났니? 잘 잤어?'),Lw('미희','늦잠꾸러기~ 좋은 아침.'),Lw('소희','…응. 좋은 아침.'),Lw('엄마','아빠는 벌써 출근하셨어. 엄마는 백화점 좀 다녀올게. 세일 마지막 날이거든.'),Lw('미희','나도 약속 있어서 나가. 점심은 알아서 챙겨 먹어, 소희야.'),Lw('소희','응. 잘 다녀와.')],
- alone:[Lw('소희','…조용하다.'),Lw('소희','아, 배고파. 아침도 못 먹었네.'),Lw('소희','…피자나 시킬까.')],
+ greet:[Lw('엄마','소희 일어났니? 잘 잤어?'),Lw('소희','…응. 좋은 아침.'),Lw('엄마','아빠는 서재에서 일하고 계셔. 언니는 아직 방에 있고.')],   // 2026-12-27 임시: 아무도 나가지 않음 (전: 엄마는 백화점, 미희는 약속으로 외출)
+ alone:[Lw('소희','아, 배고파. 아침도 못 먹었네.'),Lw('소희','…피자나 시킬까.')],
  bell:[Lw('소희','어? 벌써 왔나 봐. 빠르다~')],
  pizza:[Ln('문 앞에 피자 상자가 놓여 있다. 배달원은 보이지 않는다.'),Lw('소희','…잘 먹겠습니다~')],
  ate:[Ln('(소희는 피자를 맛있게 먹었다.)')],
@@ -2490,6 +2514,7 @@ const LINES={
    Lw('엄마','진짜가… 아니야… 우리도…'),Ln('……'),Lw('소희','…가상… 세계.'),Ln('무언가가 맞아떨어진다. 피자. 초인종. 창밖의 눈. 끝없는 복도.'),Lw('미희','…소희야. 벽이… 벽이 비쳐.')],
  holo:[Ln('주변의 모든 것이 홀로그램으로 변한다.')],
  redEye:[Ln('창밖의 눈이 이글거리며 붉어진다.')],
+ dad:[Lw('아빠','…응? 소희구나.'),Lw('아빠','아빠 지금 일하는 중이야. 이따 보자.')],   // 서재에서 일하는 아빠에게 말을 걸면 (임시 대사)
 };
 // 데모: 소희 혼자 헤맴 — 미희와 둘이 하던 대사는 LINES_DUO에 남겨 두고(본편용) 혼잣말로 바꿈
 const LINES_DUO={loopA:LINES.loopA,doorB:LINES.doorB,study:LINES.study,flesh:LINES.flesh};
@@ -2517,7 +2542,7 @@ function garbleText(t,L){const g=GARBLE_ON?STORY.garble*.7:0;if(!g||(L.who&&L.wh
 // ---- NPC (작업실에서 고른 색·키가 이 브라우저에 저장돼 있으면 그대로) ----
 let npcSaved={};try{npcSaved=JSON.parse(localStorage.getItem('sp_npc_v2')||'{}')||{};}catch(e){}
 function npcMake(id,look='basic'){const s=npcSaved[id]||{},c=NPC.build(id,{look,height:s.h,colors:s.c&&s.c[look]});c.root.visible=false;S.add(c.root);c.phase=0;c.sitPh=0;return c;}
-const NPCS={mom:npcMake('mom'),mihee:npcMake('mihee'),momMad:npcMake('mom','poor'),dadMad:npcMake('dad','poor')};if(RMK)for(const k in NPCS){const c=NPCS[k],n={Body:c.body};c.hips.forEach((g,i)=>n['Hip_'+i]=g);c.knees.forEach((g,i)=>n['Knee_'+i]=g);c.shoulders.forEach((g,i)=>n['Shoulder_'+i]=g);c.elbows.forEach((g,i)=>n['Elbow_'+i]=g);c.root.updateMatrixWorld(true);rmkActor(k,n);} // 다듬은 팔다리·손·신발 (블렌더) // 아침의 엄마·미희 / 연구소의 (미쳐버린) 엄마·아빠
+const NPCS={mom:npcMake('mom'),mihee:npcMake('mihee'),momMad:npcMake('mom','poor'),dadMad:npcMake('dad','poor'),dad:npcMake('dad')};if(RMK)for(const k in NPCS){const c=NPCS[k],n={Body:c.body};c.hips.forEach((g,i)=>n['Hip_'+i]=g);c.knees.forEach((g,i)=>n['Knee_'+i]=g);c.shoulders.forEach((g,i)=>n['Shoulder_'+i]=g);c.elbows.forEach((g,i)=>n['Elbow_'+i]=g);c.root.updateMatrixWorld(true);rmkActor(k,n);} // 다듬은 팔다리·손·신발 (블렌더) // 아침의 엄마·미희 / 연구소의 (미쳐버린) 엄마·아빠
 function npcPlace(c,x,fy,z,a){c.root.visible=true;c.root.position.set(x,fy,z);c.root.rotation.y=a;c.apply(0);}
 function npcFace(c,x,z){c.root.rotation.y=Math.atan2(x-c.root.position.x,z-c.root.position.z);}
 // 걷기: 점 [x,z]들을 차례로 지나감. 끝나면 onDone
@@ -2528,6 +2553,15 @@ function npcFrame(dt){for(const w of[...NPCW]){const c=w.c,r=c.root,t=w.pts[w.i]
     if(L<=st){r.position.x=t.x;r.position.z=t.z;w.i++;if(w.i>=w.pts.length){NPCW.splice(NPCW.indexOf(w),1);c.apply(0);if(w.onDone)w.onDone();continue;}}
     else{r.position.x+=dx/L*st;r.position.z+=dz/L*st;r.rotation.y=Math.atan2(dx,dz);}
     c.phase+=dt*w.sp*5.2;c.apply(Math.sin(c.phase)*Math.min(w.sp/2.4,1),Math.abs(Math.cos(c.phase))*.025);}}
+// 서재의 아빠: 책상 뒤 의자에 앉아 일함 (집이 이상해지기 전까지만 — 창밖의 눈이 나타나면 사라짐). 2026-12-27 사용자 요청
+const DAD_SEAT={x:3,z:-10.98,y:.5};   // 의자 앉는 자리 (모듈을 옮기면 같이 움직이게 서재 의자 물건 기준으로 다시 잡음)
+function dadPlace(){const c=NPCS.dad,ch=OBJS.find(o=>o.name==='서재/의자'),dx=ch?ch.g.position.x-ch.orig[0]:0,dz=ch?ch.g.position.z-ch.orig[2]:0;c.root.visible=true;c.root.position.set(DAD_SEAT.x+dx,0,DAD_SEAT.z+dz);c.root.rotation.y=0;
+  Object.assign(c.P,{tilt:.1,hip:-Math.PI/2+.06,knee:Math.PI/2-.1,armL:-.12,armR:.12});c.apply(0);c.root.position.y=Y1+DAD_SEAT.y-c.hips[0].position.y*c.size.scale.y;c.blob.visible=false;
+  SP_DAD.x=c.root.position.x;SP_DAD.z=c.root.position.z+.9;SP_DAD.on=true;}
+function dadHide(){NPCS.dad.root.visible=false;SP_DAD.on=false;}
+function dadFrame(){const c=NPCS.dad;if(!c.root.visible)return;c.apply(0);c.blob.visible=false;const t=T0;
+  for(let k=0;k<2;k++){c.shoulders[k].rotation.x=-.95+.05*Math.sin(t*5.3+k*2.1);c.elbows[k].rotation.x=-1.15+.12*Math.sin(t*7.1+k*1.7);}   // 두 팔을 책상 위에 올리고 글을 씀
+  c.pose.rotation.x=.1+.02*Math.sin(t*.9);c.body.rotation.y=.05*Math.sin(t*.37);}
 // 연구소의 엄마 아빠: 기둥에 기대 바닥에 주저앉아 몸을 흔들며 중얼거림
 function parentsPlace(){for(const[c,x,z,ph]of[[NPCS.momMad,88.9,-3.35,0],[NPCS.dadMad,87.2,-3.3,2]]){c.root.visible=true;c.root.position.set(x,0,z);c.root.rotation.y=0;
     Object.assign(c.P,{hip:-Math.PI/2+.25,knee:.9,armL:-.5,armR:.5});c.sitPh=ph;c.apply(0);c.root.position.y=-c.hips[0].position.y*c.size.scale.y+.08;}}
@@ -2637,6 +2671,7 @@ function holoApply(on){if(on&&!HOLO.list){const skip=new Set([girl,EYE.g,NPCS.mi
 function storySpot(id,x,y,z,r,prompt){const s={id,kind:'story',x,y,z,r,r0:r,seen:0,on:false,prompt,lines:[],lines0:[]};spots.push(s);makeSpotVis(s);return s;}
 const SP_MOUTH=storySpot('mouth',67,0,-2.6,1.5,'[E] 입 안으로'),SP_PARENTS=storySpot('parents',88,0,-3.0,2.2,'[E] 말 걸기');
 SPOT_NAMES.mouth='이빨 입 (살덩이 방)';SPOT_NAMES.parents='엄마 아빠 (연구소)';
+const SP_DAD=storySpot('dad',3,Y1,-10.1,1.3,'[E] 말 걸기');SPOT_NAMES.dad='아빠 (서재)';
 // ---- 흑백 호텔 복도: 장기 되찾기 · 캐비닛에 숨기 (단계와 상관없이 늘 켜져 있음 — 숫자키 = 로 가서 시험) ----
 {const M=window.SP_MODELS&&SP_MODELS.monoHotel;if(M){const{ox,oz}=HOTEL,nm={heart:'심장',eye:'눈',liver:'간'};
   for(const it of M.meta.items){const s=storySpot('organ_'+it.id,it.x+ox,0,it.z+oz,it.r,'[E] '+nm[it.id]+' 되찾기');s.on=true;s.item=it;s.nm=nm[it.id];SPOT_NAMES[s.id]=nm[it.id]+' (흑백 호텔)';HOTEL.spots.push(s);}
@@ -2651,20 +2686,17 @@ function hotelInspect(s){
 
 // ---- 단계별 연출 ----
 const LIVING_EYE=[25,Y1+3.0,-8.8,2.3]; // 거실 동쪽 창 1 바깥
-function stGreet(){setStage('greet');goal('');const m=NPCS.mom,h=NPCS.mihee;
-  cs([{run:()=>{override={p:[7.2,Y1+2.4,-1.9],t:[12.5,Y1+.7,-7.6],fov:56};npcFace(m,P.x,P.z);npcFace(h,P.x,P.z);soheeWalk([[13.2,-7]],1.5);}},{wait:()=>!csWalk}, // 북서쪽 위에서 세 사람을 한 화면에
-    {run:()=>{P.a=Math.atan2(10.4-P.x,-8.2-P.z);npcFace(m,P.x,P.z);npcFace(h,P.x,P.z);}},{say:LINES.greet},
-    {run:()=>{override={p:[12.8,Y1+2.3,-10.5],t:[19.7,Y1+1.1,-6.4],fov:52};npcWalk(m,[[17.4,-6.9],[19.2,-6.5],[22.8,-6.5]],1.6,()=>m.root.visible=false);}}, // 남서쪽에서 현관문을 봄 (계단 난간에 안 가림)
-    {d:.8},{run:()=>npcWalk(h,[[16.6,-6.2],[19.2,-6.5],[22.8,-6.5]],1.65,()=>h.root.visible=false)},
-    {wait:()=>{if(!D_FRONT.target&&m.root.position.x>17.7){D_FRONT.target=1;snd.door();}return !m.root.visible&&!h.root.visible;}},
-    {d:.5},{run:()=>{D_FRONT.target=0;snd.slam();}},{d:.9},{run:()=>{override=null;tpSnap=true;}},{say:LINES.alone}],
+function stGreet(){setStage('greet');goal('');const m=NPCS.mom;   // 2026-12-27: 가족은 나가지 않는다 — 엄마는 거실에 그대로, 미희는 자기 방(복도 문 A), 아빠는 서재
+  cs([{run:()=>{override={p:[7.2,Y1+2.4,-1.9],t:[12.5,Y1+.7,-7.6],fov:56};npcFace(m,P.x,P.z);soheeWalk([[13.2,-7]],1.5);}},{wait:()=>!csWalk}, // 북서쪽 위에서 둘을 한 화면에
+    {run:()=>{P.a=Math.atan2(10.4-P.x,-8.2-P.z);npcFace(m,P.x,P.z);}},{say:LINES.greet},{run:()=>{override=null;tpSnap=true;}},{d:.5},{say:LINES.alone}],
     ()=>{setStage('order');phoneShow();goal('피자를 주문하자 (E)');});}
+function familyHide(){dadHide();NPCS.mom.root.visible=false;}   // 집이 이상해지는 순간(삐 소리) 가족이 사라진다
 function storyAfterOrder(){cs([{d:.5},{run:()=>snd.bell()},{d:1.1},{say:LINES.bell}],()=>{setStage('deliver');goal('현관문에서 피자를 받자');});}
 function stDeliver(){goal('');cs([{run:()=>{override={p:[15.2,Y1+2.3,-3.4],t:[19.8,Y1+.9,-6.6],fov:50};D_FRONT.target=1;snd.door();pizzaAt(21.2,Y1+.02,-6.5,false);P.a=Math.PI/2;}},{d:1.3},{say:LINES.pizza},
     {d:.6,f:k=>setFade(k)},{run:()=>{D_FRONT.target=0;PIZZA.g.visible=false;}},{say:LINES.ate},
     {run:()=>{Object.assign(P,{x:10.6,z:-6.5,a:Math.PI/2});override=null;tpSnap=true;pizzaAt(9.8,Y1+.46,-6.5,true);}},{d:.8,f:k=>setFade(1-k)},{say:LINES.full},{d:1.2}],stHeadache);}
-function stHeadache(){setStage('eat');goal('');cs([{run:()=>snd.beep(.35)},{d:2.6,f:k=>{FX.warp=k*.55;FX.tint=k*.22;}},{run:()=>{STORY.garble=.1;}},{say:LINES.beep},{d:.8}],stEye);}
-function stEye(){setStage('eye');goal('');
+function stHeadache(){setStage('eat');goal('');cs([{run:()=>snd.beep(.35)},{d:2.6,f:k=>{FX.warp=k*.55;FX.tint=k*.22;}},{run:()=>{STORY.garble=.1;familyHide();}},{say:LINES.beep},{d:.8}],stEye);}
+function stEye(){setStage('eye');goal('');dadHide();
   cs([{run:()=>{livingGlass(true);eyeShow(...LIVING_EYE);soheeWalk([[10.6,-9.0],[16.4,-8.8]],1.4);}},{wait:()=>!csWalk}, // 소파 남쪽으로 돌아서 창 앞으로 (소파를 안 뚫게)
     {run:()=>{P.a=Math.PI/2;override={p:[13.6,Y1+1.4,-8.3],t:[20,Y1+2.2,-8.8],fov:42};}},{d:1.6},{say:LINES.eye}, // 낮은 구도: 창 위쪽은 화면 밖, 눈이 창 가운데
     {run:()=>{override=null;tpSnap=true;Object.assign(P,{x:16.8,z:-7.8,a:Math.atan2(20-16.8,-6.5+7.8)});}}], // 연출이 끝나면 현관문이 보이는 거실 오른쪽 자리에서 시작
@@ -2722,6 +2754,7 @@ function stEnd(){SP_PARENTS.on=false;setStage('end');const h=NPCS.mihee;
     {d:1.6,f:k=>setFade(k)},{run:()=>{snd.rumble(0);snd.beep(0);endCard('…창밖의 눈이 이글거리며 붉어진다.');}}],()=>{control=false;});}
 // 조사 지점을 이야기가 가로채는 경우 (참을 돌려주면 기본 동작 안 함)
 function storyInspect(s){const st=STORY.stage;
+  if(s.id==='dad'){say(LINES.dad);return true;}
   if((s.item||s.hide)&&hotelInspect(s))return true; // 흑백 호텔 복도: 장기·캐비닛
   if(s.id==='brick_exit'){stHotel();return true;}
   if(s.id==='hotel_exit'){if(HOTEL.got<3)say(LINES.hotelLocked);else stStairs();return true;} // 장기 3개를 다 되찾아야 열림
@@ -2737,7 +2770,7 @@ function monPathTarget(){const reg=fy=>fy<Y1+.25?0:fy<-.1?1:2,rm=reg(mon.y),rp=r
   if(rp>rm)return rm===0?{x:14.5,z:-5.8}:{x:14.5,z:-.7};   // 올라감: 계단 첫 단 → 계단 꼭대기(로비)
   return rm===2?{x:14.5,z:-1.6}:{x:14.5,z:-6.8};}          // 내려감: 계단 첫 단 → 거실
 // 매 프레임: 연출·NPC·미희·눈·백룸 깜빡임, 그리고 단계 넘어가는 조건
-function storyFrame(dt){csFrame(dt);npcFrame(dt);folFrame(dt);eyeFrame();brFrame();parentsFrame();
+function storyFrame(dt){csFrame(dt);npcFrame(dt);folFrame(dt);eyeFrame();brFrame();parentsFrame();dadFrame();
   gridG.visible=STORY.br||mode==='edit';porchG.visible=!STORY.br;
   // 창밖의 눈이 보고 있는 동안 (거실 동쪽): 두통이 심해짐
   const gazed=EYE.on&&STORY.stage!=='end'&&P.fy<-3&&P.x>11&&P.x<20.2&&P.z>-12&&P.z<-1;STORY.gaze+=((gazed?1:0)-STORY.gaze)*Math.min(1,dt*1.5);
@@ -2759,15 +2792,15 @@ function storyReset(){hotelReset();SP_BRICK.on=SP_HOTELX.on=false;STORY.hideGirl
   Object.assign(FX,{warp:0,tint:0,grad:0,pulse:0});FX.tintCol.setRGB(.55,.05,.05);
   if(STORY.br)brApply(false);STORY.dark=false;if(HOLO.on)holoApply(false);farRooms(true);
   eyeHide();livingGlass(false);if(labWin&&labWin.userData.mat0)labWin.material=labWin.userData.mat0;PIZZA.g.visible=false;SP_MOUTH.on=SP_PARENTS.on=false;FOL.on=false;
-  for(const c of Object.values(NPCS))c.root.visible=false;npcPlace(NPCS.mom,10.4,Y1,-9.6,Math.atan2(14.5-10.4,-6.8+9.6));npcPlace(NPCS.mihee,8.7,Y1,-4.7,Math.atan2(9.8-8.7,-6.3+4.7));
-  D_FRONT.locked=true;D_FRONT.lines=[{t:'현관문. 지금은 나갈 일이 없다.'}];D_A.locked=D_B.locked=true;D_A.lines=[{t:'잠겨 있다.'}];D_B.lines=[{t:'잠겨 있다.'}];
+  for(const c of Object.values(NPCS))c.root.visible=false;npcPlace(NPCS.mom,10.4,Y1,-9.6,Math.atan2(14.5-10.4,-6.8+9.6));dadPlace();
+  D_FRONT.locked=true;D_FRONT.lines=[{t:'현관문. 지금은 나갈 일이 없다.'}];D_A.locked=D_B.locked=true;D_A.lines=[{t:'언니 방이다.'}];D_B.lines=[{t:'잠겨 있다.'}];
   mon.lose=0;mon.grace=0;goal('방을 둘러보고 거실로 내려가자');}
 // 개발용: 단계로 바로 가기 (그 단계까지 일어난 일은 전부 일어난 것으로)
 function storyGoto(i){if(!started)start();if(seq)skipSeq();dlg=null;$('#dlg').hidden=true;setFade(0);$('#hud').classList.remove('off');$('#info').classList.remove('off');
   storyReset();for(const d of DOORS)d.open=d.target=0;monHome();$('#over').hidden=true;control=true;
   duvet.scale.set(.41,1.4,1);duvet.position.x=duvet0.x+.45;duvet.position.y=duvet0.y+.03;
   const at=(x,y,z,a)=>{Object.assign(P,{x,y,fy:y,z,a,tilt:0,hip:0,armL:-REST,armR:REST});tpSnap=true;},n=ST[i];
-  if(i>=2)NPCS.mom.root.visible=NPCS.mihee.root.visible=false;                               // 가족은 나갔음
+  if(i>=4)familyHide();                                                                        // 집이 이상해진 뒤로는 가족이 없음
   if(i>=4&&i<=7)pizzaAt(9.8,Y1+.46,-6.5,true);                                                // 피자는 먹었음
   if(i>=5&&i<=7){STORY.garble=.1;snd.beep(.35);FX.warp=.5;FX.tint=.22;}                       // 두통
   if(i>=6&&i<=7){livingGlass(true);eyeShow(...LIVING_EYE);}                                   // 창밖의 눈
