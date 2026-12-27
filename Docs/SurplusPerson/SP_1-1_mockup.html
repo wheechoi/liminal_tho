@@ -2734,7 +2734,7 @@ const ST_KO={wake:'1 기상 — 소희의 방',breakfast:'2 아침 식사 — �
   avoid:'10 눈을 피해 현관으로',chase:'11 잠긴 현관 — 괴물 추격',backrooms:'12 텅 빈 집 (백룸)',grid:'13 현관 밖 — 무한 그리드',search:'14 혼자 문을 열며 헤매기',
   flesh:'15 살덩이 방 → 입 안',brick:'16 벽돌 복도',hotel:'17 흑백 호텔 — 장기 되찾기',stairs:'18 어둠 속 계단 → 떨어짐',end:'19 데모 끝 — 인큐베이터에서 눈뜸'};
 // bf 0 엄마와 대화 전 · 1 먹으러 가는 중 · 2 먹음 / fruit 0 · 1 부탁받음 · 2 꺼냄 · 3 갖다줌 / pic 0 · 1 액자가 바뀜 · 2 하나 살펴봄(자유) · 3 엄마에게 물어봄(자유) / flick 2층 깜빡임을 봄
-// ward 0 · 1 옷을 골라 달라는 부탁 · 2 텅 빈 옷장을 봄 · 3 복도 혼잣말 / dz 어지러움 연출을 봄 / void 창밖이 검음 / wall 가족이 벽을 보고 섬 / wM·wMom·wDad·wWin 벽을 보는 언니·엄마·아빠, 거실 창을 확인함
+// ward 0 · 1 옷을 골라 달라는 부탁 · 2 텅 빈 옷장을 봄 · 3 복도 혼잣말 / dz 어지러움 연출을 봄 / void 창밖이 검음 (언니 방에서 복도로 나온 순간부터) / wall 가족이 벽을 보고 섬 / wM·wMom·wDad·wWin 벽을 보는 언니·엄마·아빠, 거실 창을 확인함
 const STORY0={bf:0,sawFeast:0,ate:0,hiDad:0,hiMihee:0,fruit:0,sawEmpty:0,pic:0,flick:0,ward:0,dz:0,void:0,wall:0,wM:0,wMom:0,wDad:0,wWin:0};
 const STORY=Object.assign({i:0,stage:'wake',br:false,dark:false,mon:false,monPersist:false,gaze:0,doneA:0,doneB:0,seenStudy:0,seenGuest:0,garble:0},STORY0);
 const FX={warp:0,tint:0,tintCol:new THREE.Color(.55,.05,.05),grad:0,pulse:0}; // 이야기 연출 효과 (구역 톤 위에 얹음)
@@ -3083,7 +3083,7 @@ const CAM_WIN={p:[1.2,1.9,3.2],t:[-2.6,1.3,6.0],fov:52};   // 창 쪽을 비추�
 function stDizzy(){STORY.dz=1;goal('');
   cs([{run:()=>{D_BED.target=0;wardOpen(false);soheeWalk([[2.6,1.5],[2.1,2.2],[2.4,2.9]],.7);}},{d:2.4,f:k=>{FX.warp=.5*Math.sin(k*Math.PI);P.tilt=.14*Math.sin(k*Math.PI*3);}},{wait:()=>!csWalk},
     {run:()=>{P.tilt=0;FX.warp=.06;}},{say:LINES.dizzy},{d:2.4,f:k=>{P.a=-2.2+Math.sin(k*Math.PI*2)*1.3;}},{say:LINES.strange},
-    {run:()=>{snd.beep(.35);snd.birds(0);voidSet(true);curtOpen(true);wallFamily();}},   // 커튼도 걷혀 있다 (검은 창밖이 보이게){d:1.6,f:k=>{FX.warp=.06+k*.16;FX.tint=k*.1;}},{say:LINES.beep},
+    {run:()=>{snd.beep(.35);snd.birds(0);voidSet(true);curtOpen(true);wallFamily();}},   // 창밖은 복도에 나올 때 이미 검어져 있음. 여기서 커튼이 걷혀 검은 창밖이 드러남{d:1.6,f:k=>{FX.warp=.06+k*.16;FX.tint=k*.1;}},{say:LINES.beep},
     {run:()=>{D_BED.locked=true;D_BED.lines=[{t:'…창밖이 이상하다. 먼저 확인하자.'}];}}],()=>{setStage('eye');STORY.garble=.1;goal('창밖을 살펴보자');});}
 // 소희 방 창: 검은 바깥에 붉은 눈알 하나 → 뒷걸음질 → 가족을 부르러
 function stRoomEye(){goal('');
@@ -3195,7 +3195,7 @@ function storyFrame(dt){csFrame(dt);npcFrame(dt);folFrame(dt);eyeFrame();brFrame
   else if(STORY.fruit===1&&din&&!STORY.sawEmpty){STORY.sawEmpty=1;say(LINES.cleared);}               // 과일 가지러 와 보니 식탁이 비어 있음
   else if(st==='fruit'&&STORY.fruit===2&&STORY.hiDad&&!STORY.pic&&inLiving()){STORY.pic=1;picsReal(true);famUpdate();}   // 과일을 챙겨 거실을 밟는 순간 액자 넷이 바뀐다 (응접실에 건 것도 이때 — 다이닝룸에서 응접실이 보이므로 그 전에는 안 바뀜). 알림 없이 조용히
   else if(st==='frames'&&!STORY.flick&&P.fy>-.05&&P.z>-.7&&P.x>11.5)stFlicker();                                             // 2층에 올라서면 잠깐 백룸으로 깜빡
-  else if(st==='odd'&&STORY.ward===2&&P.fy>-.5&&P.x>4.3&&P.x<12&&P.z>0&&P.z<1.85){STORY.ward=3;setStage('dizzy');say(STORY.pic>=2?LINES.hall:LINES.hallNoPic,()=>goal('내 방에 가서 좀 쉬자'));}   // 언니 방에서 나와 복도에서 혼잣말
+  else if(st==='odd'&&STORY.ward===2&&P.fy>-.5&&P.x>4.3&&P.x<12&&P.z>0&&P.z<1.85){STORY.ward=3;setStage('dizzy');voidSet(true);snd.birds(0);say(STORY.pic>=2?LINES.hall:LINES.hallNoPic,()=>goal('내 방에 가서 좀 쉬자'));}   // 언니 방에서 나와 복도에서 혼잣말. 이 순간부터 집의 모든 창밖이 검다 (새소리도 끊김)
   else if(st==='dizzy'&&!STORY.dz&&P.fy>-.5&&P.x<3.3&&P.x>-4&&P.z>0&&P.z<6)stDizzy();                                                       // 내 방에 들어서면 비틀
   else if(st==='walls'&&!STORY.wM&&P.fy<-.3&&P.fy>Y1+.1){Object.assign(P,{x:14.5,z:-.5,y:0,fy:0});say(LINES.sisFirst);}                     // 언니부터 보고 내려감
   else if(st==='backrooms'&&P.x>20.3)stGrid();   // 현관문 밖으로 한 걸음 → 암전 → 그리드 세계로 (카메라·자리 모두 바뀜)
@@ -3240,7 +3240,7 @@ function storyGoto(i){if(!started)start();if(seq)skipSeq();dlg=null;$('#dlg').hi
     case 'fruit':at(6.5,0,3.3,0);STORY.sawFeast=1;stGreetStart();STORY.hiMihee=1;STORY.fruit=1;feastShow(false);D_A.target=D_A.open=1;famUpdate();break;   // 언니가 과일을 부탁한 직후 (언니 방 안)
     case 'frames':at(17.5,Y1,-.3,Math.PI);morn(2,0,{flick:0,ward:0,dz:0});picsReal(false);setStage('fruit');famUpdate();break;                          // 과일을 꺼내 다이닝룸을 나서는 참 (거실에 들어서면 액자가 바뀜)
     case 'odd':at(6.5,0,3.0,0);morn(3,3,{flick:1,ward:1});setStage('odd');SP_WARD.on=true;goal('언니 옷장을 열어 보자');break;   // 과일 이야기를 마친 직후 (언니 방 안)
-    case 'dizzy':at(6.5,0,1.0,-Math.PI/2);morn(3,3,{flick:1,ward:3,dz:0});setStage('dizzy');goal('내 방에 가서 좀 쉬자');break;   // 복도에서 혼잣말을 마친 뒤
+    case 'dizzy':at(6.5,0,1.0,-Math.PI/2);morn(3,3,{flick:1,ward:3,dz:0});voidSet(true);snd.birds(0);setStage('dizzy');goal('내 방에 가서 좀 쉬자');break;   // 복도에서 혼잣말을 마친 뒤
     case 'eye':at(2.4,0,2.9,-2.2);setStage('eye');D_A.target=D_A.open=0;D_BED.locked=true;D_BED.lines=[{t:'…창밖이 이상하다. 먼저 확인하자.'}];goal('창밖을 살펴보자');break;   // 경고음이 울린 직후 (내 방)
     case 'walls':at(.5,0,3.6,Math.atan2(-3.2,2.4));setStage('walls');wallsGoal();break;                              // 창밖의 눈을 본 직후
     case 'avoid':at(16.8,Y1,-7.8,Math.atan2(3.2,1.3));setStage('avoid');goal('눈을 피해 밖으로 나가자 — 현관문');break;
