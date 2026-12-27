@@ -109,7 +109,8 @@ kbd{font-family:var(--f-text);font-size:12px;color:var(--ink);border:1px solid v
 .gameover b{font-size:7cqw;font-weight:700;letter-spacing:.2em}
 .gameover small{font-size:2.2cqw;color:#d9a9a0}
 /* 이야기 진행: 목표 줄 (화면 왼쪽 위) · 스마트폰 · 엔딩 카드 */
-.goal{position:absolute;left:2.4cqw;top:2.2cqh;font-size:2.1cqw;color:var(--ink);background:rgba(26,19,19,.72);padding:.5cqh 1.4cqw;border-left:.5cqw solid var(--rose);pointer-events:none;max-width:60cqw;line-height:1.5}
+.zone{position:absolute;left:2.4cqw;top:2.2cqh;font-family:var(--f-display);font-size:2.3cqw;letter-spacing:.06em;color:var(--ink);background:rgba(26,19,19,.72);padding:.4cqh 1.4cqw;pointer-events:none;white-space:nowrap;line-height:1.5} /* 소희가 서 있는 구역 이름 (화면 왼쪽 위). 목표 글은 그 아래 */
+.goal{position:absolute;left:2.4cqw;top:8.6cqh;font-size:2.1cqw;color:var(--ink);background:rgba(26,19,19,.72);padding:.5cqh 1.4cqw;border-left:.5cqw solid var(--rose);pointer-events:none;max-width:60cqw;line-height:1.5}
 .phone{position:absolute;inset:0;display:flex;justify-content:center;align-items:center;background:rgba(0,0,0,.35);z-index:5}
 .phone .ph{height:80cqh;aspect-ratio:9/16;background:#0e0c0c;border:.6cqw solid #2a2424;border-radius:3.6cqw;box-shadow:0 0 0 .3cqw #000,0 2cqh 6cqh rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden;font-family:var(--f-text)}
 .phone .ph-bar{height:3.4cqh;background:#1b1716;color:#8a7d72;font-size:1.5cqw;display:flex;justify-content:space-between;align-items:center;padding:0 2cqw;flex:none}
@@ -173,6 +174,7 @@ kbd{font-family:var(--f-text);font-size:12px;color:var(--ink);border:1px solid v
   <canvas id="game" width="480" height="360" aria-label="게임 화면"></canvas>
   <div class="hud off" id="hud">
     <div class="prompt" id="prompt" hidden>[E] 조사</div>
+    <div class="zone" id="zoneName">소희의 방, 아침</div>
     <div class="goal" id="goal" hidden></div>
   </div>
   <div class="phone" id="phone" hidden>
@@ -1555,9 +1557,13 @@ let camCut=0,lastShot=null; // 구도가 바뀔 때마다 1씩 증가 (이동 �
 function place(s){cam.position.set(...s.p);cam.lookAt(...s.t);cam.fov=s.fov;cam.updateProjectionMatrix();}
 // 구역별 고정 카메라: 소희가 들어선 구역의 카메라로 바로 컷 (로딩 없음). 구역 경계(문턱)에서는 직전 구역 유지
 let zoneNow=null;
+function zoneAt(x,z,fy){let hit=null,ha=1e9;for(const q of ZONES)if(x>=q.x0&&x<=q.x1&&z>=q.z0&&z<=q.z1&&fy>=q.ymin&&fy<=q.ymax){const a=(q.x1-q.x0)*(q.z1-q.z0);if(a<ha){ha=a;hit=q;}}return hit;}
+// 문 너머 구역 이름: 문 가운데에서 소희 반대쪽으로 1m 떨어진 자리의 구역 (문 열기 안내에 같이 띄움. 2026-12-27 사용자 요청). 현관문 밖은 '집 밖'
+function doorZoneName(d){const b=d.block,mx=(b[0]+b[2])/2,mz=(b[1]+b[3])/2,nx=(b[2]-b[0])<(b[3]-b[1])?1:0,nz=1-nx,s=((P.x-mx)*nx+(P.z-mz)*nz)>0?-1:1;
+  if(d.name==='front'&&s>0)return '집 밖';const q=zoneAt(mx+s*nx,mz+s*nz,d.y);return q?(q.label||q.name):'';}
 function curZone(){   // 구역이 겹치면 더 좁은 구역이 이긴다 (2026-12-27: 전에는 목록에서 앞선 구역이 이겨서, 저장된 순서가 바뀌면 거실 구역이 계단 구역을 가렸다)
-  let hit=null,ha=1e9;for(const z of ZONES)if(P.x>=z.x0&&P.x<=z.x1&&P.z>=z.z0&&P.z<=z.z1&&P.fy>=z.ymin&&P.fy<=z.ymax){const a=(z.x1-z.x0)*(z.z1-z.z0);if(a<ha){ha=a;hit=z;}}
-  if(hit&&hit!==zoneNow){zoneNow=hit;$('#placeName').textContent='1-1 · '+(hit.label||hit.name);}
+  const hit=zoneAt(P.x,P.z,P.fy);
+  if(hit&&hit!==zoneNow){zoneNow=hit;$('#placeName').textContent='1-1 · '+(hit.label||hit.name);$('#zoneName').textContent=hit.label||hit.name;}   // 화면 왼쪽 위에도 지금 구역 이름 (2026-12-27 사용자 요청)
   return zoneNow;}
 function updateCam(dt){
   if(editing){hide.visible=ext.visible=true;S.background=SKY;place(CAMS[sel].ref);return;} // 카메라 도구: 고른 카메라로 보기
@@ -3370,7 +3376,7 @@ function frame(dt){T0+=dt;keyWatch();
   clkMesh.visible=!ringing||(T0%.5)<.3;
   for(const d of DOORS){d.open+=(d.target-d.open)*Math.min(1,dt*5);d.leaf.rotation.y=d.swing*d.open;if(d.leaf2)d.leaf2.rotation.y=-d.swing*d.open;}
   const ns=control&&!dlg?nearSpot():null;$('#prompt').hidden=!ns;
-  if(ns)$('#prompt').textContent=ns.prompt||(ns.kind==='door'?'[E] 문 열기':'[E] 조사');
+  if(ns){const zn=ns.kind==='door'?doorZoneName(ns.door):'';$('#prompt').textContent=ns.prompt||(ns.kind==='door'?'[E] 문 열기'+(zn?' — '+zn:''):'[E] 조사');}
   drawDlg(dt);
   updateCam(dt);updateChip();updateSpotVis();
   const tz=toneZoneNow();if(tz!==lastToneZ){lastToneZ=tz;applyTone();} // 구역이 바뀌면 (카메라 컷) 톤도 같이
