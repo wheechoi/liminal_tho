@@ -487,7 +487,7 @@ const ASSET_META={
   '소희방/안락의자':['안락의자 (소희방)','SP_Armchair_Sohee','거실'],'소희방/둥근 탁자':['둥근 탁자','SP_RoundTable','거실'],'소희방/스탠드':['플로어 스탠드 (소희방)','SP_FloorLamp_Bedroom','거실'],
   '소희방/화분':['화분 (소희방)','SP_Plant_Bedroom','거실'],'소희방/러그':['타원 러그 (소희방)','SP_Rug_Oval_Bedroom','거실'],'소희방/샹들리에':['샹들리에 (작은)','SP_Chandelier_Small','거실'],
   '소희방/방문':['방문 (옆벽)','SP_Door_Side','문·창'],
-  '복도/러너':['복도 러너','SP_Runner_Hall','거실'],'복도/콘솔':['콘솔 (복도)','SP_Console_Hall','거실'],'복도/풍경화':['풍경화 (복도)','SP_Painting_Landscape_Hall','벽'],
+  '복도/러너':['복도 카펫','SP_Carpet_Hall','거실'],'복도/콘솔':['콘솔 (복도)','SP_Console_Hall','거실'],'복도/풍경화':['풍경화 (복도)','SP_Painting_Landscape_Hall','벽'],
   '복도/초상화':['초상화 (복도)','SP_Painting_Portrait_Hall','벽'],'복도/벽등1':['벽등 (복도)','SP_WallSconce_Hall','벽'],'복도/벽등2':['벽등 (복도)','SP_WallSconce_Hall','벽'],
   '복도/문 A':['방문','SP_Door','문·창'],'복도/문 B':['방문','SP_Door','문·창'],
   '로비/난간':['로비 난간','SP_Railing_Lobby','구조'],'로비/큰 그림':['큰 풍경화 (로비)','SP_Painting_Lobby','벽'],'로비/콘솔':['콘솔 (로비)','SP_Console_Lobby','거실'],
@@ -664,8 +664,8 @@ const tParquet=T(32,32,(g,w,h)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++){const 
 const tBooks=T(32,32,(g,w,h)=>{const cs=['#7e3b3b','#3b4f6e','#5e7a48','#b8964f','#4a2f25','#9b4f57','#e6dcc6'];
   for(let row=0;row<2;row++){let x=0,i=row*5;while(x<w){const bw=2+(noise(x,row,13)*3|0),bh=11+(noise(x,row,14)*4|0);g.fillStyle=cs[i++%cs.length];g.fillRect(x,row*16+16-bh,bw,bh);x+=bw;}
     g.fillStyle='#3e2820';g.fillRect(0,row*16+15,w,1);}jit(g,w,h,15,.06);});
-// 복도 러너: 긴 쪽(가로)으로 까는 무늬 — 가운데는 카펫 색으로 꽉 채우고, 양옆 가장자리에만 줄 (2026-12-27: 무늬가 가로세로 뒤집혀 네모 조각처럼 늘어나 보이던 것 고침)
-const tRunner=T(32,32,(g,w,h)=>{g.fillStyle='#9b4f57';g.fillRect(0,0,w,h);g.fillStyle='#e8d9c2';g.fillRect(0,1,w,1);g.fillRect(0,h-2,w,1);g.fillStyle='#6c2e35';g.fillRect(0,3,w,1);g.fillRect(0,h-4,w,1);jit(g,w,h,16,.05);});
+// 복도 카펫: 복도 바닥 전체를 덮는 빨간 카펫 (2026-12-27 사용자 요청 — 가운데 러너 대신 바닥 전체)
+const tRunner=T(32,32,(g,w,h)=>{g.fillStyle='#9b4f57';g.fillRect(0,0,w,h);jit(g,w,h,16,.07);});
 
 // 벽: 선(축 방향, 위치 c) 위에 두께 TT로 세운다. holes=[[시작,끝,문 높이]]
 function wseg(axis,c,a0,a1,y0,y1,tint){if(a1-a0<.01||y1-y0<.01)return;const m=tint?lam({map:tWall((a1-a0)/.8,(y1-y0)/1.6),color:tint}):wallMat(a1-a0,y1-y0);
@@ -829,7 +829,7 @@ zone('소희의 방, 아침',-4.2,-.2,4.05,6.2,-1,2,null); // 카메라 = SH.cor
 // ---- 2층 복도 x4.15~12 z0~2 ----
 walk(4.15,0,12,2,0);
 floorQ(tex(tParquet,8,2),4.15,12,0,2,0);ceilQ(4.15,12,0,2,HH);
-O('복도/러너',()=>floorQ(tex(tRunner,10,1),4.7,11.6,.65,1.35,.011));
+O('복도/러너',()=>floorQ(tex(tRunner,16,4),4.15,12,0,2,.011));
 wallLine('x',-.075,4.15,12,0,HH);
 wallLine('x',2.075,4.15,12,0,HH,[[6,7,2.2],[9,10,2.2]]);
 door('hallA',6,2.075,'x',1.0,-Math.PI/2*.95,0,true,[{t:'잠겨 있다.'}]); // 복도 반대쪽(북쪽)으로 열림. 이야기 뒷부분에서 열림 (문 너머 = 또 복도 / 괴물)
