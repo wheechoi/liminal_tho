@@ -636,7 +636,7 @@ O('소희방/화장대 장식',()=>{const dk=col(0xf1e9da),gd=col(0xc9a24a);
   for(const z0 of[.52,1.46]){boxMM(col(0xf1e9da),-3.93,.76,z0,-3.62,.93,z0+.22);boxMM(col(0xe9dfcc),-3.62,.79,z0+.02,-3.61,.9,z0+.2);ball(gd,-3.6,.845,z0+.11,.035);}
   boxMM(col(0xf6f0e2),-3.86,.76,.86,-3.5,.766,1.34);cyl(col(0xcfe0e0),-3.74,.83,1.0,.03,.13);cyl(col(0xe7b8c0),-3.66,.81,1.22,.035,.09);ball(gd,-3.74,.91,1.0,.04);
   boxMM(gd,-3.9,.93,.56,-3.88,1.12,.7);boxMM(gd,-3.9,.93,1.5,-3.88,1.12,1.64);});
-O('소희방/벽등1',()=>sconce(-3.93,1.75,.38));O('소희방/벽등2',()=>sconce(-3.93,1.75,1.82));
+O('소희방/벽등1',()=>sconce(3.93,1.75,2.93));O('소희방/벽등2',()=>sconce(3.93,1.75,4.41));   // 화장대를 동쪽 벽으로 옮긴 자리(OBJ_BAKE)에 맞춰 거울 양옆 (2026-12-27)
 O('소희방/의자',()=>{cyl(col(0xe6d8b8),-3.0,.22,1.1,.2,.44);addSolid([-3.2,.9,-2.8,1.3]);});
 // 서랍장 + 꽃
 beginObj('소희방/서랍장');
@@ -676,7 +676,7 @@ for(const[x,z,s]of[[-6.5,9.5,1.1],[3.5,13.5,1.3],[-1.5,15,.9]]){cyl(col(0x6a4636
 // 조명
 S.add(new THREE.AmbientLight(0xd8c4b4,0.62));
 const sun=new THREE.DirectionalLight(0xfff1d6,0.55);sun.position.set(-1.5,6,9);S.add(sun);
-for(const[c,i,d,x,y,z]of[[0xe6f1ff,.9,5,-2.7,1.9,5.2],[0xffe2b0,.8,7,.2,2.5,2.6],[0xffd59a,.7,3,-3.6,1.1,4.9],[0xffd59a,.6,3.5,3.5,1.6,.4],[0xffd59a,.55,2.6,-3.5,1.8,1.1]]){const l=new THREE.PointLight(c,i,d,1);l.position.set(x,y,z);S.add(l);}
+for(const[c,i,d,x,y,z]of[[0xe6f1ff,.9,5,-2.7,1.9,5.2],[0xffe2b0,.8,7,.2,2.5,2.6],[0xffd59a,.7,3,-3.6,1.1,4.9],[0xffd59a,.6,3.5,3.5,1.6,.4],[0xffd59a,.55,2.6,3.5,1.8,3.67]]){const l=new THREE.PointLight(c,i,d,1);l.position.set(x,y,z);S.add(l);}
 
 /* ================= 집 나머지: 2층 복도·로비·계단 → 1층 거실 + 방 3개 (전부 한 장면, 로딩 없음) =================
    배치(위에서 본 모습, x=동쪽, z=북쪽)
@@ -1258,7 +1258,9 @@ function rebuildSol(){SOL=solids.slice();for(const o of OBJS){if(o.removed||!o.g
 // 저장된 물건 편집값 불러오기 (이 브라우저에만 저장됨)
 // 직접 조정해서 확정한 가구 배치 (= 새 기본값, '원래대로'도 여기로 돌아옴)
 const OBJ_BAKE={'소희방/침대':{p:[-3.03,0,3.5],ry:0,s:[1,1,1]},'소희방/협탁':{p:[-3.61,0,5.73],ry:0,s:[1,1,1]},
-  '거실/안락의자1':{p:[8,-3.6,-8.6],ry:-135,s:[1,1,1]},'거실/안락의자2':{p:[8,-3.6,-4.4],ry:105,s:[1,1,1]}}; // 2026-10-21
+  '거실/안락의자1':{p:[8,-3.6,-8.6],ry:-135,s:[1,1,1]},'거실/안락의자2':{p:[8,-3.6,-4.4],ry:105,s:[1,1,1]}, // 2026-10-21
+  '소희방/화장대':{p:[3.68,0,3.67],ry:-180,s:[1,1,1]},'소희방/화장대 장식':{p:[3.79,.76,3.66],ry:-180,s:[1,1,1]},'소희방/의자':{p:[2.99,0,3.44],ry:0,s:[1,1,1]},
+  '소희방/안락의자':{p:[-1.85,0,.61],ry:120,s:[1,1,1]},'소희방/둥근 탁자':{p:[-1.91,0,1.54],ry:0,s:[1.21,1.21,1.21]}}; // 2026-12-27 사용자가 편집 모드에서 옮긴 자리 (화장대를 동쪽 벽으로)
 for(const o of OBJS){const b=OBJ_BAKE[o.name];if(!b)continue;o.def=jcopyB(b);o.g.position.set(...b.p);o.g.rotation.y=b.ry*D2R;o.g.scale.set(...b.s);}
 // 다듬은 모양: 위에서 기본 자리가 바뀐 물건은 만들 때 짝이 안 맞았으니 이제 다시 맞춘다 (보관함의 본도 새 모양으로)
 function rmkRetry(){if(!RMK)return;const miss=RMK_STAT.miss.splice(0);S.updateMatrixWorld(true);for(const nm of miss){const i=OBJS.findIndex(o=>o.name===nm),o=OBJS[i];if(!o){RMK_STAT.miss.push(nm);continue;}
