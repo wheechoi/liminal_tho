@@ -889,7 +889,7 @@ solid(5.85,-1.2,6.6,-.95,Y1);solid(12.6,-1.2,16.4,-.95,Y1);solid(19.4,-1.2,20.15
 
 // ---- 1층 응접실 x6~20 z-1~4.5 (거실 북쪽, 계단 뒤·2층 아래. 거실의 절반 크기) ----
 walk(6,-1.2,20,4.5,Y1);
-floorQ(tex(tChecker,7,2.75),6,20,-1,4.5,Y1);ceilQ(6,20,-1,4.5,-.32);
+floorQ(tex(tChecker,7,2.75),6,20,-1,4.5,Y1);ceilQ(6,20,-1,4.5,-.4);
 wallLine('z',5.925,-1.15,4.65,Y1,-.3);wallLine('x',4.575,5.85,20.15,Y1,-.3);wallLine('z',20.075,-.925,4.65,Y1,-.3);
 {let n=0;const win=(axis,c,a,hw)=>{beginObj('응접실/큰 창'+(++n));const y0=Y1+.8,y1=Y1+2.8,B=(m,a0,b0,a1,b1,t0,t1)=>axis==='x'?boxMM(m,a0,b0,Math.min(c-t0,c-t1),a1,b1,Math.max(c-t0,c-t1)):boxMM(m,Math.min(c-t0,c-t1),b0,a0,Math.max(c-t0,c-t1),b1,a1);
     B(glow(0xd7ecf8),a-hw,y0,a+hw,y1,0,.02);const nv=Math.max(1,Math.round(hw/.55));for(let k=1;k<=nv;k++){const q=a-hw+2*hw*k/(nv+1);B(col(0xf1ece2),q-.04,y0,q+.04,y1,0,.07);}
@@ -902,7 +902,7 @@ libObj('piano','응접실/피아노',6.32,Y1,.4,90);libObj('floorLamp','응접�
 libObj('grandClock','응접실/괘종시계',13.3,Y1,4.3,180);libObj('displayCab','응접실/장식장',15.2,Y1,4.26,180);
 libObj('armchair','응접실/안락의자3',17.2,Y1,.9,60);libObj('sideT','응접실/둥근 탁자',18.3,Y1,1.5);libObj('armchair','응접실/안락의자4',19.2,Y1,.9,-60);libObj('plantBig','응접실/화분2',19.45,Y1,4.0);libObj('floorLamp','응접실/스탠드2',16.9,Y1,4.05);
 pLight(0xffe2b0,.8,8,9.3,Y1+2.6,1.8);pLight(0xffe2b0,.7,7,17.9,Y1+2.6,1.8);pLight(0xffe2b0,.4,5,14.5,Y1+2.6,2.5);
-zone('응접실',6,-.95,20.1,4.6,-4,-.5,{p:[6.4,Y1+2.9,4.15],t:[13.6,Y1+.3,.9],fov:72});
+zone('응접실',5.8,-.95,20.2,4.7,-4,-.85,{p:[6.4,Y1+2.9,4.15],t:[13.6,Y1+.3,.9],fov:72});
 // 서쪽·남쪽 벽은 방 모듈의 문 구멍이 있는 '허브 벽' → 아래 rebuildHubWalls()에서 문 위치에 맞춰 만든다
 
 const WIN_HW=1.05; // 거실 큰 창의 반 폭 (2026-12-27 사용자 요청으로 .7 → 1.05, 커튼도 창 폭에 맞춤)
@@ -1260,7 +1260,11 @@ const removedNames=()=>OBJS.filter(o=>o.removed).map(o=>o.name);
 try{const rm=new Set(JSON.parse(localStorage.getItem(RM_LS)||'[]'));for(const o of OBJS)if(rm.has(o.name)&&!o.fixed)setRemoved(o,true);}catch(e){}
 // 저장된 방 위치 먼저 (그다음 불러오는 가구·구역·카메라 값은 옮긴 뒤의 실제 위치라서 두 번 밀리지 않음)
 try{const mo=JSON.parse(localStorage.getItem(MOD_LS)||'{}');for(const id in mo)if(MODS[id])setModOffset(MODS[id],mo[id]);}catch(e){}
-try{const s=JSON.parse(localStorage.getItem(OBJ_LS)||'{}');for(const o of OBJS){const v=s[o.name];if(!v)continue;o.g.position.set(...v.p);o.g.rotation.y=v.ry*D2R;o.g.scale.set(...v.s);}}catch(e){}
+// 브라우저에 저장된 물건 자리: 저장한 뒤에 파일에서 그 물건의 기본 자리·모양이 바뀌었으면(d가 다름) 저장값을 버리고 새 기본값을 쓴다
+//   (2026-12-27: 옛 저장값이 새로 고친 방 구조·가구를 옛 자리로 끌고 가 바닥이 비어 보이던 것 고침. d가 없는 옛 저장값은 구조물과 그날 고친 물건에는 쓰지 않음)
+const OBJ_STALE=new Set(['복도/러너','서재/책상','서재/의자','서재/지구본','거실/큰 창1','거실/큰 창2','거실/화분2','거실/화분3']);
+const objSame=(a,b)=>a&&b&&Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2])<.002;
+try{const s=JSON.parse(localStorage.getItem(OBJ_LS)||'{}');for(const o of OBJS){const v=s[o.name];if(!v)continue;if(v.d?!objSame(v.d,o.def.p):(o.struct||OBJ_STALE.has(o.name)))continue;o.g.position.set(...v.p);o.g.rotation.y=v.ry*D2R;o.g.scale.set(...v.s);}}catch(e){}
 rebuildSol();
 
 /* ================= 소희 (곡면 모델: 무릎 길이 잠옷 원피스, 허리까지 오는 흑발, 맨발, 창백한 얼굴) ================= */
@@ -1551,7 +1555,7 @@ function redo(){if(!REDO.length){toast('다시 실행할 게 없어요');return;
 let savedSnap=null;
 function isDirty(){return JSON.stringify(snapState())!==JSON.stringify(savedSnap);}
 function saveAll(){try{const c={};for(const x of CAMS)c[x.name]={p:x.ref.p,t:x.ref.t,fov:x.ref.fov};localStorage.setItem(CAM_LS,JSON.stringify(c));
-    const o={};for(const x of OBJS){const g=x.g;o[x.name]={p:[g.position.x,g.position.y,g.position.z],ry:g.rotation.y/D2R,s:[g.scale.x,g.scale.y,g.scale.z]};}localStorage.setItem(OBJ_LS,JSON.stringify(o));
+    const o={};for(const x of OBJS){const g=x.g;o[x.name]={p:[g.position.x,g.position.y,g.position.z],ry:g.rotation.y/D2R,s:[g.scale.x,g.scale.y,g.scale.z],d:x.def.p.slice()};}localStorage.setItem(OBJ_LS,JSON.stringify(o));
     localStorage.setItem(TONE_LS,JSON.stringify(TONE));const sr={};for(const x of spots)sr[x.id]=x.r;localStorage.setItem(SPOT_LS,JSON.stringify(sr));localStorage.setItem(SPOTOFF_LS,JSON.stringify(spots.filter(x=>x.off).map(x=>x.id)));
     localStorage.setItem(ZONE_LS,JSON.stringify(ZONES.map(zoneSer)));saveTexts();localStorage.setItem(MOD_LS,JSON.stringify(Object.fromEntries(Object.values(MODS).map(m=>[m.id,m.off]))));
     const cs={},is={};for(const o of OBJS){if(o.col)cs[o.name]=o.col;if(o.img)is[o.name]=o.img;}localStorage.setItem(COL_LS,JSON.stringify(cs));localStorage.setItem(IMG_LS,JSON.stringify(is));localStorage.setItem(SPAWN_LS,JSON.stringify(spawnSer()));if(monReady)localStorage.setItem(MON_LS,JSON.stringify(MON));localStorage.setItem(RM_LS,JSON.stringify(removedNames()));}catch(e){toast('이 창에서는 저장이 막혀 있어요 (일반 브라우저로 열어 주세요)',2600);}
