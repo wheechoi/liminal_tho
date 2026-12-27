@@ -515,7 +515,7 @@ const ASSET_META={
   '거실/탁자':['낮은 탁자 (거실)','SP_CoffeeTable_Living','거실'],'거실/안락의자1':['안락의자 (거실 1)','SP_Armchair_Living1','거실'],'거실/안락의자2':['안락의자 (거실 2)','SP_Armchair_Living2','거실'],
   '거실/화분1':['화분 (큰)','SP_Plant_Tall','거실'],'거실/화분2':['화분 (큰)','SP_Plant_Tall','거실'],'거실/화분3':['화분 (중간)','SP_Plant_Medium','거실'],
   '거실/샹들리에':['큰 샹들리에','SP_Chandelier_Large','거실'],
-  '다이닝룸/큰 창1':['큰 창·커튼 (다이닝룸 넓은)','SP_Window_Parlor_Wide','문·창'],'다이닝룸/큰 창2':['큰 창·커튼 (다이닝룸)','SP_Window_Parlor','문·창'],'다이닝룸/큰 창3':['큰 창·커튼 (다이닝룸 동쪽)','SP_Window_Parlor_East','문·창'],'다이닝룸/러그':['네모 양탄자 (다이닝룸)','SP_Rug_Parlor','거실'],
+  '응접실/큰 창1':['큰 창·커튼 (응접실 넓은)','SP_Window_Parlor_Wide','문·창'],'다이닝룸/큰 창2':['큰 창·커튼 (다이닝룸)','SP_Window_Parlor','문·창'],'다이닝룸/큰 창3':['큰 창·커튼 (다이닝룸 동쪽)','SP_Window_Parlor_East','문·창'],'응접실/러그':['네모 양탄자 (응접실)','SP_Rug_Parlor','거실'],
   '서재/문':['방문 (옆벽)','SP_Door_Side','문·창'],'서재/책장':['붙박이 책장 (서재)','SP_Bookshelf_Study','서재·기타'],'서재/책상':['책상 (서재)','SP_Desk_Study','서재·기타'],
   '서재/의자':['서재 안락의자','SP_Armchair_Study','서재·기타'],'서재/지구본':['지구본 (서재)','SP_Globe_Study','서재·기타'],'서재/스탠드':['플로어 스탠드 (서재)','SP_FloorLamp_Study','서재·기타'],
   '서재/그림':['풍경화 (서재)','SP_Painting_Landscape_Study','벽'],'서재/남쪽 책장':['책장 한 쌍 (서재 창 옆)','SP_Bookshelf_Study_Pair','서재·기타'],'서재/큰 창':['큰 창·남색 커튼 (서재)','SP_Window_Study','문·창'],
@@ -912,7 +912,7 @@ beginObj('계단/난간');for(const x of[13.45,15.55]){
   const r=boxMM(col(0x4a2f25),x-.04,-.04,-3.25,x+.04,.04,3.25);r.position.set(x,-1.8+.92,-3.7);r.rotation.x=-slope;}
 boxMM(col(0x4a2f25),13.4,Y1,-6.5,13.6,Y1+1.1,-6.3);boxMM(col(0x4a2f25),15.4,Y1,-6.5,15.6,Y1+1.1,-6.3);endObj(); // 계단 기둥
 addSolid([13.5,-5.0,15.5,-1,Y1-.2,Y1+.7]);             // 계단 밑 (1층에서 못 들어가게)
-zone('계단',13.4,-6.45,15.6,-1,Y1+.03,.05,{p:[18.69,4.75,-2.02],t:[15.58,1.54,-4.28],fov:58}); // 계단 위에서는 계단이 잘 보이는 구도 (원래 거실 카메라)
+zone('계단',13.65,-4.5,15.5,-.9,Y1+.03,.05,{p:[18.69,4.75,-2.02],t:[15.58,1.54,-4.28],fov:58}); // 계단 위에서는 계단이 잘 보이는 구도 (원래 거실 카메라)
 
 // ---- 1층 거실 x6~20 z-12~-1 (천장 3.2 = 2층까지 뚫림) ----
 walk(6,-12,20,-1,Y1);
@@ -922,20 +922,20 @@ wseg('x',-1.075,5.85,12,-.3,HH);crown('x',-1.075,5.85,12,HH);   // 동쪽(x17~20
 wallLine('x',-1.075,5.85,20.15,Y1,-.3,[[6.6,12.6,3.0],[16.4,19.4,3.0]]);
 solid(5.85,-1.2,6.6,-.95,Y1);solid(12.6,-1.2,16.4,-.95,Y1);solid(19.4,-1.2,20.15,-.95,Y1);   // 남은 벽 기둥
 
-// ---- 1층 다이닝룸 x6~20 z-1~4.5 (거실 북쪽, 계단 뒤·2층 아래. 거실의 절반 크기) ----
+// ---- 1층 응접실(서쪽: 소파·피아노) + 다이닝룸(동쪽: 주방·식탁) x6~20 z-1~4.5 (거실 북쪽, 계단 뒤·2층 아래. 거실의 절반 크기) ----
 walk(6,-1.2,20,4.5,Y1);
 floorQ(tex(tParquet,14,5.5),6,20,-1,4.5,Y1);ceilQ(6,20,-1,4.5,-.4);
 wallLine('z',5.925,-1.15,4.65,Y1,-.3);wallLine('x',4.575,5.85,20.15,Y1,-.3);wallLine('z',20.075,-.925,4.65,Y1,-.3);
-{let n=0;const win=(axis,c,a,hw,kit)=>{beginObj('다이닝룸/큰 창'+(++n));const y0=Y1+(kit?1.08:.8),y1=Y1+2.8,   // kit = 주방 쪽 창: 조리대 위로 올리고 긴 커튼 없이 위 덮개만
+{let n=0;const win=(axis,c,a,hw,kit)=>{beginObj((++n===1?'응접실':'다이닝룸')+'/큰 창'+n);const y0=Y1+(kit?1.08:.8),y1=Y1+2.8,   // kit = 주방 쪽 창: 조리대 위로 올리고 긴 커튼 없이 위 덮개만
     B=(m,a0,b0,a1,b1,t0,t1)=>axis==='x'?boxMM(m,a0,b0,Math.min(c-t0,c-t1),a1,b1,Math.max(c-t0,c-t1)):boxMM(m,Math.min(c-t0,c-t1),b0,a0,Math.max(c-t0,c-t1),b1,a1);
     B(glow(0xd7ecf8),a-hw,y0,a+hw,y1,0,.02);const nv=Math.max(1,Math.round(hw/.55));for(let k=1;k<=nv;k++){const q=a-hw+2*hw*k/(nv+1);B(col(0xf1ece2),q-.04,y0,q+.04,y1,0,.07);}
     B(col(0xf1ece2),a-hw,Y1+2.1,a+hw,Y1+2.14,0,.07);B(col(0xf1ece2),a-hw-.06,y0-.08,a+hw+.06,y0,0,.12);
     if(!kit)for(const k of[-1,1])B(tex(tCurtain,3,1),a+k*(hw+.06)-.26,Y1+.15,a+k*(hw+.06)+.26,Y1+3.1,.06,.14);B(tex(tCurtain,8,.4),a-hw-.34,Y1+2.72,a+hw+.34,Y1+3.12,.15,.21);endObj();};
   win('x',4.5,9.3,2.0);win('x',4.5,17.9,1.25,true);win('z',20,1.8,1.6,true);}                                                      // 큰 창 셋: 북쪽 둘 + 동쪽 하나 (벽 안쪽 면에 붙임)
-O('다이닝룸/러그',()=>quad(lam({map:tRugRect()}),9.3,Y1+.012,1.9,3.8,2.7,-Math.PI/2,0));
-libObj('sofa3','다이닝룸/소파',9.3,Y1,3.3,180);libObj('coffeeT','다이닝룸/탁자',9.3,Y1,1.9);libObj('armchair','다이닝룸/안락의자1',7.5,Y1,1.9,90);libObj('armchair','다이닝룸/안락의자2',11.1,Y1,1.9,-90);
-libObj('piano','다이닝룸/피아노',6.32,Y1,.4,90);libObj('floorLamp','다이닝룸/스탠드1',6.45,Y1,4.05);libObj('plantBig','다이닝룸/화분1',12.1,Y1,4.0);
-libObj('grandClock','다이닝룸/괘종시계',13.3,Y1,4.3,180);libObj('displayCab','다이닝룸/장식장',15.2,Y1,4.26,180);
+O('응접실/러그',()=>quad(lam({map:tRugRect()}),9.3,Y1+.012,1.9,3.8,2.7,-Math.PI/2,0));
+libObj('sofa3','응접실/소파',9.3,Y1,3.3,180);libObj('coffeeT','응접실/탁자',9.3,Y1,1.9);libObj('armchair','응접실/안락의자1',7.5,Y1,1.9,90);libObj('armchair','응접실/안락의자2',11.1,Y1,1.9,-90);
+libObj('piano','응접실/피아노',6.32,Y1,.4,90);libObj('floorLamp','응접실/스탠드1',6.45,Y1,4.05);libObj('plantBig','응접실/화분1',12.1,Y1,4.0);
+libObj('grandClock','응접실/괘종시계',13.3,Y1,4.3,180);libObj('displayCab','응접실/장식장',15.2,Y1,4.26,180);
 // 주방·다이닝 (동쪽 칸): 북쪽 벽과 동쪽 벽을 따라 ㄱ자 조리대 — 냉장고·조리대·싱크대 / 조리대·가스레인지·조리대, 가운데 6인 식탁
 libObj('fridge','주방/냉장고',16.37,Y1,4.13,180);libObj('counter','주방/조리대1',17.44,Y1,4.16,180);libObj('sink','주방/싱크대',18.64,Y1,4.16,180);
 libObj('counter','주방/조리대2',19.66,Y1,3.9,-90);libObj('stove','주방/가스레인지',19.66,Y1,2.9,-90);libObj('counter','주방/조리대3',19.66,Y1,1.9,-90);
@@ -943,7 +943,8 @@ libObj('kettle','주방/주전자',19.66,Y1+.92,3.9);libObj('fruitBowl','주방/
 libObj('diningT6','주방/식탁',17.6,Y1,1.0,90);{let i=0;for(const z of[.35,1.0,1.65]){libObj('diningChair','주방/의자'+(++i),16.8,Y1,z,90);libObj('diningChair','주방/의자'+(++i),18.4,Y1,z,-90);}}
 libObj('pendant','주방/펜던트 조명1',17.6,Y1+1.95,.5);libObj('pendant','주방/펜던트 조명2',17.6,Y1+1.95,1.5);libObj('plantBig','다이닝룸/화분2',19.6,Y1,-.45);
 pLight(0xffe2b0,.8,8,9.3,Y1+2.6,1.8);pLight(0xffe2b0,.7,7,17.9,Y1+2.6,1.8);pLight(0xffe2b0,.4,5,14.5,Y1+2.6,2.5);
-zone('다이닝룸',5.8,-.95,20.2,4.7,-4,-.85,{p:[6.4,Y1+2.9,4.15],t:[13.6,Y1+.3,.9],fov:72});
+zone('응접실',5.75,-.97,13.15,4.7,-4,-.85,{p:[7.81,-1.09,-1.38],t:[12.2,-2.11,.78],fov:66});       // 서쪽 칸: 거실 쪽 통로에서 들여다보는 구도 (사용자가 만든 구역 '응접시')
+zone('다이닝룸',13.15,-1.05,20.2,4.98,-4,-.85,{p:[6.4,Y1+2.9,4.15],t:[13.6,Y1+.3,.9],fov:72});   // 동쪽 칸: 주방·식탁 (전에는 이 구역 이름이 '응접실'이었음)
 // 서쪽·남쪽 벽은 방 모듈의 문 구멍이 있는 '허브 벽' → 아래 rebuildHubWalls()에서 문 위치에 맞춰 만든다
 
 const WIN_HW=1.05; // 거실 큰 창의 반 폭 (2026-12-27 사용자 요청으로 .7 → 1.05, 커튼도 창 폭에 맞춤)
@@ -978,7 +979,7 @@ O('거실/화분1',()=>plant(6.6,Y1,-11.4,1.3));O('거실/화분2',()=>plant(19.
 beginObj('거실/샹들리에');const bc=group(10,1.0,-6.5);boxMM(col(0x3a2a20),-.015,.2,-.015,.015,HH-1.0,.015,bc);cyl(col(0xc9a24a),0,0,0,.7,.06,bc,20);cyl(col(0xc9a24a),0,.45,0,.4,.05,bc,16);
 for(let i=0;i<10;i++){const a=i*Math.PI/5;cyl(col(0xf6efe4),Math.cos(a)*.62,.1,Math.sin(a)*.62,.03,.16,bc);ball(glow(0xffe7b0),Math.cos(a)*.62,.22,Math.sin(a)*.62,.08,.1,.08,bc);}endObj();
 pLight(0xffe2b0,1.1,14,10,.6,-6.5);pLight(0xf08a3c,.7,5,7,Y1+.8,-4);pLight(0xdcecff,.7,10,18.8,Y1+2.5,-6.5);
-zone('거실 오른쪽',15.5,-12.1,20.1,-.95,-4,.05,{p:[13.02,.25,-11.52],t:[16.28,-2.78,-9.25],fov:66},'거실'); // 2026-10-23 직접 조정 // 계단 오른쪽 끝(x 15.5)을 넘으면 이 카메라로 컷: 남동쪽 높은 모서리 (왼쪽 거실 카메라와 마주 보는 구도)
+zone('거실 오른쪽',15.5,-12.1,20.1,-.95,-4,.05,{p:[13.66,-.03,3.83],t:[15.05,-2.27,-.42],fov:66},'거실'); // 2026-12-27 사용자 조정: 다이닝룸 쪽에서 거실을 봄 // 2026-10-23 직접 조정 // 계단 오른쪽 끝(x 15.5)을 넘으면 이 카메라로 컷: 남동쪽 높은 모서리 (왼쪽 거실 카메라와 마주 보는 구도)
 zone('거실',6,-12.1,20.1,-.95,-4,.05,{p:[13.81,1.82,-1.03],t:[11.61,-1.13,-4.42],fov:66}); // 2026-10-23 직접 조정 // 계단을 다 내려오면 이 카메라로 컷: 남서쪽 높은 모서리에서 계단 아래·거실을 마주 봄
 
 // ---- 1층 방 3개 (이름은 임시) ----
@@ -1278,7 +1279,16 @@ function rebuildSol(){SOL=solids.slice();for(const o of OBJS){if(o.removed||!o.g
 const OBJ_BAKE={'소희방/침대':{p:[-3.03,0,3.5],ry:0,s:[1,1,1]},'소희방/협탁':{p:[-3.61,0,5.73],ry:0,s:[1,1,1]},
   '거실/안락의자1':{p:[8,-3.6,-8.6],ry:-135,s:[1,1,1]},'거실/안락의자2':{p:[8,-3.6,-4.4],ry:105,s:[1,1,1]}, // 2026-10-21
   '소희방/화장대':{p:[3.68,0,3.67],ry:-180,s:[1,1,1]},'소희방/화장대 장식':{p:[3.79,.76,3.66],ry:-180,s:[1,1,1]},'소희방/의자':{p:[2.99,0,3.44],ry:0,s:[1,1,1]},
-  '소희방/안락의자':{p:[-1.85,0,.61],ry:120,s:[1,1,1]},'소희방/둥근 탁자':{p:[-1.91,0,1.54],ry:0,s:[1.21,1.21,1.21]}}; // 2026-12-27 사용자가 편집 모드에서 옮긴 자리 (화장대를 동쪽 벽으로)
+  '소희방/안락의자':{p:[-1.85,0,.61],ry:120,s:[1,1,1]},'소희방/둥근 탁자':{p:[-1.91,0,1.54],ry:0,s:[1.21,1.21,1.21]},
+  // 2026-12-27 (2차) 응접실·다이닝룸·거실: 사용자가 편집 모드에서 옮기고 키운 값
+  '응접실/러그':{p:[9.3,-3.59,1.9],ry:0,s:[1.1,1.1,1.1]},'응접실/탁자':{p:[9.37,-3.6,1.9],ry:0,s:[1.33,1.33,1.33]},'응접실/피아노':{p:[6.45,-3.6,.36],ry:90,s:[1.33,1.33,1.33]},'응접실/장식장':{p:[14.07,-3.6,4.23],ry:180,s:[1,1,1]},
+  '주방/냉장고':{p:[15.78,-3.6,4.38],ry:180,s:[1.46,1.46,1.46]},'주방/조리대1':{p:[17.23,-3.6,4.19],ry:180,s:[1.21,1.21,1.21]},'주방/싱크대':{p:[18.64,-3.6,4.16],ry:180,s:[1.21,1.21,1.21]},
+  '주방/조리대2':{p:[19.66,-3.6,3.72],ry:-90,s:[1.21,1.21,1.21]},'주방/가스레인지':{p:[19.65,-3.6,2.51],ry:-90,s:[1.21,1.21,1.21]},'주방/조리대3':{p:[19.68,-3.6,1.26],ry:-90,s:[1.21,1.21,1.21]},
+  '주방/주전자':{p:[19.6,-2.48,4.03],ry:0,s:[1.21,1.21,1.21]},'주방/과일 그릇':{p:[16.63,-2.83,1.21],ry:0,s:[1,1,1]},'주방/식탁':{p:[16.53,-3.6,1.24],ry:90,s:[1,1,1]},
+  '주방/의자1':{p:[15.6,-3.6,.84],ry:90,s:[1.1,1.1,1.1]},'주방/의자4':{p:[17.51,-3.6,.78],ry:-90,s:[1.1,1.1,1.1]},'주방/의자5':{p:[15.58,-3.6,1.75],ry:90,s:[1.1,1.1,1.1]},'주방/의자6':{p:[17.47,-3.6,1.58],ry:-90,s:[1.1,1.1,1.1]},
+  '거실/벽난로':{p:[6.55,-3.6,-5.44],ry:0,s:[1.21,1.21,1.21]},'거실/촛대1':{p:[6.79,-1.85,-5.15],ry:90,s:[1,1,1]},'거실/촛대2':{p:[6.6,-1.9,-4.6],ry:90,s:[1.1,1.1,1.1]},'거실/초상화':{p:[6.22,-1.74,-5.39],ry:0,s:[1,1,1]},
+  '거실/러그':{p:[16.29,-3.59,1.27],ry:0,s:[1,1,1]}};
+const RM_BAKE=['주방/의자2','주방/의자3','거실/소파','거실/탁자','거실/안락의자1','거실/안락의자2'];   // 2026-12-27 사용자가 편집 모드에서 뺀 물건 (지우지 않고 숨김 — 편집 모드에서 되돌릴 수 있음) // 2026-12-27 사용자가 편집 모드에서 옮긴 자리 (화장대를 동쪽 벽으로)
 for(const o of OBJS){const b=OBJ_BAKE[o.name];if(!b)continue;o.def=jcopyB(b);o.g.position.set(...b.p);o.g.rotation.y=b.ry*D2R;o.g.scale.set(...b.s);}
 // 다듬은 모양: 위에서 기본 자리가 바뀐 물건은 만들 때 짝이 안 맞았으니 이제 다시 맞춘다 (보관함의 본도 새 모양으로)
 function rmkRetry(){if(!RMK)return;const miss=RMK_STAT.miss.splice(0);S.updateMatrixWorld(true);for(const nm of miss){const i=OBJS.findIndex(o=>o.name===nm),o=OBJS[i];if(!o){RMK_STAT.miss.push(nm);continue;}
@@ -1304,7 +1314,7 @@ try{for(const u of JSON.parse(localStorage.getItem(SPAWN_LS)||'[]'))if(LIB_BY[u.
 const RM_LS='sp11_removed_v1';
 function setRemoved(o,v){o.removed=!!v;o.g.visible=!v;}
 const removedNames=()=>OBJS.filter(o=>o.removed).map(o=>o.name);
-try{const rm=new Set(JSON.parse(localStorage.getItem(RM_LS)||'[]'));for(const o of OBJS)if(rm.has(o.name)&&!o.fixed)setRemoved(o,true);}catch(e){}
+try{const rm=new Set([...RM_BAKE,...JSON.parse(localStorage.getItem(RM_LS)||'[]')]);for(const o of OBJS)if(rm.has(o.name)&&!o.fixed)setRemoved(o,true);}catch(e){}
 // 저장된 방 위치 먼저 (그다음 불러오는 가구·구역·카메라 값은 옮긴 뒤의 실제 위치라서 두 번 밀리지 않음)
 try{const mo=JSON.parse(localStorage.getItem(MOD_LS)||'{}');for(const id in mo)if(MODS[id])setModOffset(MODS[id],mo[id]);}catch(e){}
 // 브라우저에 저장된 물건 자리: 저장한 뒤에 파일에서 그 물건의 기본 자리·모양이 바뀌었으면(d가 다름) 저장값을 버리고 새 기본값을 쓴다
@@ -1435,12 +1445,17 @@ function rebuildCams(){const keep=CAMS[sel]&&CAMS[sel].name;CAMS.length=0;
   ceSel.innerHTML='';CAMS.forEach((c,i)=>{const o=document.createElement('option');o.value=i;o.textContent=c.name;ceSel.appendChild(o);});
   const k=CAMS.findIndex(c=>c.name===keep);sel=k>=0?k:0;}
 // 구역 목록 통째로 바꾸기 (불러오기·되돌리기·원래대로)
-const ZONES_GONE=new Set(['살덩이 방','응접실']); // '응접실'은 2026-12-27 '다이닝룸'으로 이름을 바꿈 // 없어진 기본 구역 (브라우저에 저장된 옛 값이 새 구역을 가리지 않게 버림) — 살덩이 방은 2026-11-18 긴 굴로 바꾸며 구역 3개로 나눔
+const ZONES_GONE=new Set(['살덩이 방']); // 없어진 기본 구역 (브라우저에 저장된 옛 값이 새 구역을 가리지 않게 버림) — 살덩이 방은 2026-11-18 긴 굴로 바꾸며 구역 3개로 나눔
 function setZones(list){ZONES.length=0;for(const v of list){if(!v.user&&ZONES_GONE.has(v.name))continue;const d=!v.user&&ZONES_DEF.find(x=>x.name===v.name);
     ZONES.push(Object.assign({},v,{cam:v.cam?jcopy(v.cam):null,tone:v.tone?Object.assign({},v.tone):null,camDef:d&&d.cam?jcopy(d.cam):(v.cam?jcopy(v.cam):null)}));}
   // 저장된 뒤에 새로 생긴 기본 구역(살덩이 방·연구소·현관 밖 그리드 등)은 저장 목록에 없으므로 기본값으로 끼워 넣음 — 없으면 그 방으로 이동해도 카메라가 안 바뀜
   for(const d of ZONES_DEF)if(!ZONES.some(z=>z.name===d.name))ZONES.push(Object.assign({},d,{cam:d.cam?jcopy(d.cam):null,tone:d.tone?Object.assign({},d.tone):null,camDef:d.cam?jcopy(d.cam):null}));
   zoneNow=null;lastShot=null;rebuildCams();}
+// 한 번만: 2026-12-27에 응접실(서쪽)·다이닝룸(동쪽) 구역과 카메라를 파일에 확정하면서, 브라우저에 저장돼 있던 같은 이름의 옛 값(응접실·응접시·계단)을 지운다 — 안 지우면 옛 범위·구도가 새 것을 가림
+try{if(!localStorage.getItem('sp11_mig_1227')){const zs=JSON.parse(localStorage.getItem(ZONE_LS)||'null'),old=new Set(['응접실','응접시','다이닝룸','계단']);
+    if(zs)localStorage.setItem(ZONE_LS,JSON.stringify(zs.filter(z=>!old.has(z.name))));
+    const cs=JSON.parse(localStorage.getItem(CAM_LS)||'null');if(cs){for(const k of['응접실','응접시','다이닝룸','거실 오른쪽'])delete cs[k];localStorage.setItem(CAM_LS,JSON.stringify(cs));}
+    localStorage.setItem('sp11_mig_1227','1');}}catch(e){}
 try{const zs=JSON.parse(localStorage.getItem(ZONE_LS)||'null');if(zs&&zs.length)setZones(zs);}catch(e){}
 {const z=ZONES.find(z=>z.name==='2층 로비');if(z&&z.x1<20)z.x1=20.2;}   // 저장된 옛 로비 구역(x~17.2)을 넓힌 범위로
 rebuildCams();
