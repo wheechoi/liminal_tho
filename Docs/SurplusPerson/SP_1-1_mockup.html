@@ -2438,17 +2438,14 @@ function opening(){
   duvet.scale.set(1,1,1);duvet.position.set(duvet0.x,duvet0.y,duvet.position.z);
   override=SH.anchor;control=false;$('#hud').classList.add('off');$('#info').classList.add('off');setFade(1);snd.outside(true);
   runSeq([
-    {d:3.95,once:()=>snd.intro()},                                          // ① 암전, 소리부터
-    {d:.3,once:()=>{snd.alarm();ringing=true;}},
-    {d:1.6,once:()=>snd.birds(.7),f:k=>setFade(1-k)},                       // ② 앵커 컷: 누워 있는 소희 (카메라 고정)
-    {d:2.5},
-    {d:.8,once:()=>{snd.stopAlarm();ringing=false;}},                       // 알람이 꺼진다 (소리만)
-    {d:0,f:()=>{ // 실내 시점으로 컷 → 첫 독백 → 조작 시작 (기상 동작은 생략, 이미 침대 옆에 서 있음)
-      setFade(0);override=null;tpSnap=true;snd.outside(false);snd.birds(.45);ringing=false;
+    {d:4.3,once:()=>snd.intro()},                                           // ① 암전인 채로 삐— 소리만 (2026-12-27 사용자 요청: 누워 있는 컷·알람 없이, 화면이 켜지면 바로 게임 시작)
+    {d:0,f:()=>{ // 아직 암전: 실내 시점·침대 옆에 선 자리로 맞춰 둔다 (기상 동작은 생략)
+      override=null;tpSnap=true;snd.outside(false);snd.birds(.45);ringing=false;
       Object.assign(P,{x:STAND.x,y:0,fy:0,z:STAND.z,a:STAND.a,tilt:0,hip:0,armL:-REST,armR:REST});
       duvet.scale.set(.41,1.4,1);duvet.position.x=duvet0.x+.45;duvet.position.y=duvet0.y+.03; // 걷어 둔 이불
-      $('#hud').classList.remove('off');$('#info').classList.remove('off');
-      say([{who:'소희',t:'“…이상한 꿈 꿨는데. 뭐였더라.”'},{who:'소희',t:'“뭐, 됐어.”'}],()=>{control=true;});}},
+      $('#hud').classList.remove('off');$('#info').classList.remove('off');}},
+    {d:1.0,f:k=>setFade(1-k)},                                              // ② 화면이 켜진다
+    {d:0,f:()=>say([{who:'소희',t:'“…이상한 꿈 꿨는데. 뭐였더라.”'},{who:'소희',t:'“뭐, 됐어.”'}],()=>{control=true;})}, // 첫 독백 → 조작 시작
   ]);}
 
 /* ================= 씬 1-1 이야기 진행 (2026-10-22~) =================
