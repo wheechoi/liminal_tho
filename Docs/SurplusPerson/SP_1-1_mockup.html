@@ -116,6 +116,10 @@ kbd{font-family:var(--f-text);font-size:12px;color:var(--ink);border:1px solid v
 .zone,.prompt{border:.3cqw solid #efe3cf;box-shadow:inset 0 0 0 .25cqw #1a1313,inset 0 0 0 .45cqw #8d7a5c,.5cqw .5cqw 0 rgba(0,0,0,.7)}
 .zone{position:absolute;left:2.4cqw;top:2.6cqh;font-size:2.5cqw;letter-spacing:.1em;color:#f6e7bd;background:#1a1313;padding:.8cqh 1.8cqw .7cqh;white-space:nowrap;line-height:1.3} /* 소희가 서 있는 구역 이름 (화면 왼쪽 위). 목표 글은 그 아래 */
 .zone.pop{animation:zonePop .32s steps(4) both}
+/* 마우스로 이동: 누른 자리에 잠깐 뜨는 표시 */
+.gomark{position:absolute;width:2.6cqw;height:2.6cqw;margin:-1.3cqw 0 0 -1.3cqw;border:.45cqw solid #f6e7bd;box-shadow:0 0 0 .3cqw #1a1313,inset 0 0 0 .3cqw #1a1313;transform:rotate(45deg);pointer-events:none;animation:goMark .45s steps(5) both}
+.gomark.no{border-color:#b8574f}
+@keyframes goMark{from{transform:rotate(45deg) scale(1.6);opacity:1}to{transform:rotate(45deg) scale(.5);opacity:0}}
 @keyframes zonePop{from{transform:translateX(-2cqw);opacity:0}to{transform:none;opacity:1}}
 .goal{position:absolute;left:2.4cqw;top:11.4cqh;font-size:2.1cqw;color:var(--ink);background:rgba(26,19,19,.88);padding:.7cqh 1.5cqw .6cqh 1.2cqw;border:.2cqw solid #5d4c44;border-left:.7cqw solid var(--rose);box-shadow:.4cqw .4cqw 0 rgba(0,0,0,.6);max-width:62cqw;line-height:1.5}
 .goal::before{content:'▶';display:inline-block;margin-right:1cqw;font-size:.8em;color:#f6e7bd;animation:goalBlink 1s steps(1) infinite}
@@ -319,6 +323,7 @@ kbd{font-family:var(--f-text);font-size:12px;color:var(--ink);border:1px solid v
   <div class="keys">
     <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 방향키: 화면 기준 위·왼쪽·아래·오른쪽</span>
     <span><kbd>Shift</kbd> 달리기</span>
+    <span>마우스 왼쪽 클릭: 누른 자리로 걸어감 (두 번 누르면 달려감)</span>
     <span><kbd>E</kbd><kbd>Space</kbd><kbd>Enter</kbd> 조사·대사 넘기기</span>
     <span><kbd>G</kbd> 공포 톤 미리보기</span>
     <span><kbd>Tab</kbd> 편집 모드 ↔ 플레이 모드</span>
@@ -656,7 +661,7 @@ const ASSET_META={
   '서재/의자':['서재 안락의자','SP_Armchair_Study','서재·기타'],'서재/지구본':['지구본 (서재)','SP_Globe_Study','서재·기타'],'서재/스탠드':['플로어 스탠드 (서재)','SP_FloorLamp_Study','서재·기타'],
   '서재/그림':['풍경화 (서재)','SP_Painting_Landscape_Study','벽'],'서재/남쪽 책장':['책장 한 쌍 (서재 창 옆)','SP_Bookshelf_Study_Pair','서재·기타'],'서재/큰 창':['큰 창·남색 커튼 (서재)','SP_Window_Study','문·창'],
   '서재/탁상 스탠드':['탁상 스탠드 (초록 갓)','SP_DeskLamp_Study','서재·기타'],'서재/서류':['아이맥·키보드 (서재 책상)','SP_iMac_Study','서재·기타'],'서재/안락의자1':['가죽 안락의자 (서재)','SP_Armchair_Leather','서재·기타'],'서재/안락의자2':['가죽 안락의자 (서재)','SP_Armchair_Leather','서재·기타'],
-  '서재/낮은 탁자':['낮은 탁자·유리병 (서재)','SP_SideTable_Study','서재·기타'],'서재/러그':['무늬 양탄자 (서재)','SP_Rug_Study','서재·기타'],'서재/벽등':['벽등 (서재)','SP_Sconce_Study','벽'],'서재/초상화':['초상화 (서재)','SP_Painting_Portrait_Study','벽'],
+  '서재/낮은 탁자':['낮은 탁자·유리병 (서재)','SP_SideTable_Study','서재·기타'],'서재/러그':['무늬 양탄자 (서재)','SP_Rug_Study','서재·기타'],'서재/벽등':['벽등 (서재)','SP_Sconce_Study','벽'],'거실/벽등':['벽등 (거실)','SP_Sconce_Living','벽'],'서재/초상화':['초상화 (서재)','SP_Painting_Portrait_Study','벽'],
   '식당/문':['방문','SP_Door','문·창'],'식당/식탁':['긴 식탁·촛대','SP_DiningTable_Long','식당'],'식당/의자 6개':['식탁 의자 6개 세트','SP_DiningChairs_Set6','식당'],
   '식당/찬장':['찬장 (식당)','SP_Sideboard_Dining','식당'],'식당/그림':['풍경화 (식당)','SP_Painting_Landscape_Dining','벽'],'식당/샹들리에':['샹들리에 (식당)','SP_Chandelier_Dining','식당'],
   '부엌/창':['작은 창 (부엌)','SP_Window_Small','문·창'],
@@ -1140,6 +1145,7 @@ O('거실/가족사진',()=>{painting(()=>PICS.famRich.t,6.05,Y1+3.15,-5.44,2.6,
   boxMM(m,6.0,Y1+2.1,-6.86,6.07,Y1+2.15,-4.02);boxMM(m,6.0,Y1+4.15,-6.86,6.07,Y1+4.2,-4.02);boxMM(m,6.0,Y1+2.1,-6.86,6.07,Y1+4.2,-6.81);boxMM(m,6.0,Y1+2.1,-4.07,6.07,Y1+4.2,-4.02);});   // 큰 액자(2.6×1.88m)라 바깥 테를 한 겹 더
 O('거실/풍경화1',()=>painting(()=>PICS.land1.t,6.05,Y1+2.8,-2.6,1.3,.9,-Math.PI/2));O('거실/풍경화2',()=>painting(()=>PICS.land2.t,6.05,Y1+2.8,-8.25,1.3,.9,-Math.PI/2));
 O('거실/풍경화3',()=>painting(()=>PICS.land3.t,6.05,Y1+2.8,-10.85,1.3,.9,-Math.PI/2));
+O('거실/벽등',()=>sconce(16.08,Y1+2.05,-11.91));   // 2026-12-31 사용자 요청: 남쪽 벽, 풍경화3(사용자가 옮긴 자리)과 손님방 문 사이
 // 소파 세트 + 탁자 + 러그
 O('거실/러그',()=>quad(lam({map:tRug(),alphaTest:.5}),10,Y1+.012,-6.5,4.6,3.6,-Math.PI/2,0));
 beginObj('거실/소파');const sofaM=col(0xcdbb94);boxMM(sofaM,11.2,Y1+.2,-8,12,Y1+.48,-5);boxMM(sofaM,11.75,Y1+.48,-8,12,Y1+1.1,-5);
@@ -3382,16 +3388,17 @@ const basis={f:new THREE.Vector3(),r:new THREE.Vector3(),frozen:false,combo:'',c
 // (난간 너머 1층으로 떨어지거나 계단 옆으로 새지 않고, 계단 밑에서는 계단을 밟고 올라가게)
 function floorAt(x,z,y){let best=null;for(const w of WALK)if(x>=w.x0&&x<=w.x1&&z>=w.z0&&z<=w.z1){const h=w.h(x,z);if(h-y<=.45&&y-h<=.7&&(best===null||h>best))best=h;}return best;}
 // 갈 수 있으면 그 자리 바닥 높이, 못 가면 null. 몸 둘레 8곳이 모두 바닥 위여야 하고, 가구·닫힌 문에 막히지 않아야 함
-function free(x,z){const rr=.22,c=floorAt(x,z,P.fy);if(c===null)return null;
+function free(x,z,y=P.fy,noDoor){const rr=.22,c=floorAt(x,z,y);if(c===null)return null;   // noDoor: 닫힌 문을 없는 셈 침 (마우스 이동의 길 찾기용)
   for(let i=0;i<8;i++){const a=i*Math.PI/4;if(floorAt(x+Math.cos(a)*rr,z+Math.sin(a)*rr,c)===null)return null;}
   for(const b of SOL){const y0=b.length>4?b[4]:-.6,y1=b.length>4?b[5]:1.6;if(c<y0||c>y1)continue;
     if(x>b[0]-rr&&x<b[2]+rr&&z>b[1]-rr&&z<b[3]+rr)return null;}
-  for(const d of DOORS){if(d.target>0||Math.abs(c-d.y)>1)continue;const b=d.block;if(x>b[0]-rr&&x<b[2]+rr&&z>b[1]-rr&&z<b[3]+rr)return null;}
+  if(!noDoor)for(const d of DOORS){if(d.target>0||Math.abs(c-d.y)>1)continue;const b=d.block;if(x>b[0]-rr&&x<b[2]+rr&&z>b[1]-rr&&z<b[3]+rr)return null;}
   return c;}
 function move(dt){
   const mx=(K.right?1:0)-(K.left?1:0),my=(K.up?1:0)-(K.down?1:0);
   const combo=mx+','+my;
   if(!mx&&!my){basis.frozen=false;basis.combo='';basis.cut=camCut;return 0;}
+  goPath=null;   // 키를 누르면 마우스로 가던 길은 그만둠
   if(combo!==basis.combo){basis.frozen=false;basis.combo=combo;}        // 키 조합이 바뀌면 잠금 해제
   else if(basis.cut!==camCut)basis.frozen=true;                          // 같은 키를 누른 채 컷이 바뀌면 잠금
   basis.cut=camCut;
@@ -3404,6 +3411,61 @@ function move(dt){
   let y=free(nx,P.z);if(y!==null){P.x=nx;P.fy=y;moved=true;}
   y=free(P.x,nz);if(y!==null){P.z=nz;P.fy=y;moved=true;}
   return moved?sp:0;}
+// ---- 마우스로 이동 (2026-12-31 사용자 요청): 화면의 한 지점을 왼쪽 버튼으로 누르면 소희가 그 자리로 걸어간다 ----
+//   누른 곳의 바닥(가구·벽을 눌렀으면 그 밑·그 앞 바닥)을 찾고, 가구·벽·닫힌 문을 돌아가는 길을 격자(0.2m)로 찾아 따라간다. 계단도 탄다.
+//   닫힌 문은 길 찾기에서는 뚫린 셈 친다 → 문 앞까지 가서 멈춤 ([E] 문 열기 안내가 뜬다. 문은 전처럼 직접 연다)
+//   갈 수 없는 곳이면 가장 가까이 갈 수 있는 데까지. 방향키를 누르거나 대사·연출이 시작되면 멈춘다. 두 번 누르거나 Shift = 달리기
+let goPath=null,goLast=0;const GO_CELL=.25;
+function goShown(o){for(let p=o;p;p=p.parent)if(!p.visible||p===girl)return false;return true;}
+function goFloorUnder(x,z,y){let best=null;for(const w of WALK)if(x>=w.x0&&x<=w.x1&&z>=w.z0&&z<=w.z1){const h=w.h(x,z);if(h<=y+.15&&(best===null||h>best))best=h;}return best;}
+function goLine(ax,az,ay,bx,bz,by,nd){const L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(L/.1));let y=ay;for(let i=1;i<=n;i++){y=free(ax+(bx-ax)*i/n,az+(bz-az)*i/n,y,nd);if(y===null)return false;}return Math.abs(y-by)<.3;}   // 곧장 걸어서 그 높이에 닿나 (계단 밑으로 지나가는 길을 계단 위로 가는 길로 착각하지 않게)
+function goSearch(tx,tz,ty,nd){   // 격자 길 찾기 (A*). nd: 닫힌 문을 뚫린 셈 침. → {best: 목표에 가장 가까이 간 칸, st: 출발 칸} / 출발도 못 하면 null
+  const C=GO_CELL,key=(i,j,y)=>i+'_'+j+'_'+Math.round(y*2),hOf=(x,z,y)=>(Math.hypot(tx-x,tz-z)+Math.abs(ty-y)*1.5)*1.2,nodes=new Map(),open=[];
+  const pen=nd?(x,z,y)=>{for(const d of DOORS){if(d.target>0||Math.abs(y-d.y)>1)continue;const b=d.block;if(x>b[0]-.22&&x<b[2]+.22&&z>b[1]-.22&&z<b[3]+.22)return 8;}return 0;}:()=>0;   // 닫힌 문을 지나는 길은 8m 돌아가는 셈 (열린 길이 있으면 그쪽으로)
+  let st=null;{const i0=Math.round(P.x/C),j0=Math.round(P.z/C);                              // 출발: 소희와 가장 가까운 격자점 (막혀 있으면 그 둘레)
+    for(const[di,dj]of[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const y=free((i0+di)*C,(j0+dj)*C,P.fy,nd);if(y!==null){st={i:i0+di,j:j0+dj,y,g:0,p:null};break;}}}
+  if(!st)return null;
+  st.h=hOf(st.i*C,st.j*C,st.y);nodes.set(key(st.i,st.j,st.y),st);open.push(st);let best=st,n=0;
+  while(open.length&&n++<12000){let k=0;for(let q=1;q<open.length;q++)if(open[q].g+open[q].h<open[k].g+open[k].h)k=q;
+    const c=open[k];open[k]=open[open.length-1];open.pop();if(c.done)continue;c.done=true;
+    if(c.h<best.h)best=c;if(c.h<C)break;
+    const ok={};
+    for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+      if(di&&dj&&!(ok[di+',0']&&ok['0,'+dj]))continue;                                       // 대각선: 양옆이 모두 뚫려 있을 때만 (모서리를 스치지 않게)
+      const e0=nodes.get(key(c.i+di,c.j+dj,c.y));if(e0&&e0.done){ok[di+','+dj]=true;continue;}   // 이미 끝난 칸 (다시 재지 않음)
+      const y=free((c.i+di)*C,(c.j+dj)*C,c.y,nd);
+      if(y===null||free((c.i+di*.5)*C,(c.j+dj*.5)*C,c.y,nd)===null)continue;                 // 칸 사이도 밟을 수 있어야 함 (얇은 벽은 '바닥이 끊긴 틈'이라 한 칸에 건너뛸 수 있다)
+      ok[di+','+dj]=true;
+      const kk=key(c.i+di,c.j+dj,y),g=c.g+(di&&dj?1.414:1)*C+pen((c.i+di)*C,(c.j+dj)*C,y);let e=nodes.get(kk);
+      if(!e){e={i:c.i+di,j:c.j+dj,y,g,p:c,h:hOf((c.i+di)*C,(c.j+dj)*C,y)};nodes.set(kk,e);open.push(e);}else if(!e.done&&g<e.g){e.g=g;e.p=c;}}}
+  return{best,st};}
+function goTo(tx,tz,ty,run){goPath=null;const C=GO_CELL;
+  let nd=false,r=goSearch(tx,tz,ty,false);
+  if(!r||r.best.h>=C*1.8){const r2=goSearch(tx,tz,ty,true);if(r2&&(!r||r2.best.h<r.best.h-.5)){r=r2;nd=true;}}   // 열린 길로 못 닿으면: 닫힌 문을 지나는 길 (문 앞에서 멈추게 됨)
+  if(!r)return false;const{best,st}=r;
+  if(best===st&&st.h>C*1.8&&!goLine(P.x,P.z,P.fy,tx,tz,ty,nd))return false;                     // 한 발짝도 가까워질 수 없음
+  let raw=[];for(let c=best;c;c=c.p)raw.push({x:c.i*C,z:c.j*C,y:c.y});raw.reverse();raw[0]={x:P.x,z:P.z,y:P.fy};
+  if(best.h<C*1.8&&goLine(raw[raw.length-1].x,raw[raw.length-1].z,raw[raw.length-1].y,tx,tz,ty,nd))raw.push({x:tx,z:tz,y:ty});   // 누른 바로 그 자리까지
+  const pts=[];for(let a=0;a<raw.length-1;){let b=raw.length-1;while(b>a+1&&!goLine(raw[a].x,raw[a].z,raw[a].y,raw[b].x,raw[b].z,raw[b].y,nd))b--;pts.push(raw[b]);a=b;}   // 꺾이는 곳만 남김 (지그재그로 걷지 않게)
+  if(!pts.length)return false;
+  goPath={pts,i:0,run:!!run,stuck:0};return true;}
+function goMove(dt){const g=goPath;if(!g)return 0;const t=g.pts[g.i],dx=t.x-P.x,dz=t.z-P.z,L=Math.hypot(dx,dz),sp=K.run||g.run?3.0:1.5,st=sp*dt;
+  if(L<=Math.max(st,.03)){if(++g.i>=g.pts.length)goPath=null;return sp;}
+  const ux=dx/L,uz=dz/L,ta=Math.atan2(ux,uz);let da=((ta-P.a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;P.a+=clamp(da,-12*dt,12*dt);
+  const nx=P.x+ux*st,nz=P.z+uz*st;let moved=false;
+  let y=free(nx,P.z);if(y!==null){P.x=nx;P.fy=y;moved=true;}
+  y=free(P.x,nz);if(y!==null){P.z=nz;P.fy=y;moved=true;}
+  g.stuck=Math.hypot(t.x-P.x,t.z-P.z)<L-st*.3?0:g.stuck+dt;if(g.stuck>.3)goPath=null;         // 문이 닫히는 등 길이 막히면 그만둠
+  return moved?sp:0;}
+function goClick(e){if(mode!=='play'||!started||!control||dlg||e.button!==0||(e.target.closest&&e.target.closest('button,.dlg,.edbar,.chip,#pad,#phone')))return;
+  const rc=$('#game').getBoundingClientRect(),nd=new THREE.Vector2((e.clientX-rc.left)/rc.width*2-1,-((e.clientY-rc.top)/rc.height)*2+1);
+  if(Math.abs(nd.x)>1||Math.abs(nd.y)>1)return;
+  ray.setFromCamera(nd,cam);const hit=ray.intersectObject(S,true).find(h=>h.object.isMesh&&goShown(h.object));let ok=false;
+  if(hit){const d=ray.ray.direction,hl=Math.hypot(d.x,d.z)||1;let x=hit.point.x,z=hit.point.z,y=goFloorUnder(x,z,hit.point.y);
+    for(let k=1;y===null&&k<=12;k++){x=hit.point.x-d.x/hl*.15*k;z=hit.point.z-d.z/hl*.15*k;y=goFloorUnder(x,z,hit.point.y);}   // 벽 속·난간 밖을 눌렀으면 카메라 쪽으로 조금씩 당겨 바닥을 찾음
+    const now=performance.now();if(y!==null)ok=goTo(x,z,y,now-goLast<380);goLast=now;}
+  const m=document.createElement('div');m.className='gomark'+(ok?'':' no');m.style.left=(e.clientX-rc.left)/rc.width*100+'%';m.style.top=(e.clientY-rc.top)/rc.height*100+'%';scrEl.appendChild(m);setTimeout(()=>m.remove(),460);}
+scrEl.addEventListener('pointerdown',goClick);
 
 /* ================= 루프 ================= */
 const clock=new THREE.Clock();let T0=0,stepT=0;
@@ -3413,7 +3475,7 @@ function frame(dt){T0+=dt;keyWatch();
   let speed=0;
   if(editing)editMove(dt);  // 편집 모드: 카메라 도구
   else if(flyTool()){flyMove(dt);if(oEditing)objMove(dt);} // 편집 모드: 자유 카메라 도구들
-  else if(mode==='play'&&control&&!dlg)speed=move(dt);else{basis.frozen=false;basis.combo='';}
+  else if(mode==='play'&&control&&!dlg)speed=move(dt)||goMove(dt);else{basis.frozen=false;basis.combo='';goPath=null;}
   if(!speed&&!control&&mode==='play')speed=csWalkFrame(dt); // 연출 중 소희가 스스로 걸을 때
   let sw=0;
   if(control||csWalk){
@@ -3439,7 +3501,7 @@ function frame(dt){T0+=dt;keyWatch();
 savedSnap=snapState();applyTone();setMode('play');changed(); // 편집 모드 초기화 (저장된 값 기준)
 applyPose(0);setView(1);updateDev();tick(); // 시점 확정: 구석 고정 카메라 (플레이어 조작 불가)
 rmkRetry(); // 다듬은 모양: 첫 장면 상태가 잡힌 뒤에야 짝이 맞는 물건 (이불 모양이 바뀌는 침대)
-window.__sp={PICS,picsReal,ST,P,spots,FLAG,DOORS,mon,MON,curZone,cam,free,floorAt,solids,WALK,frame,CAMS,OBJS,ZONES,FLY,MODS,modSel,setModOffset,setMode,setTool,STORY,storyGoto,FX,NPCS,FOL,EYE,get CS(){return CS},get toneSel(){return toneSel},set toneSel(v){toneSel=v},toneZoneNow,objSel,spotSel,textSel,zoneSel,objSpot,say,get spotVisOn(){return spotVis.visible},jumpTo,undo,redo,saveAll,TONE,get mode(){return mode},get SOL(){return SOL},get oSel(){return oSel},get editing(){return editing},skip:skipSeq,action,setView,get dlg(){return dlg},get control(){return control},K};
+window.__sp={goTo,goClick,get goPath(){return goPath},PICS,picsReal,ST,P,spots,FLAG,DOORS,mon,MON,curZone,cam,free,floorAt,solids,WALK,frame,CAMS,OBJS,ZONES,FLY,MODS,modSel,setModOffset,setMode,setTool,STORY,storyGoto,FX,NPCS,FOL,EYE,get CS(){return CS},get toneSel(){return toneSel},set toneSel(v){toneSel=v},toneZoneNow,objSel,spotSel,textSel,zoneSel,objSpot,say,get spotVisOn(){return spotVis.visible},jumpTo,undo,redo,saveAll,TONE,get mode(){return mode},get SOL(){return SOL},get oSel(){return oSel},get editing(){return editing},skip:skipSeq,action,setView,get dlg(){return dlg},get control(){return control},K};
 })();
 </script>
 </body></html>
