@@ -4,7 +4,7 @@
 # 사용: <블렌더>\blender.exe -b --factory-startup --python Tools\Blender\sp_house.py -- --dump <house_dump.html> [--shade <크기|0>]
 #   인물만 다시: … -- --dump <house_dump.html> --actors [--preview <폴더>]  → SP_DemoActors.fbx만 (--preview면 인물 그림만)
 #   목업에 넣기: … -- --dump <house_dump.html> --mockup  → Docs/SurplusPerson/models/sp_remake.js (다듬은 가구·문·인물을 목업이 읽어 갈아 끼움)
-#   모양만 확인: … -- --dump <house_dump.html> --preview <폴더> [--look 37,54,…]  → 물건마다 그림 한 장 (파일은 안 건드림)
+#   모양만 확인: … -- --dump <house_dump.html> --preview <폴더> [--look 37,54,…] [--shot 카메라x,y,z,보는곳x,y,z]…  → 물건마다 그림 한 장 (파일은 안 건드림)
 #   가구·소품 모양은 sp_furniture.py가 다시 만든다 (목업의 상자·원통 조합 → 다듬은 모양)
 #   → Assets/_Project/Meshes/SP/Environment/SP_House.fbx       평소의 집
 #   → Assets/_Project/Meshes/SP/Environment/SP_HouseEmpty.fbx  텅 빈 집 (누런 벽지, 가구 없음, 현관 밖은 선으로 그린 세계)
@@ -214,6 +214,10 @@ def preview(folder, look):
         d = Vector((d.x * .9 - d.y * .43, d.y * .9 + d.x * .43, 0)); dist = min(size * 1.05 + .7, 3.2)
         cam.location = c + d * dist + Vector((0, 0, dist * .42)); cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
         sc.render.filepath = os.path.join(folder, 'o%02d.png' % i); bpy.ops.render.render(write_still=True)
+    for k, a in enumerate(ARGV):                                                 # --shot <카메라 x,y,z,보는 곳 x,y,z> (목업 좌표): 가까이서 한 장 더 (shot<번호>.png) — 음식처럼 작은 것 확인용
+        if a != '--shot': continue
+        v = [float(x) for x in ARGV[k + 1].split(',')]; cam.data.lens = 50; cam.location = B(*v[:3]); cam.rotation_euler = (B(*v[3:6]) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        sc.render.filepath = os.path.join(folder, 'shot%d.png' % k); bpy.ops.render.render(write_still=True)
     bpy.data.objects.remove(cam, do_unlink=True)
 
 D['_n0'] = len(D['mats'])                                                       # 목업에서 온 재질 수 (그 뒤 번호는 다듬으면서 새로 만든 재질)

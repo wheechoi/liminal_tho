@@ -5,7 +5,7 @@
 #     화분: 테두리 있는 화분 + 잎 뭉치 여러 개
 #     거실 탁자: 통나무 덩어리 대신 다리 네 개 + 아래 선반
 #     그 밖의 가구·소품 전부: 식탁 의자, 식탁, 난간, 커튼, 벽난로, 샹들리에, 전등, 책장(책을 한 권씩), 책상·찬장·옷장(서랍·문짝),
-#       수도꼭지, 주전자, 과일 그릇, 지구본, 와인 병, 액자, 꽃병 … (맨 아래 special()의 이름 규칙)
+#       수도꼭지, 주전자, 지구본, 와인 병, 액자, 꽃병 … (맨 아래 special()의 이름 규칙). 음식(진수성찬·과일 그릇)은 sp_food.py
 #     이름 규칙에 안 걸리는 조각도 전부 손본다 (refine): 상자 → 모서리를 굴린 상자, 원통·공 → 더 매끈하게
 #   좌표는 목업 기준 (y가 위).
 import bmesh, math, struct, base64, random
@@ -431,7 +431,18 @@ def bed(ms):
         bm = pillow(e.x * 1.04, e.y * 2 * 1.45, e.z * 1.04, k * 1.7 + M.c.x); ang = math.radians((3.5, -2.5)[k % 2]); cs, sn = math.cos(ang), math.sin(ang)
         for v in bm.verts: v.co = Vector((v.co.x * cs - v.co.z * sn, v.co.y, v.co.x * sn + v.co.z * cs))
         out.add(b.mat, bm, (c.x, c.y - e.y - .008, c.z), sharp=70)
-    for b, c, e in duv:
+    for mm, bb in boxes:                                                                # 머리판 (잿빛 천 '#4a5560'의 높은 판): 세로로 누빈 도톰한 판으로
+        if bb.ok and bb is not M and not ontop(bb) and MATS[bb.mat]['color'] == '#4a5560' and bb.h[1] > .4:
+            c, e = local(M, bb); n = max(3, round((e[o] * 2 + .2) / .27)); w = (e[o] * 2 + .2) / n; put = putter(out, a, o)
+            put(mat('#333c46'), (e[a] * .55, e.y, e[o] + .1), (c[a] - s * e[a] * .45, c.y, c[o]), .02)                           # 뒤판 (침대보다 양옆으로 조금 넓게. 누빈 골이 보이게 조금 어둡게)
+            for i in range(n): put(bb.mat, (e[a] * .8, e.y - .035, w / 2 - .011), (c[a] + s * e[a] * .4, c.y + .012, c[o] - e[o] - .1 + w * (i + .5)), .045)
+            keep = [m for m in keep if m is not mm]
+    main = max(duv, key=lambda q: q[2][a], default=None); sides = None                   # 가장 긴 천 = 이불, 나머지 = 그 위 발치에 걸친 담요
+    for b, c, e in sorted(duv, key=lambda q: -q[2][a]):
+        if sides and b is not main[0]:                                                  # 담요: 이불 위에 한 겹 더, 옆·발치로 이불보다 조금 덜 늘어진다
+            sd = {k: (r + .05, max(h - .09, .06) if h > 0 else 0) for k, (r, h) in sides.items()}
+            out.add(b.mat, duvet(a, s, Me.y + .045, s * c[a] - e[a], Me[a], Me[o], {1: sd[1], -1: sd[-1]}, sd[0], M.c.x + M.c.z + 5), (0, 0, 0), sharp=80)
+            continue
         head = max((s * c2[a] + e2[a] for b2, c2, e2 in pil), default=s * c[a] - e[a] - .1) + .1; y0 = Me.y; floor = min(bb.bottom for mm, bb in boxes) - M.c.y
         lo, hi = min(((l, h) for l, h in ROOMS if all(l[i] - .3 <= M.c[i] <= h[i] + .3 for i in range(3))), key=lambda r: (r[1].x - r[0].x) * (r[1].z - r[0].z), default=(M.c - Vector((99, 99, 99)), M.c + Vector((99, 99, 99))))
         def side(ax_, d, edge):
@@ -444,7 +455,8 @@ def bed(ms):
             p = [0.0, 0.0, 0.0]; p[ax_] = d * (edge + reach + .12); w = M.c + M.u * p[0] + M.w * p[2]
             if not (lo.x + .15 <= w.x <= hi.x - .15 and lo.z + .15 <= w.z <= hi.z - .15): return (0.0, 0.0)                                    # 벽에 붙은 쪽
             return (reach + .02, hang)
-        bm = duvet(a, s, y0, head, Me[a], Me[o], {1: side(o, 1, Me[o]), -1: side(o, -1, Me[o])}, side(a, s, Me[a]), M.c.x + M.c.z)
+        sides = {1: side(o, 1, Me[o]), -1: side(o, -1, Me[o]), 0: side(a, s, Me[a])}
+        bm = duvet(a, s, y0, head, Me[a], Me[o], {1: sides[1], -1: sides[-1]}, sides[0], M.c.x + M.c.z)
         out.add(b.mat, bm, (0, 0, 0), sharp=80)
     return keep + out.meshes(ms[0])
 
@@ -525,6 +537,18 @@ def turn_legs(ms, candles=False):
             c, e = bbox(m); h = e.y
             out.add(m['mat'], lathe([(.05, -h), (.05, -h + .01), (.014, -h + .03), (.02, -h * .35), (.011, -h * .1), (.03, h * .12), (.032, h * .2), (.013, h * .2), (.013, h)], 10), c, sharp=35)
             used.append(m)
+    return done(ms, used, out) if used else None
+
+
+def taper_legs(ms):
+    """가늘고 긴 상자(다리) → 아래로 갈수록 가는 다리 (깎은 기둥 대신 — 어른스러운 가구)"""
+    out = world(); used = []
+    for m in ms:
+        if m['n'] != 24: continue
+        b = Box(m)
+        if b.ok and max(b.h[0], b.h[2]) <= .04 and b.h[1] >= .1:
+            R = max(b.h[0], b.h[2]) * 1.25
+            out.add(b.mat, lathe([(R * .5, -b.h[1]), (R * .6, -b.h[1] + .015), (R, b.h[1] * .7), (R, b.h[1])], 8), b.c, sharp=40); used.append(m)
     return done(ms, used, out) if used else None
 
 
@@ -699,7 +723,8 @@ def bookcase(ms):
     return res
 
 
-CABINETS = {'책상': (1, 3, False), '로비/콘솔': (3, 1, False), '식당/찬장': (4, 2, True), '손님방/옷장': (3, 1, True), '손님방/협탁': (1, 2, False)}   # (세로 칸, 가로 칸, 윗머리·밑단)
+CABINETS = {'책상': (1, 3, False), '로비/콘솔': (3, 1, False), '식당/찬장': (4, 2, True), '손님방/옷장': (3, 1, True), '손님방/협탁': (1, 2, False),
+            '미희방/협탁': (1, 2, False), '미희방/옷장': (3, 1, True), '미희방/서랍장': (2, 3, False)}   # (세로 칸, 가로 칸, 윗머리·밑단)
 
 
 def cabinet(name, ms):
@@ -716,6 +741,7 @@ def cabinet(name, ms):
     for m, b in bodies:
         G = gbox(m); tex = G if MATS[b.mat]['tex'] >= 0 else None
         a = 0 if abs(f.dot(b.u)) > .7 else 2; d = 1 if f.dot(b.u if a == 0 else b.w) > 0 else -1; o = 2 - a
+        if min(b.h[a], b.h[o]) < .1: continue                                           # 옆판·다리·문에 붙인 거울처럼 좁거나 얇은 것은 서랍을 달지 않는다
         out = Out(b); put = putter(out, a, o); ea, ey, eo = b.h[a], b.h[1], b.h[o]; y0, y1 = -ey, ey
         if crown:
             put(darkw, (ea - .03, .04, eo - .03), (0, -ey + .04, 0), 0); y0 += .08
@@ -853,11 +879,16 @@ def pedestal(ms):
     return done(ms, used, out) if used else None
 
 
-RADIUS = {'난간': .02, '냉장고': .03, '식탁': .02, '전자레인지': .015}    # 이름에 이 말이 든 물건의 상자는 모서리를 이만큼 굴린다
+RADIUS = {'난간': .02, '냉장고': .03, '식탁': .02, '전자레인지': .015, '벤치': .05}    # 이름에 이 말이 든 물건의 상자는 모서리를 이만큼 굴린다
 
 
 def special(name, ms):
     """이름 규칙: 어떤 물건을 어떤 모양으로 다시 만들지"""
+    if name.startswith('미희방/'):                                   # 언니 방 (어른스러운 가구): 깎은 기둥 대신 곧게 가늘어지는 다리, 서랍 달린 협탁·책상에 스탠드
+        if '협탁' in name or name == '미희방/책상': return cabinet(name, lamp(ms) or ms)
+        if name in ('미희방/화장대', '미희방/침대 벤치'): return taper_legs(ms)
+        if name == '미희방/화장대 의자': return pouf(ms)
+        if name == '미희방/의자': return chairs(ms)
     if '소파' in name or '안락의자' in name or name == '서재/의자': return seat(ms)
     if '침대' in name: return bed(ms)
     if '화분' in name: return plant(ms)
@@ -878,7 +909,9 @@ def special(name, ms):
     if any(k in name for k in CABINETS): return cabinet(name, ms)
     if '싱크대' in name: return faucet(ms)
     if '주전자' in name: return kettle(ms)
-    if '과일' in name: return bowl(ms)
+    if '진수성찬' in name or '과일' in name:                        # 음식 (sp_food.py)
+        import sp_food
+        return sp_food.feast(ms) if '진수성찬' in name else sp_food.fruitbowl(ms)
     if '지구본' in name: return globe(ms)
     if '와인' in name: return bottles(ms)
     if any(k in name for k in ('풍경화', '초상화', '그림')): return painting(ms)
