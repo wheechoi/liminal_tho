@@ -661,7 +661,7 @@ const ASSET_META={
   '로비/난간':['로비 난간','SP_Railing_Lobby','구조'],'로비/큰 그림':['큰 풍경화 (로비)','SP_Painting_Lobby','벽'],'로비/콘솔':['콘솔 (로비)','SP_Console_Lobby','거실'],
   '로비/화분':['화분 (중간)','SP_Plant_Medium','거실'],'계단/난간':['계단 난간','SP_Railing_Stairs','구조'],
   '거실/현관문':['현관문 (양문·채광창)','SP_Door_Front','문·창'],'거실/현관 매트':['현관 매트','SP_DoorMat','거실'],
-  '거실/큰 창1':['큰 창·커튼','SP_Window_Tall','문·창'],'거실/큰 창2':['큰 창·커튼','SP_Window_Tall','문·창'],'거실/벽난로':['벽난로','SP_Fireplace','거실'],
+  '거실/큰 창1':['큰 창·커튼','SP_Window_Tall','문·창'],'계단/벽등1':['벽등 (계단)','SP_Sconce_Stairs','벽'],'계단/벽등2':['벽등 (계단)','SP_Sconce_Stairs','벽'],'거실/벽난로':['벽난로','SP_Fireplace','거실'],
   '거실/가족사진':['큰 가족사진 (거실 벽난로 위)','SP_Painting_Family','벽'],'거실/풍경화1':['풍경화 (거실)','SP_Painting_Landscape_Living','벽'],'거실/풍경화2':['풍경화 (거실)','SP_Painting_Landscape_Living','벽'],'거실/풍경화3':['풍경화 (거실)','SP_Painting_Landscape_Living','벽'],'거실/러그':['타원 러그 (거실)','SP_Rug_Oval_Living','거실'],'거실/소파':['소파 (거실)','SP_Sofa_Living','거실'],
   '거실/탁자':['낮은 탁자 (거실)','SP_CoffeeTable_Living','거실'],'거실/안락의자1':['안락의자 (거실 1)','SP_Armchair_Living1','거실'],'거실/안락의자2':['안락의자 (거실 2)','SP_Armchair_Living2','거실'],
   '거실/화분1':['화분 (큰)','SP_Plant_Tall','거실'],'거실/화분2':['화분 (큰)','SP_Plant_Tall','거실'],'거실/화분3':['화분 (중간)','SP_Plant_Medium','거실'],
@@ -834,12 +834,17 @@ for(const[c,i,d,x,y,z]of[[0xe6f1ff,.9,5,-2.7,1.9,5.2],[0xffe2b0,.8,7,.2,2.5,2.6]
 /* ================= 집 나머지: 2층 복도·로비·계단 → 1층 거실 + 방 3개 (전부 한 장면, 로딩 없음) =================
    배치(위에서 본 모습, x=동쪽, z=북쪽)
    2층(y=0)    소희의 방 x-4~4 z0~6 → 문(동쪽 벽) → 복도 x4~12 z0~2 (북쪽 벽에 잠긴 방문 2개) → 로비 x12~17 z-1~4
-   계단        로비 남쪽 끝(z=-1)에서 남쪽으로 내려감 x13.5~15.5 z-1~-6.4, 높이 0 → -3.6
+   계단        로비 남쪽 끝(z=-1)에서 남쪽으로 내려감 x18~20 (동쪽 벽에 붙음) z-1~-6.4, 높이 0 → -3.6. 현관문은 동쪽 벽 남쪽 구석 (z -11.5~-9.9)
    1층(y=-3.6) 거실 x6~20 z-12~-1 (2층까지 뚫린 높은 천장, 로비 난간에서 내려다보임)
                서쪽 문 → 서재 x0~6 z-12~-6 / 남쪽 문 2개 → 식당 x6~12 z-18~-12, 손님방 x14~20 z-18~-12
    충돌: 벽은 그림일 뿐이고, '걸을 수 있는 바닥 사각형(WALK)' 안에서만 움직인다. 높이도 여기서 정해진다(계단은 경사). */
 const Y1=-3.6;      // 1층 바닥 높이
 const ROOMH=3.0;    // 1층 방 천장 높이
+// 2026-12-31 사용자 요청: 계단을 거실 한가운데(x 13.5~15.5)에서 동쪽 벽으로 붙이고, 현관문은 같은 벽의 남쪽 구석으로 옮김 (문을 들어서면 왼쪽에 계단).
+//   거실 한가운데가 계단으로 갈려 구역·카메라가 자꾸 바뀌던 것을 없애려는 것. 아래 숫자를 바꾸면 이야기·연출 자리도 같이 따라간다
+const STX0=18,STX1=20,STXC=19;   // 계단 x 범위·가운데 (z는 로비 끝 -1에서 -6.4까지 내려감)
+const FDZ=-10.7,FD_D=FDZ+6.5;    // 현관문 가운데 z · 예전 자리(-6.5)에서 옮긴 거리
+const LWZ=-8.1;                  // 거실 큰 창 가운데 z (현관문과 계단 사이. 계단 옆에 있던 둘째 창은 계단에 가려 없앰)
 const WALK=[],ZONES=[],DOORS=[];
 function walk(x0,z0,x1,z1,h){const w={x0,z0,x1,z1,h:typeof h==='function'?h:()=>h};WALK.push(w);if(curMod)curMod.walks.push(w);}
 function zone(name,x0,z0,x1,z1,ymin,ymax,cam,label){ZONES.push({name,x0,z0,x1,z1,ymin,ymax,cam,label,mod:curMod?curMod.id:null});} // label: 화면 왼쪽 위에 보일 장소 이름 (없으면 name)
@@ -1103,34 +1108,35 @@ boxMM(col(0x5a3a2c),12,-.3,-1,20,-.01,4);                 // 로비 바닥판 (�
 wallLine('z',11.925,-1.15,4.15,0,HH,[[0,2,2.6]]);         // 복도와 이어지는 아치
 wallLine('x',4.075,11.85,20.15,0,HH);
 wallLine('z',20.075,-.925,4.15,-.3,HH);
-beginObj('로비/난간');for(const[x0,x1]of[[12,13.5],[15.5,20]]){boxMM(col(0x4a2f25),x0,.95,-1.06,x1,1.02,-.94);for(let x=x0+.1;x<x1;x+=.25)boxMM(col(0xf1ece2),x-.02,0,-1.02,x+.02,.95,-.98);}
-for(const x of[13.5,15.5])boxMM(col(0x4a2f25),x-.06,0,-1.06,x+.06,1.15,-.94);endObj();
+beginObj('로비/난간');for(const[x0,x1]of[[12,STX0]]){boxMM(col(0x4a2f25),x0,.95,-1.06,x1,1.02,-.94);for(let x=x0+.1;x<x1;x+=.25)boxMM(col(0xf1ece2),x-.02,0,-1.02,x+.02,.95,-.98);}
+for(const x of[STX0])boxMM(col(0x4a2f25),x-.06,0,-1.06,x+.06,1.15,-.94);endObj();   // 계단 입구 = 동쪽 벽 쪽 끝 (x 18~20)
 O('로비/큰 그림',()=>painting(tLand,14.5,1.9,3.94,1.2,.9,0));
 O('로비/콘솔',()=>{boxMM(tex(tWood,1,.5),13.6,.8,3.5,15.4,.85,3.95);boxMM(col(0x4a2f25),13.65,0,3.55,15.35,.8,3.9);solid(13.6,3.5,15.4,4,0);}); // 콘솔 (그림 아래)
 O('로비/화분',()=>plant(19.45,0,3.5,1.1));libObj('armchair','로비/안락의자',18.2,0,2.9,170);libObj('sideT','로비/둥근 탁자',19.2,0,2.3);
 pLight(0xffe2b0,.8,7,14.5,2.7,1.5);pLight(0xffe2b0,.6,6,18.5,2.7,1.5);
-zone('2층 로비',12,-1,20.2,4.2,-1,2,{p:[16.53,2.95,3.43],t:[13.98,.1,.2],fov:66});   // 2026-12-27 사용자 조정
+zone('2층 로비',12,-1,20.2,4.2,-1,2,{p:[15.4,3.05,-5.6],t:[16.1,.4,1.4],fov:60});   // 2026-12-31: 거실 위 허공(남쪽)에서 로비를 마주 봄 — 동쪽 끝의 계단 입구와 복도 아치가 함께 보이고, 거실 카메라와 같은 쪽을 봐서 계단을 오르내릴 때 방향이 뒤집히지 않음
 
-// ---- 계단: 18단, 단 높이 0.2 / 깊이 0.3 ----
+// ---- 계단: 18단, 단 높이 0.2 / 깊이 0.3. 동쪽 벽에 붙어 있음 (x 18~20). 따로 구역을 두지 않아 계단 위에서도 '거실 오른쪽' 카메라 그대로 (오르내릴 때 컷이 없음) ----
 const stairY=(x,z)=>clamp(Y1*(-1-z)/5.4,Y1,0);
-walk(13.5,-6.4,15.5,-1,stairY);
+walk(STX0,-6.4,STX1,-1,stairY);
 for(let i=0;i<18;i++){const zt=-1-.3*i,zb=-1-.3*(i+1),top=-.2*(i+1);
-  boxMM(tex(tWood,1,.2),13.5,Y1,zb,15.5,top,zt);boxMM(col(0x9b4f57),13.9,top,zb+.02,15.1,top+.012,zt);}
+  boxMM(tex(tWood,1,.2),STX0,Y1,zb,STX1,top,zt).userData.stair=1;boxMM(col(0x9b4f57),STX0+.4,top,zb+.02,STX1-.4,top+.012,zt).userData.stair=1;}   // stair: 백룸으로 바뀔 때 바닥으로 침
 const slope=Math.atan2(3.6,5.4);
-beginObj('계단/난간');for(const x of[13.45,15.55]){
+beginObj('계단/난간');for(const x of[STX0-.05]){   // 거실 쪽 한 줄 (반대쪽은 벽)
   for(let i=0;i<18;i+=2){const z=-1.15-.3*i;boxMM(col(0xf1ece2),x-.02,stairY(x,z),z-.02,x+.02,stairY(x,z)+.9,z+.02);}
   const r=boxMM(col(0x4a2f25),x-.04,-.04,-3.25,x+.04,.04,3.25);r.position.set(x,-1.8+.92,-3.7);r.rotation.x=-slope;}
-boxMM(col(0x4a2f25),13.4,Y1,-6.5,13.6,Y1+1.1,-6.3);boxMM(col(0x4a2f25),15.4,Y1,-6.5,15.6,Y1+1.1,-6.3);endObj(); // 계단 기둥
-addSolid([13.5,-5.0,15.5,-1,Y1-.2,Y1+.7]);             // 계단 밑 (1층에서 못 들어가게)
-zone('계단',13.58,-6.85,15.43,-.75,Y1+.03,.05,{p:[17.79,4.06,.11],t:[15.36,.44,-2.33],fov:38}); // 2026-12-27 사용자 조정 // 계단 위에서는 계단이 잘 보이는 구도 (원래 거실 카메라)
+{const r=boxMM(col(0x4a2f25),-.03,-.03,-3.25,.03,.03,3.25);r.position.set(STX1-.07,-1.8+.92,-3.7);r.rotation.x=-slope;}   // 벽 쪽 손잡이
+boxMM(col(0x4a2f25),STX0-.1,Y1,-6.5,STX0+.1,Y1+1.1,-6.3);endObj(); // 계단 기둥
+addSolid([STX0,-5.0,STX1,-1,Y1-.2,Y1+.7]);             // 계단 밑 (1층에서 못 들어가게)
+O('계단/벽등1',()=>sconce(STX1-.09,Y1+3.0,-4.9));O('계단/벽등2',()=>sconce(STX1-.09,Y1+4.5,-2.6));   // 계단 벽을 따라 벽등 둘 (전에 큰 창이 있던 벽)
 
 // ---- 1층 거실 x6~20 z-12~-1 (천장 3.2 = 2층까지 뚫림) ----
 walk(6,-12,20,-1,Y1);
 floorQ(tex(tParquet,14,11),6,20,-12,-1,Y1);ceilQ(6,20,-12,-1,HH);
-// 북쪽 벽: 2026-12-27 사용자 요청으로 1층 부분을 계단 양옆으로 뚫어 다이닝룸(아래)과 잇는다. 위쪽(2층 높이)은 그대로
+// 북쪽 벽: 1층 부분의 서쪽을 뚫어 응접실과 잇는다. 동쪽(다이닝룸 쪽) 구멍은 2026-12-31 사용자 요청으로 막음 — 다이닝룸은 응접실을 지나서 감. 위쪽(2층 높이)은 그대로
 wseg('x',-1.075,5.85,12,-.3,HH);crown('x',-1.075,5.85,12,HH);   // 동쪽(x17~20) 위쪽 벽은 2층 로비를 넓히며 없앰 (난간으로 트임)
-wallLine('x',-1.075,5.85,20.15,Y1,-.3,[[6.6,12.6,3.0],[16.4,19.4,3.0]]);
-solid(5.85,-1.2,6.6,-.95,Y1);solid(12.6,-1.2,16.4,-.95,Y1);solid(19.4,-1.2,20.15,-.95,Y1);   // 남은 벽 기둥
+wallLine('x',-1.075,5.85,20.15,Y1,-.3,[[6.6,12.6,3.0]]);
+solid(5.85,-1.2,6.6,-.95,Y1);solid(12.6,-1.2,20.15,-.95,Y1);   // 남은 벽
 
 // ---- 1층 응접실(서쪽: 소파·피아노) + 다이닝룸(동쪽: 주방·식탁) x6~20 z-1~4.5 (거실 북쪽, 계단 뒤·2층 아래. 거실의 절반 크기) ----
 walk(6,-1.2,20,4.5,Y1);
@@ -1170,16 +1176,16 @@ zone('다이닝룸',13.15,-1.05,20.2,4.98,-4,-.85,{p:[19.84,-.99,-.6],t:[15.75,-
 // 서쪽·남쪽 벽은 방 모듈의 문 구멍이 있는 '허브 벽' → 아래 rebuildHubWalls()에서 문 위치에 맞춰 만든다
 
 const WIN_HW=1.05; // 거실 큰 창의 반 폭 (2026-12-27 사용자 요청으로 .7 → 1.05, 커튼도 창 폭에 맞춤)
-wallLine('z',20.075,-12.15,-.925,Y1,HH,[[-8.8-WIN_HW,-8.8+WIN_HW,4.6,1.0],[-7.3,-5.7,2.6],[-4.2-WIN_HW,-4.2+WIN_HW,4.6,1.0]]); // 동쪽 벽: 현관문 자리 (큰 창 두 개 사이) + 큰 창 구멍 2개 (유리를 투명하게 하면 창밖의 눈이 보임)
+wallLine('z',20.075,-12.15,-.925,Y1,HH,[[FDZ-.8,FDZ+.8,2.6],[LWZ-WIN_HW,LWZ+WIN_HW,4.6,1.0]]); // 동쪽 벽: 남쪽 구석의 현관문 + 큰 창 구멍 하나 (유리를 투명하게 하면 창밖의 눈이 보임) + 그 북쪽은 계단
 // ---- 현관문 (양문). 밖으로 나가면 무엇이 나오는지는 미정 → 지금은 잠긴 문 + 임시 대사 (물건 도구에서 문을 골라 대사 수정 가능) ----
-{beginObj('거실/현관문');const fd=door('front',20.075,-7.3,'z',.8,Math.PI/2*.95,Y1,true,[{t:'현관문. 지금은 나갈 일이 없다.'}]); // 양문이 바깥쪽으로 열림 (이야기에서 가족이 나가고, 백룸에서 소희가 나감)
- fd.cx=19.55;fd.cz=-6.5;fd.block=[19.95,-7.3,20.2,-5.7];                                   // 조사 범위 중심 = 두 문짝 가운데, 문 바로 안쪽
- const rl=group(20.075,Y1,-5.7);boxMM(doorMat,-.03,0,-.8,.03,2.15,0,rl);boxMM(col(0x6a4636),-.035,.3,-.68,.035,1.9,-.12,rl);ball(col(0xc9a24a),0,1.0,-.12,.14,.07,.07,rl);fd.leaf2=rl; // 오른쪽 문짝 (왼쪽과 반대로 돎)
- boxMM(glow(0xd7ecf8),20.02,Y1+2.17,-7.28,20.06,Y1+2.58,-5.72);boxMM(col(0x4a2f25),19.99,Y1+2.15,-7.3,20.08,Y1+2.19,-5.7); // 문 위 채광창
+{beginObj('거실/현관문');const fd=door('front',20.075,FDZ-.8,'z',.8,Math.PI/2*.95,Y1,true,[{t:'현관문. 지금은 나갈 일이 없다.'}]); // 양문이 바깥쪽으로 열림 (이야기에서 가족이 나가고, 백룸에서 소희가 나감)
+ fd.cx=19.55;fd.cz=FDZ;fd.block=[19.95,FDZ-.8,20.2,FDZ+.8];                                   // 조사 범위 중심 = 두 문짝 가운데, 문 바로 안쪽
+ const rl=group(20.075,Y1,FDZ+.8);boxMM(doorMat,-.03,0,-.8,.03,2.15,0,rl);boxMM(col(0x6a4636),-.035,.3,-.68,.035,1.9,-.12,rl);ball(col(0xc9a24a),0,1.0,-.12,.14,.07,.07,rl);fd.leaf2=rl; // 오른쪽 문짝 (왼쪽과 반대로 돎)
+ boxMM(glow(0xd7ecf8),20.02,Y1+2.17,FDZ-.78,20.06,Y1+2.58,FDZ+.78);boxMM(col(0x4a2f25),19.99,Y1+2.15,FDZ-.8,20.08,Y1+2.19,FDZ+.8); // 문 위 채광창
  {const fo=endObj();fo.door=fd;fd.o=fo;fo.fixed=true;} // 양문 + 채광창 = 현관문 물건 하나
- O('거실/현관 매트',()=>quad(lam({color:0x6c2e35}),19.45,Y1+.012,-6.5,.9,1.6,-Math.PI/2,0));}                        // 현관 매트
+ O('거실/현관 매트',()=>quad(lam({color:0x6c2e35}),19.45,Y1+.012,FDZ,.9,1.6,-Math.PI/2,0));}                        // 현관 매트
 // 동쪽 큰 창 (밝은 하늘빛) + 커튼
-let winN=0;for(const zc of[-8.8,-4.2]){beginObj('거실/큰 창'+(++winN));boxMM(glow(0xd7ecf8),19.98,Y1+1,zc-WIN_HW,20,Y1+4.6,zc+WIN_HW);
+let winN=0;for(const zc of[LWZ]){beginObj('거실/큰 창'+(++winN));boxMM(glow(0xd7ecf8),19.98,Y1+1,zc-WIN_HW,20,Y1+4.6,zc+WIN_HW);
   for(const k of[-1,1])boxMM(col(0xf1ece2),19.93,Y1+1,zc+k*WIN_HW/3-.04,20,Y1+4.6,zc+k*WIN_HW/3+.04);   // 세로 살 둘 (유리 세 칸)
   boxMM(col(0xf1ece2),19.93,Y1+2.8,zc-WIN_HW,20,Y1+2.84,zc+WIN_HW);
   for(const s of[-1,1])boxMM(tex(tCurtain,3,1),19.86,Y1+.2,zc+s*(WIN_HW+.06)-.26,19.94,Y1+5,zc+s*(WIN_HW+.06)+.26);
@@ -1203,12 +1209,12 @@ for(const z of[-8,-5])boxMM(col(0x3e2820),11.3,Y1,z-.05,11.9,Y1+.2,z+.05);endObj
 beginObj('거실/탁자');boxMM(tex(tWood,1,.5),9.2,Y1+.4,-7.2,10.4,Y1+.46,-5.8);boxMM(col(0x3e2820),9.3,Y1,-7.1,10.3,Y1+.4,-5.9);solid(9.2,-7.2,10.4,-5.8,Y1);
 cyl(col(0xf6efe4),9.6,Y1+.5,-6.6,.06,.08);ball(col(0xd16f80),10,Y1+.55,-6.2,.12);endObj();
 O('거실/안락의자1',()=>armchair(8,Y1,-8.6,Math.PI*.75));O('거실/안락의자2',()=>armchair(8,Y1,-4.4,Math.PI*.25));
-O('거실/화분1',()=>plant(6.6,Y1,-11.4,1.3));O('거실/화분2',()=>plant(19.78,Y1,-1.5,1.3));O('거실/화분3',()=>plant(13.0,Y1,-1.5,1.1));
+O('거실/화분1',()=>plant(6.6,Y1,-11.4,1.3));O('거실/화분2',()=>plant(17.4,Y1,-1.5,1.3));O('거실/화분3',()=>plant(13.0,Y1,-1.5,1.1));
 // 큰 샹들리에
 beginObj('거실/샹들리에');const bc=group(10,1.0,-6.5);boxMM(col(0x3a2a20),-.015,.2,-.015,.015,HH-1.0,.015,bc);cyl(col(0xc9a24a),0,0,0,.7,.06,bc,20);cyl(col(0xc9a24a),0,.45,0,.4,.05,bc,16);
 for(let i=0;i<10;i++){const a=i*Math.PI/5;cyl(col(0xf6efe4),Math.cos(a)*.62,.1,Math.sin(a)*.62,.03,.16,bc);ball(glow(0xffe7b0),Math.cos(a)*.62,.22,Math.sin(a)*.62,.08,.1,.08,bc);}endObj();
-pLight(0xffe2b0,1.1,14,10,.6,-6.5);pLight(0xf08a3c,.7,5,7,Y1+.8,-4);pLight(0xdcecff,.7,10,18.8,Y1+2.5,-6.5);
-zone('거실 오른쪽',15.5,-12.1,20.1,-.95,-4,.05,{p:[13.02,.25,-11.52],t:[16.28,-2.78,-9.25],fov:66},'거실'); // 2026-10-23 직접 조정 // 계단 오른쪽 끝(x 15.5)을 넘으면 이 카메라로 컷: 남동쪽 높은 모서리 (왼쪽 거실 카메라와 마주 보는 구도)
+pLight(0xffe2b0,1.1,14,10,.6,-6.5);pLight(0xf08a3c,.7,5,7,Y1+.8,-4);pLight(0xdcecff,.7,10,18.6,Y1+2.5,-9.3);
+zone('거실 오른쪽',15.5,-12.1,20.1,-.95,-4,.05,{p:[11.6,1.0,-11.6],t:[17.3,-2.6,-7.6],fov:66},'거실'); // 2026-12-31: 현관문·큰 창·계단(동쪽 벽)이 한 화면에 들어오게. 계단 위도 이 구역 // 2026-10-23 직접 조정 // 계단 오른쪽 끝(x 15.5)을 넘으면 이 카메라로 컷: 남동쪽 높은 모서리 (왼쪽 거실 카메라와 마주 보는 구도)
 zone('거실',6.24,-12.16,15.48,-1.01,-4,.05,{p:[15.37,-.3,-11.32],t:[11.89,-2.7,-8.65],fov:70}); // 2026-12-27 사용자 조정: 남동쪽에서 거실을 봄 // 2026-10-23 직접 조정 // 계단을 다 내려오면 이 카메라로 컷: 남서쪽 높은 모서리에서 계단 아래·거실을 마주 봄
 
 // ---- 1층 방 3개 (이름은 임시) ----
@@ -1311,20 +1317,20 @@ function gridMat(axis,cell=.5,fade=.075){return new THREE.ShaderMaterial({extens
 // (2026-10-22) 벽에 갇힌 작은 방 → 현관문 바로 밖에 펼쳐지는 끝없는 세계로. 벽 없이 바닥·천장 그리드만 240m 깔고, 멀어질수록 어둠에 묻혀 무한히 이어지는 듯.
 //   이야기에서 집이 백룸으로 변한 뒤 현관문을 열면 이곳. 그 전에는 숨겨 두고 현관 밖은 작은 현관 앞뜰(porchG)만 보임. 걸을 수 있는 범위는 문 앞 20m 정도 (보이지 않는 경계)
 const gridG=new THREE.Group();S.add(gridG);
-{const x0=20.3,gy=Y1,h=6,cx=x0+19,cz=-6.5,g0=gridMat(0,1,.1),pr=root;root=gridG;
+{const x0=20.3,gy=Y1,h=6,cx=x0+19,cz=FDZ,g0=gridMat(0,1,.1),pr=root;root=gridG;
   quad(g0,cx,gy,cz,38,240,-Math.PI/2,0);quad(g0,cx,gy+h,cz,38,240,Math.PI/2,0);                         // 바닥·천장 (1m 그리드). 벽 없음. 동쪽으로 38m(그 너머는 어둠에 묻힘) — 살덩이 방·연구소(x 60~)와 안 겹치게
   root=pr;const l=new THREE.PointLight(0xffffff,.9,14,1);l.position.set(x0+3,gy+3.6,cz);gridG.add(l);  // 문 앞의 소희만 비추는 빛 (그리드는 빛과 상관없이 흼)
-  walk(x0-.1,-16,x0+20,4,gy);
-  zone('가상 공간 (현관 밖)',x0+.15,-16.1,x0+20.1,4.1,gy-1,gy+2,{p:[x0+.7,gy+1.75,cz],t:[x0+30,gy+1.1,cz],fov:72});ZONES[ZONES.length-1].tone={sat:0,grad:0,ink:.2,grain:0,dither:.25,vig:.25};} // 종이 질감·점묘를 줄여 어둠이 회색으로 안 보이게. 현관문 바로 밖에서 맞은편(동쪽) 소실점을 보는 1점 투시. 이름을 바꾼 이유: 예전 '가상 공간'(x 40~54) 구역·카메라가 브라우저에 저장돼 있으면 그 값이 덮어쓰기 때문
+  walk(x0-.1,-16+FD_D,x0+20,4+FD_D,gy);
+  zone('가상 공간 (현관 밖)',x0+.15,-16.1+FD_D,x0+20.1,4.1+FD_D,gy-1,gy+2,{p:[x0+.7,gy+1.75,cz],t:[x0+30,gy+1.1,cz],fov:72});ZONES[ZONES.length-1].tone={sat:0,grad:0,ink:.2,grain:0,dither:.25,vig:.25};} // 종이 질감·점묘를 줄여 어둠이 회색으로 안 보이게. 현관문 바로 밖에서 맞은편(동쪽) 소실점을 보는 1점 투시. 이름을 바꾼 이유: 예전 '가상 공간'(x 40~54) 구역·카메라가 브라우저에 저장돼 있으면 그 값이 덮어쓰기 때문
 // 현관 앞뜰: 돌 포치 + 산울타리 + 잔디 (집이 백룸으로 변하기 전까지만 보임. 엄마·미희가 이리로 나감)
 const porchG=new THREE.Group();S.add(porchG);
 {const pr=root;root=porchG;
-  quad(tex(tGrass,10,12),30,Y1-.02,-6.5,20,36,-Math.PI/2,0);
-  boxMM(col(0xb9b2a6),20.2,Y1-.4,-8.2,23.6,Y1+.01,-4.8);boxMM(col(0xa39c90),23.6,Y1-.4,-7.8,24.4,Y1-.14,-5.2);   // 돌 포치 + 계단 한 단
-  for(const z of[-9.6,-3.4])boxMM(col(0x55794a),20.3,Y1,z-.55,24.5,Y1+1.1,z+.55);                                  // 산울타리
+  quad(tex(tGrass,10,12),30,Y1-.02,FDZ,20,36,-Math.PI/2,0);
+  boxMM(col(0xb9b2a6),20.2,Y1-.4,FDZ-1.7,23.6,Y1+.01,FDZ+1.7);boxMM(col(0xa39c90),23.6,Y1-.4,FDZ-1.3,24.4,Y1-.14,FDZ+1.3);   // 돌 포치 + 계단 한 단
+  for(const z of[FDZ-3.1,FDZ+3.1])boxMM(col(0x55794a),20.3,Y1,z-.55,24.5,Y1+1.1,z+.55);                                  // 산울타리
   for(const[x,z,s]of[[27,-13,1.2],[29,2,1.0]]){cyl(col(0x6a4636),x,Y1+1.2*s,z,.15*s,2.4*s);ball(col(0x6f9356),x,Y1+3*s,z,2.4*s,2.2*s,2.4*s);}
-  root=pr;const l=new THREE.PointLight(0xe6f1ff,.7,9,1);l.position.set(22.5,Y1+2.6,-6.5);porchG.add(l);
-  walk(19.9,-7.4,24.4,-5.6,Y1);walk(20.2,-8.2,23.6,-4.8,Y1);} // 현관문 문턱 + 포치
+  root=pr;const l=new THREE.PointLight(0xe6f1ff,.7,9,1);l.position.set(22.5,Y1+2.6,FDZ);porchG.add(l);
+  walk(19.9,FDZ-.9,24.4,FDZ+.9,Y1);walk(20.2,FDZ-1.7,23.6,FDZ+1.7,Y1);} // 현관문 문턱 + 포치
 // ---- 살덩이 방 (x 63.5~70.5, z -36~-1, 높이 4.4~5.6): 좌우로 좁고 앞뒤로 긴 내장 굴 (2026-11-18 블렌더 모델로 교체) ----
 //   모델: Tools/Blender/sp_flesh_room.py (블렌더로 실행) → models/sp_flesh_room.js. 모양을 고치려면 그 스크립트를 고쳐 다시 뽑는다.
 //   남쪽 끝 = 들어온 문 (식당 문이 살에 먹힘), 북쪽 끝 = 살 벽을 밀고 나온 사람 얼굴 문 (벌린 입·이빨 → 목구멍 → 연구소, 위에 소희를 따라 구르는 눈알 두 개)
@@ -1553,7 +1559,7 @@ try{const rm=new Set([...RM_BAKE,...JSON.parse(localStorage.getItem(RM_LS)||'[]'
 try{const mo=JSON.parse(localStorage.getItem(MOD_LS)||'{}');for(const id in mo)if(MODS[id])setModOffset(MODS[id],mo[id]);}catch(e){}
 // 브라우저에 저장된 물건 자리: 저장한 뒤에 파일에서 그 물건의 기본 자리·모양이 바뀌었으면(d가 다름) 저장값을 버리고 새 기본값을 쓴다
 //   (2026-12-27: 옛 저장값이 새로 고친 방 구조·가구를 옛 자리로 끌고 가 바닥이 비어 보이던 것 고침. d가 없는 옛 저장값은 구조물과 그날 고친 물건에는 쓰지 않음)
-const OBJ_STALE=new Set(['복도/러너','서재/책상','서재/의자','서재/지구본','거실/큰 창1','거실/큰 창2','거실/화분2','거실/화분3']);
+const OBJ_STALE=new Set(['복도/러너','서재/책상','서재/의자','서재/지구본','거실/큰 창1','거실/큰 창2','거실/화분2','거실/화분3','거실/현관 매트','계단/난간','로비/난간']);
 const objSame=(a,b)=>a&&b&&Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2])<.002;
 try{const s=JSON.parse(localStorage.getItem(OBJ_LS)||'{}');for(const o of OBJS){const v=s[o.name];if(!v)continue;if(v.d?!objSame(v.d,o.def.p):(o.struct||OBJ_STALE.has(o.name)))continue;o.g.position.set(...v.p);o.g.rotation.y=v.ry*D2R;o.g.scale.set(...v.s);}}catch(e){}
 rebuildSol();
@@ -1689,7 +1695,7 @@ function rebuildCams(){const keep=CAMS[sel]&&CAMS[sel].name;CAMS.length=0;
   ceSel.innerHTML='';CAMS.forEach((c,i)=>{const o=document.createElement('option');o.value=i;o.textContent=c.name;ceSel.appendChild(o);});
   const k=CAMS.findIndex(c=>c.name===keep);sel=k>=0?k:0;}
 // 구역 목록 통째로 바꾸기 (불러오기·되돌리기·원래대로)
-const ZONES_GONE=new Set(['살덩이 방']); // 없어진 기본 구역 (브라우저에 저장된 옛 값이 새 구역을 가리지 않게 버림) — 살덩이 방은 2026-11-18 긴 굴로 바꾸며 구역 3개로 나눔
+const ZONES_GONE=new Set(['살덩이 방','계단']); // 없어진 기본 구역 (브라우저에 저장된 옛 값이 새 구역을 가리지 않게 버림) — 살덩이 방은 2026-11-18 긴 굴로 바꾸며 구역 3개로 나눔
 function setZones(list){ZONES.length=0;for(const v of list){if(!v.user&&ZONES_GONE.has(v.name))continue;const d=!v.user&&ZONES_DEF.find(x=>x.name===v.name);
     ZONES.push(Object.assign({},v,{label:v.label||(d&&d.label)||null,cam:v.cam?jcopy(v.cam):null,tone:v.tone?Object.assign({},v.tone):null,camDef:d&&d.cam?jcopy(d.cam):(v.cam?jcopy(v.cam):null)}));}
   // 저장된 뒤에 새로 생긴 기본 구역(살덩이 방·연구소·현관 밖 그리드 등)은 저장 목록에 없으므로 기본값으로 끼워 넣음 — 없으면 그 방으로 이동해도 카메라가 안 바뀜
@@ -1700,6 +1706,11 @@ try{if(!localStorage.getItem('sp11_mig_1227')){const zs=JSON.parse(localStorage.
     if(zs)localStorage.setItem(ZONE_LS,JSON.stringify(zs.filter(z=>!old.has(z.name))));
     const cs=JSON.parse(localStorage.getItem(CAM_LS)||'null');if(cs){for(const k of['응접실','응접시','다이닝룸','거실 오른쪽'])delete cs[k];localStorage.setItem(CAM_LS,JSON.stringify(cs));}
     localStorage.setItem('sp11_mig_1227','1');}}catch(e){}
+// 한 번만: 2026-12-31에 계단을 동쪽 벽으로, 현관을 남동쪽 구석으로 옮기면서 — 브라우저에 저장돼 있던 옛 거실·로비 구역·카메라(거실·거실 오른쪽·계단·2층 로비)는 지우고, 현관 밖 구역·카메라는 현관을 따라 옮긴다
+try{if(!localStorage.getItem('sp11_mig_1231')){const zs=JSON.parse(localStorage.getItem(ZONE_LS)||'null'),old=new Set(['거실','거실 오른쪽','계단','2층 로비']),out='가상 공간 (현관 밖)';
+    if(zs){for(const z of zs)if(z.name===out){z.z0+=FD_D;z.z1+=FD_D;if(z.cam){z.cam.p[2]+=FD_D;z.cam.t[2]+=FD_D;}}localStorage.setItem(ZONE_LS,JSON.stringify(zs.filter(z=>!old.has(z.name))));}
+    const cs=JSON.parse(localStorage.getItem(CAM_LS)||'null');if(cs){for(const k of old)delete cs[k];if(cs[out]){cs[out].p[2]+=FD_D;cs[out].t[2]+=FD_D;}localStorage.setItem(CAM_LS,JSON.stringify(cs));}
+    localStorage.setItem('sp11_mig_1231','1');}}catch(e){}
 try{const zs=JSON.parse(localStorage.getItem(ZONE_LS)||'null');if(zs&&zs.length)setZones(zs);}catch(e){}
 {const z=ZONES.find(z=>z.name==='2층 로비');if(z&&z.x1<20)z.x1=20.2;}   // 저장된 옛 로비 구역(x~17.2)을 넓힌 범위로
 {const z=ZONES.find(z=>z.name==='미희의 방'),d=ZONES_DEF.find(z=>z.name==='미희의 방');if(z&&d&&z.x1<11){z.x1=d.x1;z.z1=d.z1;z.cam=jcopy(d.cam);}}   // 저장된 옛 언니 방 구역(좁았을 때)을 넓힌 범위·구도로
@@ -2101,7 +2112,7 @@ scrEl.addEventListener('wheel',e=>{if(mode!=='edit'||onUI(e))return;
 
 /* ================= 숫자키로 구역 이동 (플레이·편집 둘 다) ================= */
 const JUMPS=[{x:-3.1,y:0,z:2.4},{x:6,y:0,z:1},{x:14.5,y:0,z:1.5},{x:13,y:Y1,z:-9.5},{x:4.9,y:Y1,z:-9},{x:9,y:Y1,z:-13.3},{x:17,y:Y1,z:-13.3},{x:9,y:Y1,z:-19.6},
-  {x:22,y:Y1,z:-6.5},{x:67,y:0,z:-32.8},{x:90.5,y:0,z:-1.2},{x:120,y:0,z:-3.5}]; // 1 소희방 … 7 손님방, 8 부엌 / 따로 떨어진 공간: 9 가상 공간(현관문 밖), 0 살덩이 방, - 연구소
+  {x:22,y:Y1,z:FDZ},{x:67,y:0,z:-32.8},{x:90.5,y:0,z:-1.2},{x:120,y:0,z:-3.5}]; // 1 소희방 … 7 손님방, 8 부엌 / 따로 떨어진 공간: 9 가상 공간(현관문 밖), 0 살덩이 방, - 연구소
 function jumpTo(i){
   const n=['소희의 방','2층 복도','2층 로비','거실','서재','식당','손님방','부엌','가상 공간 (현관 밖)','살덩이 방 · 입구','연구소','흑백 호텔 · 복도 1'][i],k=CAMS.findIndex(c=>c.name===n);
   if(editing){if(k>=0){sel=k;camSync();}return;}            // 카메라 도구: 그 카메라 고르기
@@ -3070,10 +3081,10 @@ function brBuild(){ // 집의 메쉬를 모아 종류(바닥·천장·벽)와 �
   const stairs=OBJS.find(o=>o.name==='구조/계단'),list=[],bb=new THREE.Box3(),sz=new THREE.Vector3(),c=new THREE.Vector3();
   S.traverse(m=>{if(!m.isMesh)return;let p=m,onStairs=false;while(p){if(skip.has(p))return;if(stairs&&p===stairs.g)onStairs=true;p=p.parent;}
     bb.setFromObject(m);bb.getSize(sz);bb.getCenter(c);if(c.x>30||sz.x>60)return;
-    let kind='wall';if(m.geometry.type==='PlaneGeometry')kind=m.rotation.x<-.5?'floor':m.rotation.x>.5?'ceil':'wall';else if(onStairs||sz.y<.1||(sz.y<.5&&sz.x>.6&&sz.z>.6))kind='floor';
+    let kind='wall';if(m.geometry.type==='PlaneGeometry')kind=m.rotation.x<-.5?'floor':m.rotation.x>.5?'ceil':'wall';else if(onStairs||m.userData.stair||sz.y<.1||(sz.y<.5&&sz.x>.6&&sz.z>.6))kind='floor';
     const w=Math.max(sz.x,sz.z),h=kind==='wall'?sz.y:Math.min(sz.x,sz.z);list.push({m,mat0:m.material,mat1:brMat(kind,w,h)});});
   BR.list=list;
-  const pr=root;root=S;BR.fill=[boxMM(brMat('wall',1.5,1.5),wx0,wy0,6,wx1,wy1,6+TT),boxMM(brMat('wall',1.4,3.6),20,Y1+1,-9.5,20.15,Y1+4.6,-8.1),boxMM(brMat('wall',1.4,3.6),20,Y1+1,-4.9,20.15,Y1+4.6,-3.5)];root=pr; // 창 구멍 메우기 (창문은 가구처럼 숨겨짐)
+  const pr=root;root=S;BR.fill=[boxMM(brMat('wall',1.5,1.5),wx0,wy0,6,wx1,wy1,6+TT),boxMM(brMat('wall',2.1,3.6),20,Y1+1,LWZ-WIN_HW,20.15,Y1+4.6,LWZ+WIN_HW)];root=pr; // 창 구멍 메우기 (창문은 가구처럼 숨겨짐)
   for(const f of BR.fill)f.visible=false;
   BR.lights=LIGHTS.filter(([l])=>l.isPointLight&&l.position.x<30).map(([l,b])=>({l,b,c:l.color.clone(),fl:Math.random()<.35?1+Math.random()*2:0})); // 몇 개는 깜빡이는 형광등
   BR.amb=S.children.find(o=>o.isAmbientLight);BR.ambC=BR.amb.color.clone();}
@@ -3105,7 +3116,7 @@ const picAt=o=>{const g=o.g,k=g.position.x+','+g.position.z+','+g.rotation.y+','
 const SP_PICS=[['fam','거실/가족사진',1.7,1.3,4.0,'가족사진'],['p1','거실/풍경화1',.95,1.0,2.1,'풍경화 1'],['p2','거실/풍경화2',.95,1.0,2.1,'풍경화 2'],['p3','거실/풍경화3',.95,1.0,2.1,'풍경화 3']].map(([k,n,front,r,d,nm])=>{
   const s=storySpot('pic_'+k,0,Y1,0,r,'[E] 액자 보기'),o=OBJS.find(o=>o.name===n);s.o=o;s.ofs=[0,0];s.on=true;s.key=k;s.pic=n;s.dist=d;SPOT_NAMES[s.id]=nm+' (거실 액자)';
   s.xz=()=>{const c=picAt(o).picC,ry=o.g.rotation.y;return[c.x+Math.cos(ry)*front,c.z-Math.sin(ry)*front];};return s;});
-const SP_WARD=linkSpot(storySpot('ward',5.45,0,4.2,1.1,'[E] 옷장 열기'),'미희방/옷장'),SP_LWIN=storySpot('lwin',19.0,Y1,-8.8,1.3,'[E] 창밖 보기');SPOT_NAMES.ward='옷장 (언니 방)';SPOT_NAMES.lwin='거실 창 (창밖이 검어진 뒤)';
+const SP_WARD=linkSpot(storySpot('ward',5.45,0,4.2,1.1,'[E] 옷장 열기'),'미희방/옷장'),SP_LWIN=storySpot('lwin',19.0,Y1,LWZ,1.3,'[E] 창밖 보기');SPOT_NAMES.ward='옷장 (언니 방)';SPOT_NAMES.lwin='거실 창 (창밖이 검어진 뒤)';
 // ---- 흑백 호텔 복도: 장기 되찾기 · 캐비닛에 숨기 (단계와 상관없이 늘 켜져 있음 — 숫자키 = 로 가서 시험) ----
 {const M=window.SP_MODELS&&SP_MODELS.monoHotel;if(M){const{ox,oz}=HOTEL,nm={heart:'심장',eye:'눈',liver:'간'};
   for(const it of M.meta.items){const s=storySpot('organ_'+it.id,it.x+ox,0,it.z+oz,it.r,'[E] '+nm[it.id]+' 되찾기');s.on=true;s.item=it;s.nm=nm[it.id];SPOT_NAMES[s.id]=nm[it.id]+' (흑백 호텔)';HOTEL.spots.push(s);}
@@ -3119,7 +3130,7 @@ function hotelInspect(s){
 
 
 // ---- 단계별 연출 ----
-const LIVING_EYE=[29.5,Y1+2.7,-8.8,1.5]; // 거실 동쪽 창 1 바깥: 검은 바깥에 떠 있는 붉은 눈 (2026-12-27: 창을 가득 채우던 큰 눈 → 소희 방 창과 같은 느낌으로 멀리·작게)
+const LIVING_EYE=[29.5,Y1+2.7,LWZ,1.5]; // 거실 동쪽 창 1 바깥: 검은 바깥에 떠 있는 붉은 눈 (2026-12-27: 창을 가득 채우던 큰 눈 → 소희 방 창과 같은 느낌으로 멀리·작게)
 // ---- 아침 흐름 (2026-12-27 사용자 요청으로 다시 짬. 피자 주문은 뺌) ----
 //   기상 → 1층에서 엄마에게 말 걸기(밥 먹으렴) → 다이닝룸 진수성찬을 보고 앉아서 깨작깨작 → 가족에게 아침 인사(아빠·언니, 순서 상관없음. 이때 언니 방이 열림)
 //   → 언니가 과일을 부탁 → 다이닝룸에 가 보면 음식이 치워져 있음(혼잣말) → 냉장고에서 과일 → (아래 '과일을 챙긴 뒤' 흐름으로 이어짐)
@@ -3207,21 +3218,21 @@ function stRoomEye(){goal('');
     {run:()=>{eyeHide();override=null;tpSnap=true;D_BED.locked=false;D_BED.lines=[];}}],()=>{setStage('walls');wallsGoal();});}
 // 거실 창: 여기도 검은 바깥에 붉은 눈
 function stLivingEye(){SP_LWIN.on=false;goal('');
-  cs([{run:()=>{livingGlass(true);eyeShow(...LIVING_EYE);eyeRed(1);P.a=Math.PI/2;override={p:[13.6,Y1+1.4,-8.3],t:[20,Y1+2.2,-8.8],fov:42};}},{d:1.6},{say:LINES.livEye}, // 낮은 구도: 창 위쪽은 화면 밖, 눈이 창 가운데
+  cs([{run:()=>{livingGlass(true);eyeShow(...LIVING_EYE);eyeRed(1);P.a=Math.PI/2;override={p:[13.6,Y1+1.4,LWZ+.5],t:[20,Y1+2.2,LWZ],fov:42};}},{d:1.6},{say:LINES.livEye}, // 낮은 구도: 창 위쪽은 화면 밖, 눈이 창 가운데
     {run:()=>{override=null;tpSnap=true;livingGlass(false);eyeHide();}}],()=>{STORY.wWin=1;wallsGoal();});}
 function stLocked(){cs([{say:LINES.locked},{run:()=>{setStage('chase');STORY.mon=true;STORY.monPersist=true;monHome();D_BED.target=0; // 소희 방문은 닫혀 있음 (열면 바로 백룸)
-      Object.assign(mon,{x:18.6,z:-2.6,y:Y1,a:Math.atan2(P.x-18.6,P.z+2.6)});mon.alert=1;snd.roar();snd.birds(0);             // 괴물은 현관 북쪽(화면 오른쪽) 구석에서 나옴 (동선을 안 막게). 이때부터 새소리 끔
-      override={p:[15.2,Y1+2.1,-10.2],t:[19.3,Y1+.7,-4.6],fov:60};P.a=Math.atan2(mon.x-P.x,mon.z-P.z);}},{d:1.4},{say:LINES.monster}, // 남서쪽에서 현관문 앞 소희와 구석의 괴물을 한 화면에
-    {run:()=>{override=null;tpSnap=true;mon.state='chase';mon.grace=.6;mon.cp={x:16,z:-6.5,fy:Y1,a:-Math.PI/2};}}],()=>goal('도망쳐! 2층 내 방으로!'));}
+      Object.assign(mon,{x:13,z:-6.6,y:Y1,a:Math.atan2(P.x-13,P.z+6.6)});mon.alert=1;snd.roar();snd.birds(0);             // 괴물은 거실 한가운데에서 나옴 (현관 → 계단으로 달아나는 길은 안 막게). 이때부터 새소리 끔
+      override={p:[19.6,Y1+3.9,-2.8],t:[15.4,Y1+.6,-9.6],fov:60};P.a=Math.atan2(mon.x-P.x,mon.z-P.z);}},{d:1.4},{say:LINES.monster}, // 계단 위쪽에서 내려다봄: 현관문 앞 소희와 거실 한가운데의 괴물을 한 화면에
+    {run:()=>{override=null;tpSnap=true;mon.state='chase';mon.grace=.6;mon.cp={x:17,z:FDZ+.6,fy:Y1,a:-Math.PI/2};}}],()=>goal('도망쳐! 2층 내 방으로!'));}
 function stBackrooms(){STORY.monPersist=false;
   cs([{d:.35,f:k=>setFade(k)},{run:()=>{snd.slam();snd.beep(0);STORY.mon=false;monHome();familyHide();STORY.wall=0;voidSet(false);brApply(true);eyeHide();livingGlass(false);FX.warp=0;FX.tint=0;STORY.garble=.05;   // 벽을 보던 가족도 이때 사라진다
       Object.assign(P,{x:2.9,y:0,fy:0,z:1.1,a:-Math.PI/2});D_BED.target=0;D_BED.open=0;setStage('backrooms');tpSnap=true;}},{d:.5},{d:1.0,f:k=>setFade(1-k)},{d:.4},{say:LINES.bedroom}],
     ()=>{D_FRONT.locked=false;D_FRONT.lines=[];goal('집을 둘러보고 현관으로 나가자');});}
 // 그리드 세계에 있는 동안 멀리 떨어진 방(살덩이 방·연구소, x 55~)을 숨김 — 그리드 끝에 벽처럼 보이던 것. 배경·안개도 순수 검정
 function farRooms(vis){for(const o of OBJS)if(o.g.position.x>55)o.g.visible=vis&&!o.removed;fleshG.visible=hotelG.visible=vis;fogBase=vis?DARK:BLACK;S.fog.color.copy(fogBase);}
-function stGrid(){setStage('grid');goal('');cs([{d:.35,f:k=>setFade(k)},{run:()=>{Object.assign(P,{x:24,z:-6.5,a:Math.PI/2});tpSnap=true;farRooms(false);}},{d:.3},{d:.6,f:k=>setFade(1-k)},{d:.4},{say:LINES.grid}],()=>goal('문 안으로 돌아가자'));} // 암전 뒤 그리드 세계 한가운데
+function stGrid(){setStage('grid');goal('');cs([{d:.35,f:k=>setFade(k)},{run:()=>{Object.assign(P,{x:24,z:FDZ,a:Math.PI/2});tpSnap=true;farRooms(false);}},{d:.3},{d:.6,f:k=>setFade(1-k)},{d:.4},{say:LINES.grid}],()=>goal('문 안으로 돌아가자'));} // 암전 뒤 그리드 세계 한가운데
 function stMihee(){setStage('mihee');goal('');const h=NPCS.mihee,dx=D_STUDY.cx,dz=D_STUDY.cz;
-  cs([{d:.35,f:k=>setFade(k)},{run:()=>{Object.assign(P,{x:19.0,z:-6.5,a:-Math.PI/2});tpSnap=true;farRooms(true);D_FRONT.target=0;D_FRONT.open=0;D_FRONT.locked=true;D_FRONT.lines=[{t:'더는 열리지 않는다.'}];}},{d:.3},{d:.6,f:k=>setFade(1-k)}, // 암전 뒤 거실 안, 문은 닫힘
+  cs([{d:.35,f:k=>setFade(k)},{run:()=>{Object.assign(P,{x:19.0,z:FDZ,a:-Math.PI/2});tpSnap=true;farRooms(true);D_FRONT.target=0;D_FRONT.open=0;D_FRONT.locked=true;D_FRONT.lines=[{t:'더는 열리지 않는다.'}];}},{d:.3},{d:.6,f:k=>setFade(1-k)}, // 암전 뒤 거실 안, 문은 닫힘
     {d:.3},{run:()=>snd.slam()},{say:LINES.back},
     {run:()=>{override={p:[16,Y1+2.4,-9.6],t:[8,Y1+.8,-8.4],fov:58};soheeWalk([[10.8,-8.0]],1.5);}},{wait:()=>!csWalk}, // 동쪽에서 서재 문 쪽을 봄
     {run:()=>{P.a=-Math.PI/2;npcPlace(h,dx-2.6,Y1,dz,Math.PI/2);npcWalk(h,[[dx-.55,dz]],2.6);}},{wait:()=>!npcWalking(h)}, // 미희가 닫힌 서재 문 안쪽까지 뛰어와서
@@ -3239,7 +3250,7 @@ function stFlesh(){goal('');cs([{run:()=>{D_DINING.target=1;snd.door();}},{d:.5,
     ()=>{SP_MOUTH.on=true;goal('이빨 입 안으로 들어가자');});}
 // ---- 데모 뒷부분 (2026-12-14): 소희 혼자 — 집 → 살덩이 방 → 벽돌 복도 → 흑백 호텔(장기 3개) → 어둠 속 계단 → 떨어짐 → 인큐베이터에서 눈뜸 ----
 const warpTo=(x,z,a)=>{Object.assign(P,{x,y:0,fy:0,z,a});tpSnap=true;};
-function stAlone(){goal('');cs([{d:.35,f:k=>setFade(k)},{run:()=>{Object.assign(P,{x:19.0,z:-6.5,a:-Math.PI/2});tpSnap=true;farRooms(true);D_FRONT.target=0;D_FRONT.open=0;D_FRONT.locked=true;D_FRONT.lines=[{t:'더는 열리지 않는다.'}];}},
+function stAlone(){goal('');cs([{d:.35,f:k=>setFade(k)},{run:()=>{Object.assign(P,{x:19.0,z:FDZ,a:-Math.PI/2});tpSnap=true;farRooms(true);D_FRONT.target=0;D_FRONT.open=0;D_FRONT.locked=true;D_FRONT.lines=[{t:'더는 열리지 않는다.'}];}},
     {d:.3},{d:.6,f:k=>setFade(1-k)},{d:.3},{run:()=>snd.slam()},{say:LINES.back},{d:.4},{say:LINES.search},{run:()=>{D_A.locked=false;D_A.lines=[];}}], // 그리드에서 돌아오면 거실, 문은 닫힘. 아무도 없음
     ()=>{setStage('search');goal('문을 열어 보자 — 엄마 아빠를 찾자');});}
 function stRoom(stage,x,z,lines,then){goal('');cs([{d:.6,f:k=>setFade(k)},{run:()=>{setStage(stage);farRooms(true);warpTo(x,z,Math.PI);snd.beep(0);}},{d:.4},{d:.9,f:k=>setFade(1-k)},{d:.5},{say:lines}],then);} // 암전 → 다음 방
@@ -3292,8 +3303,8 @@ function storyInspect(s){const st=STORY.stage;
 // 이야기의 추격: 소희가 다른 층에 있으면 계단을 거쳐 따라옴 (0 거실 · 1 계단 · 2 2층)
 function monPathTarget(){const reg=fy=>fy<Y1+.25?0:fy<-.1?1:2,rm=reg(mon.y),rp=reg(P.fy); // 계단 첫 단(Y1+.25 위)부터 '계단'으로 쳐야 첫 단에서 멈추지 않고 계속 올라감
   if(rm===rp)return{x:P.x,z:P.z};
-  if(rp>rm)return rm===0?{x:14.5,z:-5.8}:{x:14.5,z:-.7};   // 올라감: 계단 첫 단 → 계단 꼭대기(로비)
-  return rm===2?{x:14.5,z:-1.6}:{x:14.5,z:-6.8};}          // 내려감: 계단 첫 단 → 거실
+  if(rp>rm)return rm===0?{x:STXC,z:-5.8}:{x:STXC,z:-.7};   // 올라감: 계단 첫 단 → 계단 꼭대기(로비)
+  return rm===2?{x:STXC,z:-1.6}:{x:STXC,z:-6.8};}          // 내려감: 계단 첫 단 → 거실
 // 매 프레임: 연출·NPC·미희·눈·백룸 깜빡임, 그리고 단계 넘어가는 조건
 function storyFrame(dt){csFrame(dt);npcFrame(dt);folFrame(dt);eyeFrame();brFrame();parentsFrame();dadFrame();wallFrame();
   gridG.visible=STORY.br||mode==='edit';porchG.visible=!STORY.br&&!STORY.void;
@@ -3312,7 +3323,7 @@ function storyFrame(dt){csFrame(dt);npcFrame(dt);folFrame(dt);eyeFrame();brFrame
   else if(st==='frames'&&!STORY.flick&&P.fy>-.05&&P.z>-.7&&P.x>11.5)stFlicker();                                             // 2층에 올라서면 잠깐 백룸으로 깜빡
   else if(st==='odd'&&STORY.ward===2&&P.fy>-.5&&P.x>4.3&&P.x<12&&P.z>0&&P.z<1.85){STORY.ward=3;setStage('dizzy');voidSet(true);snd.birds(0);say(STORY.pic>=2?LINES.hall:LINES.hallNoPic,()=>goal('내 방에 가서 좀 쉬자'));}   // 언니 방에서 나와 복도에서 혼잣말. 이 순간부터 집의 모든 창밖이 검다 (새소리도 끊김)
   else if(st==='dizzy'&&!STORY.dz&&P.fy>-.5&&P.x<3.3&&P.x>-4&&P.z>0&&P.z<6)stDizzy();                                                       // 내 방에 들어서면 비틀
-  else if(st==='walls'&&!STORY.wM&&P.fy<-.3&&P.fy>Y1+.1){Object.assign(P,{x:14.5,z:-.5,y:0,fy:0});say(LINES.sisFirst);}                     // 언니부터 보고 내려감
+  else if(st==='walls'&&!STORY.wM&&P.fy<-.3&&P.fy>Y1+.1){Object.assign(P,{x:STXC,z:-.5,y:0,fy:0});say(LINES.sisFirst);}                     // 언니부터 보고 내려감
   else if(st==='backrooms'&&P.x>20.3)stGrid();   // 현관문 밖으로 한 걸음 → 암전 → 그리드 세계로 (카메라·자리 모두 바뀜)
   else if(st==='grid'&&P.x<21.0)stAlone();          // 문 쪽으로 돌아오면 → 암전 → 거실 안
   else if(st==='search'){if(P.fy>-.5&&P.x>5.9&&P.x<7.1&&P.z>2.3)evLoopA();
@@ -3329,7 +3340,7 @@ function storyReset(){hotelReset();eatEnd();SP_BRICK.on=SP_HOTELX.on=false;STORY
   Object.assign(FX,{warp:0,tint:0,grad:0,pulse:0});FX.tintCol.setRGB(.55,.05,.05);
   if(STORY.br)brApply(false);STORY.dark=false;if(HOLO.on)holoApply(false);farRooms(true);
   eyeHide();livingGlass(false);if(labWin&&labWin.userData.mat0)labWin.material=labWin.userData.mat0;PIZZA.g.visible=false;SP_MOUTH.on=SP_PARENTS.on=false;FOL.on=false;
-  for(const c of Object.values(NPCS))c.root.visible=false;npcPlace(NPCS.mom,10.4,Y1,-9.6,Math.atan2(14.5-10.4,-6.8+9.6));SP_MOM.on=true;dadPlace();miheePlace();SP_MIHEE.on=SP_TABLE.on=SP_FRIDGE.on=false;feastShow(true);
+  for(const c of Object.values(NPCS))c.root.visible=false;npcPlace(NPCS.mom,10.4,Y1,-9.6,Math.atan2(STXC-10.4,-6.8+9.6));SP_MOM.on=true;dadPlace();miheePlace();SP_MIHEE.on=SP_TABLE.on=SP_FRIDGE.on=false;feastShow(true);
   D_FRONT.locked=true;D_FRONT.lines=[{t:'현관문. 지금은 나갈 일이 없다.'}];D_A.locked=D_B.locked=true;D_A.lines=[{t:'언니 방이다.'}];D_B.lines=[{t:'잠겨 있다.'}];
   mon.lose=0;mon.grace=0;goal('방을 둘러보고 1층으로 내려가자');}
 // 개발용: 단계로 바로 가기 (그 단계까지 일어난 일은 전부 일어난 것으로)
@@ -3350,19 +3361,19 @@ function storyGoto(i){if(!started)start();if(seq)skipSeq();dlg=null;$('#dlg').hi
   if(i>=ix('search')){D_FRONT.locked=true;D_FRONT.lines=[{t:'더는 열리지 않는다.'}];D_A.locked=false;D_A.lines=[];}
   switch(n){
     case 'wake':at(STAND.x,0,STAND.z,STAND.a);break;
-    case 'breakfast':at(14.5,Y1,-7,Math.PI);setStage('breakfast');goal('엄마에게 말을 걸자');break;
+    case 'breakfast':at(STXC,Y1,-7.2,Math.PI);setStage('breakfast');goal('엄마에게 말을 걸자');break;
     case 'greet':at(18.25,Y1,.8,-Math.PI/2);STORY.sawFeast=1;stGreetStart();break;                // 방금 밥을 먹은 자리 (음식은 아직 있음)
     case 'fruit':at(6.5,0,3.3,0);STORY.sawFeast=1;stGreetStart();STORY.hiMihee=1;STORY.fruit=1;feastShow(false);D_A.target=D_A.open=1;famUpdate();break;   // 언니가 과일을 부탁한 직후 (언니 방 안)
-    case 'frames':at(17.5,Y1,-.3,Math.PI);morn(2,0,{flick:0,ward:0,dz:0});picsReal(false);setStage('fruit');famUpdate();break;                          // 과일을 꺼내 다이닝룸을 나서는 참 (거실에 들어서면 액자가 바뀜)
+    case 'frames':at(11.6,Y1,-.3,Math.PI);morn(2,0,{flick:0,ward:0,dz:0});picsReal(false);setStage('fruit');famUpdate();break;                          // 과일을 꺼내 다이닝룸을 나서는 참 (거실에 들어서면 액자가 바뀜)
     case 'odd':at(6.5,0,3.0,0);morn(3,3,{flick:1,ward:1});setStage('odd');SP_WARD.on=true;goal('언니 옷장을 열어 보자');break;   // 과일 이야기를 마친 직후 (언니 방 안)
     case 'dizzy':at(6.5,0,1.0,-Math.PI/2);morn(3,3,{flick:1,ward:3,dz:0});voidSet(true);snd.birds(0);setStage('dizzy');goal('내 방에 가서 좀 쉬자');break;   // 복도에서 혼잣말을 마친 뒤
     case 'eye':at(2.4,0,2.9,-2.2);setStage('eye');D_A.target=D_A.open=0;D_BED.locked=true;D_BED.lines=[{t:'…창밖이 이상하다. 먼저 확인하자.'}];goal('창밖을 살펴보자');break;   // 경고음이 울린 직후 (내 방)
     case 'walls':at(.5,0,3.6,Math.atan2(-3.2,2.4));setStage('walls');wallsGoal();break;                              // 창밖의 눈을 본 직후
-    case 'avoid':at(16.8,Y1,-7.8,Math.atan2(3.2,1.3));setStage('avoid');goal('눈을 피해 밖으로 나가자 — 현관문');break;
-    case 'chase':at(18.6,Y1,-6.5,-Math.PI/2);setStage('avoid');goal('');stLocked();break;
+    case 'avoid':at(16.6,Y1,-9.2,Math.atan2(19.5-16.6,FDZ+9.2));setStage('avoid');goal('눈을 피해 밖으로 나가자 — 현관문');break;
+    case 'chase':at(18.6,Y1,FDZ,-Math.PI/2);setStage('avoid');goal('');stLocked();break;
     case 'backrooms':at(2.9,0,1.1,-Math.PI/2);D_BED.target=D_BED.open=0;setStage('backrooms');cs([{say:LINES.bedroom}],()=>goal('집을 둘러보고 현관으로 나가자'));break;
-    case 'grid':at(21.4,Y1,-6.5,Math.PI/2);D_FRONT.target=D_FRONT.open=1;snd.birds(0);stGrid();break;
-    case 'search':at(19,Y1,-6.5,-Math.PI/2);setStage('grid');stAlone();break;
+    case 'grid':at(21.4,Y1,FDZ,Math.PI/2);D_FRONT.target=D_FRONT.open=1;snd.birds(0);stGrid();break;
+    case 'search':at(19,Y1,FDZ,-Math.PI/2);setStage('grid');stAlone();break;
     case 'flesh':at(67,0,-32.8,0);setStage('flesh');cs([{say:LINES.flesh}],()=>{SP_MOUTH.on=true;goal('이빨 입 안으로 들어가자');});break;
     case 'brick':stBrick();break;
     case 'hotel':stHotel();break;
@@ -3510,7 +3521,7 @@ function goTo(tx,tz,ty,run){goPath=null;const C=GO_CELL;
   if(!pts.length)return false;
   goPath={pts,i:0,run:!!run,stuck:0};return true;}
 function goMove(dt){const g=goPath;if(!g)return 0;const t=g.pts[g.i],dx=t.x-P.x,dz=t.z-P.z,L=Math.hypot(dx,dz),sp=K.run||g.run?3.0:1.5,st=sp*dt;
-  if(L<=Math.max(st,.03)){if(++g.i>=g.pts.length)goPath=null;return sp;}
+  if(L<=Math.max(st,.03)){const y=free(t.x,t.z);if(y!==null){P.x=t.x;P.z=t.z;P.fy=y;}if(++g.i>=g.pts.length)goPath=null;return sp;}   // 꺾이는 점에 정확히 선다 (한 걸음 못 미쳐 서면, 벽에 붙은 계단 입구처럼 좁은 데서 모서리에 걸려 멈췄다)
   const ux=dx/L,uz=dz/L,ta=Math.atan2(ux,uz);let da=((ta-P.a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;P.a+=clamp(da,-12*dt,12*dt);
   const nx=P.x+ux*st,nz=P.z+uz*st;let moved=false;
   let y=free(nx,P.z);if(y!==null){P.x=nx;P.fy=y;moved=true;}
