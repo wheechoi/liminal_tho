@@ -64,7 +64,7 @@ namespace Liminal.Demo
         public bool Contains(Vector3 p) => p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1 && p.y >= y0 && p.y <= y1;
     }
 
-    public enum SpotKind { Door, Organ, Hide, Inspect, HouseDoor }
+    public enum SpotKind { Door, Organ, Hide, Inspect, HouseDoor, Tray, Talk }
 
     /// <summary>[E]로 조사하는 자리.</summary>
     [Serializable]
@@ -76,7 +76,8 @@ namespace Liminal.Demo
         public float radius = 1.3f;
         public string prompt = "[E] 조사";
         [Tooltip("장기 이름 (심장·눈·간)")] public string label;
-        [Tooltip("장기: 주우면 사라질 물건")] public GameObject obj;
+        [Tooltip("장기: 들고 옮길 물건")] public GameObject obj;
+        [Tooltip("장기: 처음 놓인 자리 (밑바닥 가운데, 세계 좌표)")] public Vector3 itemBase;
         [Tooltip("숨는 곳: 숨었을 때 소희가 들어가 있는 자리")] public Vector3 inside;
         [Tooltip("조사하면 나오는 글 (이름|대사)")] public string[] lines;
         [Tooltip("집 문: DemoWorld.doors의 번호")] public int door = -1;
@@ -94,6 +95,7 @@ namespace Liminal.Demo
         public List<CamZone> zones = new List<CamZone>();
         public List<Spot> spots = new List<Spot>();
         public List<HouseDoor> doors = new List<HouseDoor>();
+        [Tooltip("흑백 호텔: 나가는 문 옆 접시 셋 (장기를 올려놓는 자리)")] public Vector3[] plates = new Vector3[0];
 
         [Header("집")]
         public Vector3 houseStart;

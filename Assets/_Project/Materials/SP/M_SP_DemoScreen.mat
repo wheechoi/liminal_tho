@@ -30,6 +30,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Dark: 0
     - _Dither: 0.56
     - _GammaMath: 1
     - _GradientAmount: 0
@@ -39,6 +40,7 @@ Material:
     - _Keep: 0
     - _Levels: 15
     - _Saturation: 1.05
+    - _Stat: 0
     - _TintAmount: 0
     - _Vignette: 0.52
     - _Warp: 0

@@ -13,8 +13,9 @@ namespace Liminal.Demo
         public AudioClip stepClip, clickClip, bellClip, slamClip, roarClip, beepClip, birdsClip;
         [Range(0f, 1f)] public float masterVolume = 0.8f;
 
-        AudioSource oneShot, beep, birds;
-        float beepTarget, birdsTarget;
+        AudioSource oneShot, beep, birds, stat;
+        float beepTarget, birdsTarget, statTarget;
+        AudioClip statClip, alarmClip;
         const int Rate = MorningAudio.Rate;
 
         void Awake()
@@ -28,6 +29,7 @@ namespace Liminal.Demo
             if (!beepClip) beepClip = MakeBeepLoop();
             oneShot = Source(null, false); beep = Source(beepClip, true); birds = Source(birdsClip, true);
             beep.volume = birds.volume = 0; beep.Play(); birds.Play();
+            statClip = MakeStatic(); alarmClip = MakeAlarm(); stat = Source(statClip, true); stat.volume = 0; stat.Play();
         }
 
         void OnEnable() => GirlAnimator.Footstep += OnFootstep;
@@ -45,6 +47,7 @@ namespace Liminal.Demo
             float k = Mathf.Min(1, Time.deltaTime * 3);
             beep.volume += (beepTarget * 0.3f * masterVolume - beep.volume) * k;       // 삐 소리는 음량 30%로 (목업과 같게)
             birds.volume += (birdsTarget * masterVolume - birds.volume) * k;
+            stat.volume += (statTarget * 0.2f * masterVolume - stat.volume) * Mathf.Min(1, Time.deltaTime * 12);
         }
 
         void OnFootstep(bool running) => oneShot.PlayOneShot(stepClip, (running ? 0.5f : 0.32f) * masterVolume);
@@ -59,6 +62,33 @@ namespace Liminal.Demo
         public void Beep(float v) => beepTarget = v;
         /// <summary>아침 새소리 (0 = 끔).</summary>
         public void Birds(float v) => birdsTarget = v;
+        /// <summary>지지직 — 괴물이 가까울 때 (0 = 끔).</summary>
+        public void Static(float v) => statTarget = v;
+        /// <summary>알람 삐비빅 (다시 아침에 깨는 장면).</summary>
+        public void Alarm() => oneShot.PlayOneShot(alarmClip, 0.6f * masterVolume);
+
+        static AudioClip MakeStatic()   // 흰 잡음 + 튀는 소리
+        {
+            var d = new float[(int)(Rate * 1.5f)]; var rng = new System.Random(23); float g = 0, hp = 0, prev = 0;
+            for (int i = 0; i < d.Length; i++)
+            {
+                if (rng.NextDouble() < 0.0008) g = (float)rng.NextDouble();
+                g *= 0.9992f; float x = ((float)rng.NextDouble() * 2 - 1) * (0.25f + 0.75f * g);
+                hp = 0.8f * (hp + x - prev); prev = x; d[i] = hp;   // 낮은 소리를 걸러 치직거리게
+            }
+            return MorningAudio.Clip("DemoStatic", d);
+        }
+
+        static AudioClip MakeAlarm()   // 삐비빅: 짧은 삐 네 번
+        {
+            var d = new float[(int)(Rate * 1.1f)];
+            for (int n = 0; n < 4; n++)
+            {
+                int s0 = (int)(n * 0.13f * Rate);
+                for (int i = 0; i < Rate * 0.075f && s0 + i < d.Length; i++) { float u = i / (float)Rate; d[s0 + i] = Mathf.Sin(2 * Mathf.PI * 2000 * u) * 0.28f * Mathf.Min(1, u * 400) * Mathf.Min(1, (0.075f - u) * 400); }
+            }
+            return MorningAudio.Clip("DemoAlarm", d);
+        }
 
         // ---------------- 합성 (목업의 buf.*) ----------------
 

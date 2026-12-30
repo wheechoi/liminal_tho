@@ -301,11 +301,20 @@ if PREVIEW:
     print('PREVIEW', PREVIEW)
 
 if '--fbx' in ARGV:
-    obs = build_objects({}, posed=False)
+    # 유니티용: 다른 인물(SP_DemoActors)과 같은 방식 — 조각마다 따로, 꼭짓점은 서 있는 자리 그대로(관절 기준 아님). 관절 자리·부모·기본 자세는 json으로 넘기고 유니티 빌더가 마디를 만든다.
+    #   유니티 재질은 조명 없는 꼭짓점 색(Liminal/RoomUnlit)이라, 위·앞에서 비추는 빛의 밝기를 색에 미리 칠해 둔다. 색 값은 화면에 보일 값 그대로.
+    for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
+    Lg = V((.28, .8, .53)).normalized(); mat = bpy.data.materials.new('monster')
     for nm in ORDER:
-        p = PARTS[nm]; ob = obs[nm]
-        if p.parent: ob.parent = obs[p.parent]; ob.location = B(p.pivot - PARTS[p.parent].pivot)
-        else: ob.location = B(p.pivot)
+        q = PARTS[nm]
+        if not q.v: continue
+        N = normals(q); me = bpy.data.meshes.new(nm); me.from_pydata([B(x) for x in q.v], [], q.t)
+        cols = [tuple(c * (.56 + .44 * max(0.0, n.dot(Lg))) for c in col) for col, n in zip(q.c, N)]
+        me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', [c for k in cols for c in (*k, 1.0)])
+        me.shade_smooth(); me.materials.append(mat); bpy.context.scene.collection.objects.link(bpy.data.objects.new(nm, me))
     dst = os.path.join(ROOT, 'Assets', '_Project', 'Meshes', 'SP', 'Characters'); os.makedirs(dst, exist_ok=True)
-    bpy.ops.export_scene.fbx(filepath=os.path.join(dst, 'SP_HotelMonster.fbx'), use_selection=False, object_types={'MESH', 'EMPTY'}, apply_scale_options='FBX_SCALE_UNITS', colors_type='LINEAR', bake_anim=False, axis_forward='-Z', axis_up='Y')
+    bpy.ops.export_scene.fbx(filepath=os.path.join(dst, 'SP_HotelMonster.fbx'), object_types={'MESH'}, apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True,
+                             colors_type='LINEAR', mesh_smooth_type='OFF', bake_anim=False, path_mode='STRIP')
+    with open(os.path.join(dst, 'SP_HotelMonster.json'), 'w', encoding='utf-8') as f:
+        json.dump({'height': meta['height'], 'drop': meta['drop'], 'parts': meta['parts'], 'base': [{'n': k, 'r': v} for k, v in BASE.items()]}, f, ensure_ascii=False, indent=1)
     print('FBX', os.path.join(dst, 'SP_HotelMonster.fbx'))

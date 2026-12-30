@@ -37,7 +37,7 @@ Material:
     - _Cutoff: 0
     - _Unlit: 0
     m_Colors:
-    - _BaseColor: {r: 0.3529412, g: 0.3372549, b: 0.32941177, a: 1}
+    - _BaseColor: {r: 0.78431374, g: 0.73333335, b: 0.6431373, a: 1}
     - _SnapRes: {r: 480, g: 360, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

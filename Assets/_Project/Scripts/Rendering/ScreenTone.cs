@@ -38,6 +38,8 @@ namespace Liminal.Rendering
         [Range(0, 1)] public float tintAmount;
         public Color tintColor = new Color(0.55f, 0.05f, 0.05f);
         [Range(0, 1)] public float gradAdd;
+        [Tooltip("지지직 (괴물이 가까울수록)")] [Range(0, 1)] public float stat;
+        [Tooltip("화면 안에서 어두워짐 (암전 속에서도 잡음이 보이게)")] [Range(0, 1)] public float dark;
 
         Material mat;
         ToneValues current;
@@ -63,6 +65,7 @@ namespace Liminal.Rendering
             mat.SetFloat("_Warp", warp);
             mat.SetFloat("_TintAmount", tintAmount);
             mat.SetColor("_TintColor", tintColor);
+            mat.SetFloat("_Stat", stat); mat.SetFloat("_Dark", dark);
         }
 
         void Refresh()

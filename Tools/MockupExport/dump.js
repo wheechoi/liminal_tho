@@ -170,6 +170,10 @@
   tryDo('empty house', () => { sp.storyGoto(sp.ST.indexOf('backrooms')); sp.frame(0.016); sp.frame(0.016); const e = snapshot(); out.empty = { meshes: e.meshes, lights: e.lights, lines: e.lines, solids: e.solids, skipped: e.skipped, background: e.background }; });
   // 목업에만 나오는 인물 (연구소의 엄마·아빠): 유니티로는 안 가고, 다듬은 모양을 목업에 되돌려 넣을 때만 쓴다. 재질 번호가 밀리지 않게 맨 끝에 뽑는다
   tryDo('npc extra', () => { out.rigsExtra = {}; for (const k of ['momMad', 'dadMad', 'dad']) if (sp.NPCS[k]) out.rigsExtra[k] = npcRig(sp.NPCS[k]); });
+  // 서재의 아빠는 유니티에도 보낸다 (2026-12-31: 아침 인사·새 결말). 뽑는 순서는 위 그대로 두어 재질 번호가 안 밀리게 하고, 자리만 rigs로 옮긴다
+  tryDo('dad to unity', () => { if (out.rigsExtra && out.rigsExtra.dad) { out.rigs.dad = out.rigsExtra.dad; delete out.rigsExtra.dad; } });
+  // 이야기 글(LINES)과 거실 액자 그림 여덟 장(평소 넷 + 바뀐 뒤 넷) — Tools/MockupExport/extract_story.py가 유니티용 파일로 꺼낸다
+  tryDo('story', () => { out.lines = sp.LINES; out.pics = {}; for (const k of ['famRich', 'famPoor', 'land1', 'land2', 'land3', 'real1', 'real2', 'real3']) out.pics[k] = sp.PICS[k].c.toDataURL(); });
   out.mats = mats; out.texs = texs; out.errors = errs;
 
   const pre = document.createElement('pre'); pre.id = 'spdump'; pre.textContent = btoa(unescape(encodeURIComponent(JSON.stringify(out)))); document.body.appendChild(pre);

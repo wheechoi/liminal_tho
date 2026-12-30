@@ -45,6 +45,16 @@ Claude Code가 이 저장소에서 작업할 때 따르는 지침입니다.
 - 좌표는 목업(three.js) 기준으로 짜고(y가 위), 블렌더 안에서는 `(x, -z, y)`로 바꿔 넣는다
 - 유니티용이 필요하면 같은 스크립트에서 `.fbx`로 뽑아 위 "에셋 넣기" 규칙대로 넣는다
 
+## 유니티에 옮기기 (목업 → 유니티)
+
+유니티 데모 씬은 목업에서 뽑은 것으로 **통째로 다시 만든다** (손으로 씬을 고치지 않는다). 진행 상황과 못 옮긴 것은 `Docs/SurplusPerson/UNITY_PORT.md`.
+- 집: `export_house.sh` → `sp_house.py -- --dump …` (그늘 굽기 20분) → `SP_House.fbx`·`SP_HouseEmpty.fbx`·`SP_DemoActors.fbx`·`SP_House.json`
+- 방: `sp_room_*.py` (목업용 `.js`와 유니티용 `.fbx`·`.json`을 같이 뽑음), 호텔 괴물: `sp_hotel_monster.py -- --fbx`
+- 대사·액자 그림: `extract_story.py` (위 "게임 글" 참고)
+- 씬: 유니티 메뉴 `Surplus Person > Build Demo Rooms` (MCP `script-execute`로 `Liminal.Editor.SPDemoRoomsBuilder.Build()`)
+- 확인: 재생 중에 `Surplus Person > Auto Play Demo (test)` — 처음부터 끝 화면까지 스스로 진행, 기록·화면 그림은 `Logs/SPAutoPlay/`
+- 이야기 흐름은 `Scripts/Demo/DemoGame.Front.cs`(집)·`DemoGame.cs`(방들)가 목업의 연출 함수를 그대로 옮긴 것 — 목업의 연출을 고치면 여기도 같이 고친다. 좌표는 목업 숫자를 `M(x, y, z)`로 넣는다 (z 부호만 반대).
+
 ## 작업 규칙
 
 ### 파일
@@ -101,6 +111,7 @@ Claude Code가 이 저장소에서 작업할 때 따르는 지침입니다.
 
 ## 게임 글 (대사·조사 글·목표·안내)
 - 글은 목업(`SP_1-1_mockup.html`)과 유니티(`Scripts/Demo/DemoGame*.cs` 등) 두 곳에 따로 적혀 있다. 한쪽을 고치면 다른 쪽도 같이 고칠 것.
+  - 2026-12-31부터 집 이야기의 대사(목업의 `LINES`)는 유니티에서 `Scripts/Demo/DemoGame.Lines.cs`로 **자동 생성**된다 — 목업을 고친 뒤 `sh Tools/MockupExport/export_house.sh <임시 폴더>` → `<블렌더 파이썬> -X utf8 Tools/MockupExport/extract_story.py <임시 폴더>/house_dump.html`. 이 파일은 손으로 고치지 말 것. 목표 글·안내 글·호텔과 벽돌 복도의 글은 `DemoGame.cs`·`DemoGame.Front.cs`에 따로 적혀 있으니 같이 고친다.
 - 표로 뽑기·다시 넣기: `Tools/Strings/sp_strings.py` (블렌더에 든 파이썬으로 실행 — `<블렌더 폴더>\5.2\python\bin\python.exe -X utf8 Tools/Strings/sp_strings.py export Docs/SurplusPerson/SP_Strings.xlsx` / `apply <고친 파일.xlsx> [--dry]`).
   사용자가 고친 엑셀을 보내면 `apply --dry`로 먼저 확인 → `apply` → "손볼 것" 목록(숫자가 끼어드는 글, 새 줄, 화자 바꿈)은 손으로 넣는다. 유니티 씬에는 글이 구워져 있으니 넣은 뒤 `Surplus Person > Build Demo Rooms`로 다시 만든다.
 - **내 조사 지점**: 목업 편집 모드의 "조사" 도구(I)에서 바닥의 아무 자리나 찍어 조사 지점을 만들고 글을 적을 수 있다 (사용자 브라우저에만 저장됨). "값 내보내기"의 `[내 조사 지점]` 줄을 받으면 목업의 `FREE_BAKE` 목록에 그대로 넣어 확정한다.

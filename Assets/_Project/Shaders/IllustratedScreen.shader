@@ -29,6 +29,8 @@ Shader "Liminal/IllustratedScreen"
         _Keep ("Keep Vivid Colors", Range(0, 1)) = 0
         _Warp ("Warp", Range(0, 2)) = 0
         _TintAmount ("Tint Amount", Range(0, 1)) = 0
+        _Stat ("Static (monster near)", Range(0, 1)) = 0
+        _Dark ("Dark (fade inside the screen)", Range(0, 1)) = 0
         _TintColor ("Tint Color", Color) = (0.55, 0.05, 0.05, 1)
         [Toggle] _GammaMath ("Gamma Math (like mockup)", Float) = 0
     }
@@ -47,7 +49,7 @@ Shader "Liminal/IllustratedScreen"
 
             sampler2D _MainTex;
             float4 _MainTex_TexelSize;
-            float _Levels, _Dither, _Saturation, _Ink, _InkThreshold, _Grain, _Vignette, _GradientAmount, _Keep, _Warp, _TintAmount, _GammaMath;
+            float _Levels, _Dither, _Saturation, _Ink, _InkThreshold, _Grain, _Vignette, _GradientAmount, _Keep, _Warp, _TintAmount, _GammaMath, _Stat, _Dark;
             float4 _InkColor, _PaperTint, _GradShadow, _GradMid, _GradLight, _TintColor;
 
             struct appdata { float4 vertex : POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; };
@@ -91,6 +93,10 @@ Shader "Liminal/IllustratedScreen"
                 float2 uv = (px + 0.5) * texel;
                 // 두통: 화면이 일렁임
                 float2 wuv = i.uv + _Warp * float2(sin(i.uv.y * 17 + _Time.y * 2.7) * 0.012, sin(i.uv.x * 13 + _Time.y * 2.1) * 0.009);
+                // 지지직(_Stat): 괴물이 가까울수록 — 가로 줄이 찢겨 밀리고, 화면이 튀고, 잡음이 낌 (목업과 같은 식)
+                float tb = floor(i.uv.y * _MainTex_TexelSize.w / 2), tt = floor(_Time.y * 24);
+                wuv.x += _Stat * _Stat * step(1 - _Stat * 0.3, Hash(float2(tb, tt))) * (Hash(float2(tb * 3.1, tt + 7)) - 0.5) * 0.16;
+                wuv.y += _Stat * _Stat * step(0.975, Hash(float2(floor(_Time.y * 11), 3))) * 0.06;
                 float3 c = Sample((floor(wuv * _MainTex_TexelSize.zw) + 0.5) * texel);
                 c = lerp(c, Work(_TintColor.rgb) * (0.4 + 0.6 * Luma(c)), _TintAmount);
 
@@ -125,9 +131,11 @@ Shader "Liminal/IllustratedScreen"
                 c *= lerp(1, Work(_PaperTint.rgb), 0.6);
                 if (_Saturation < 0.001 && kp < 0.5) c = Luma(c).xxx;   // 채도 0 = 종이 색도 빼고 완전 흑백
                 c += (Hash(px) - 0.5) * _Grain;
+                c *= 1 - _Dark;   // 화면 안에서 어두워짐 (암전 속에서도 잡음은 보임)
+                c = lerp(c, Hash(px + tt * float2(17, 31)).xxx, _Stat * _Stat * (0.05 + 0.32 * step(0.62, Hash(float2(floor(tb * 0.21), floor(_Time.y * 13))))));
 
                 // 색 수 제한 + 디더링
-                float L = max(_Levels - 1, 1);
+                float L = lerp(max(_Levels - 1, 1), 1, smoothstep(0.9, 1, _Stat));   // 바로 옆이면 흑백 2단계로 깨짐
                 c = floor(saturate(c) * L + 0.5 + (Bayer4(px) - 0.5) * _Dither) / L;
 
                 // 잉크

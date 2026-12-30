@@ -1,0 +1,94 @@
+// 자동 생성 파일 — 손으로 고치지 말 것. 목업(SP_1-1_mockup.html)의 LINES를 Tools/MockupExport/extract_story.py가 옮긴 것.
+// 글을 고치려면 목업을 고치고 다시 뽑는다: sh Tools/MockupExport/export_house.sh <폴더> → extract_story.py <폴더>/house_dump.html
+namespace Liminal.Demo
+{
+    /// <summary>목업의 대사·지문 (이름|글). 줄 맨 앞의 ~0.8~ = 깨진 글자의 비율 (깨진 엄마의 말).</summary>
+    public static class Lines
+    {
+        public static readonly string[] mom = { "엄마|소희 일어났니? 잘 잤어?", "소희|…응. 좋은 아침.", "엄마|아침 차려 놨어. 식기 전에 얼른 가서 먹으렴.", "소희|응." };
+        public static readonly string[] momWait = { "엄마|식기 전에 얼른 먹어." };
+        public static readonly string[] momAfter = { "엄마|다 먹었니? 아빠랑 언니한테도 인사하렴." };
+        public static readonly string[] feast = { "|식탁 가득 음식이 차려져 있다. 스테이크, 통구이, 갓 구운 빵, 수프.", "소희|…아침부터 이걸 다?" };
+        public static readonly string[] meal = { "|(소희는 스테이크를 몇 점 깨작거렸다.)", "소희|…별로 생각이 없네.", "소희|아빠랑 언니한테 인사나 하자." };
+        public static readonly string[] hiDad = { "소희|아빠, 좋은 아침.", "아빠|응, 소희구나. 좋은 아침.", "아빠|아빠는 일이 좀 남아서. 이따 보자." };
+        public static readonly string[] hiMihee = { "소희|언니, 좋은 아침.", "미희|늦잠꾸러기~ 좋은 아침.", "미희|아, 소희야. 부엌에서 과일 몇 개만 갖다줄래?", "소희|…알았어." };
+        public static readonly string[] miheeWait = { "미희|과일, 부탁해~" };
+        public static readonly string[] cleared = { "소희|…그새 치웠네." };
+        public static readonly string[] fridge = { "|냉장고 안에 과일이 가득하다.", "소희|사과랑 포도… 이 정도면 되겠지." };
+        public static readonly string[] picN_fam = { "|벽난로 위의 가족사진. 넷이서 한껏 차려입고 찍었다.", "소희|이날 언니가 자꾸 웃겨서 혼났지." };
+        public static readonly string[] picN_p1 = { "|설산과 호수 그림.", "소희|아빠가 아끼는 그림이야." };
+        public static readonly string[] picN_p2 = { "|꽃 언덕 위의 저택 그림. 우리 집을 닮았다." };
+        public static readonly string[] picN_p3 = { "|바다와 등대 그림.", "소희|여름에 다 같이 갔던 곳." };
+        public static readonly string[] picR_fam = { "|가족사진… 인데, 옷이 다르다. 해지고 얼룩진 옷. 뒤의 벽에는 금이 가 있다.", "소희|…우리가 언제 이런 옷을 입었지?" };
+        public static readonly string[] picR_p1 = { "|산이 있던 자리에, 다닥다닥 붙은 낡은 집들이 그려져 있다.", "소희|이런 그림이었나…? 그런데 왜… 낯이 익지." };
+        public static readonly string[] picR_p2 = { "|좁고 가파른 골목. 녹슨 대문 하나.", "소희|…이 골목, 아는 것 같아." };
+        public static readonly string[] picR_p3 = { "|좁은 방 한 칸. 이불 한 채, 베개 넷, 밥상 위에 그릇 넷.", "소희|…여기서 넷이 산다고?" };
+        public static readonly string[] picOdd = { "소희|액자가… 뭔가 이상해." };
+        public static readonly string[] picMom = { "소희|엄마. 저 액자들… 원래 저랬어?", "엄마|액자? 늘 걸려 있던 거잖니.", "엄마|우리 가족사진이랑 풍경화 세 점. 그대로인데, 왜?", "소희|……아니야.", "소희|(요즘 좀 피곤한가.) …언니한테 과일이나 갖다주자." };
+        public static readonly string[] momPic = { "엄마|액자는 그대로란다. 피곤하면 좀 쉬렴." };
+        public static readonly string[] flick = { "소희|…!", "소희|방금… 뭐였지.", "소희|…정말 피곤한가 봐." };
+        public static readonly string[] fruitTalk = { "소희|언니, 여기.", "미희|고마워~ 역시 우리 소희.", "소희|…근데 언니. 생각해 보니까, 요즘 같은 때 과일 진짜 비싸잖아.", "소희|엄마는 대체 무슨 돈으로 이걸 구한 거지?", "미희|…과일이 비싸다고?", "미희|얘가 무슨 소리야. 우리 집에 돈이 없어? 별소릴 다 하네.", "소희|어… 하긴. 그렇지.", "소희|(내가 지금 무슨 말을 하고 있는 거지?)", "소희|…언니는 오늘 뭐 해?", "미희|이따 약속 있어. 아, 마침 잘됐다. 옷 좀 골라 줘. 옷장 열어 봐." };
+        public static readonly string[] miheePick = { "미희|옷장 열어 보라니까~" };
+        public static readonly string[] wardEmpty = { "|옷장 문을 연다.", "|텅 비어 있다. 빈 옷걸이 몇 개만 걸려 있다.", "소희|…언니. 옷장이 비었는데?", "미희|뭔 소리야? 옷이 이렇게 많은데.", "미희|고르기 귀찮으면 그냥 나가. 진짜.", "소희|……" };
+        public static readonly string[] miheeAnnoyed = { "미희|됐어. 내가 고를게. 나가." };
+        public static readonly string[] hall = { "소희|(액자도, 옷장도… 나한테만 이상하게 보이는 건가.)", "소희|요즘 내가 어디 아픈가…", "소희|…방에 가서 좀 쉬자." };
+        public static readonly string[] hallNoPic = { "소희|(옷장이 분명 비어 있었는데… 나한테만 그렇게 보이는 건가.)", "소희|요즘 내가 어디 아픈가…", "소희|…방에 가서 좀 쉬자." };
+        public static readonly string[] dizzy = { "소희|윽…", "소희|…어지러워." };
+        public static readonly string[] strange = { "|방을 둘러본다. 침대, 옷장, 화장대. 전부 그대로다.", "소희|…내 방인데. 왜 이렇게 낯설지." };
+        public static readonly string[] beep = { "|삐— 삐— 삐—", "소희|…뭐야, 이 소리.", "|창밖이 어둡다." };
+        public static readonly string[] roomEye = { "|창밖은 온통 검다. 하늘도, 마당도 없다.", "|그 한가운데, 붉은 눈알 하나가 떠 있다.", "소희|……!", "소희|뭐야… 저게 뭐야…!" };
+        public static readonly string[] callFam = { "소희|언니…! 엄마! 아빠!" };
+        public static readonly string[] sisFirst = { "소희|언니 방이 바로 옆이야. 언니부터…!" };
+        public static readonly string[] wallMihee = { "|언니가 벽을 보고 서 있다. 무언가 중얼거리고 있다.", "소희|언니…? 언니, 창밖에…", "미희|늦잠꾸러기~ 좋은 아침. 늦잠꾸러기~ 좋은 아침. 늦잠꾸러기~ 좋은…", "소희|언니…?", "|돌아보지 않는다.", "소희|…엄마. 엄마한테 가자." };
+        public static readonly string[] wallMom = { "|엄마가 벽을 보고 서 있다. 무언가 중얼거리고 있다.", "소희|엄마! 창밖에 이상한 게…", "엄마|식기 전에 얼른 먹으렴. 식기 전에 얼른 먹으렴. 식기 전에 얼른…", "소희|엄마…?" };
+        public static readonly string[] wallDad = { "|아빠가 구석에서 벽을 보고 서 있다.", "소희|아빠…!", "아빠|급한 메일이 좀 와서. 급한 메일이 좀 와서. 급한 메일이…", "소희|아빠까지… 왜 이래…" };
+        public static readonly string[] livEye = { "|거실 창밖도 온통 검다.", "|붉은 눈이 이쪽을 보고 있다.", "소희|여기도…!" };
+        public static readonly string[] wallsEnd = { "소희|다들 왜 이래… 왜…", "소희|나가야 해. 여기서… 나가야 해." };
+        public static readonly string[] locked = { "소희|…잠겼어? 왜…", "|문이 열리지 않는다." };
+        public static readonly string[] monster = { "소희|……뭐야.", "|무언가가 소희를 따라온다.", "소희|뭐야, 저거… 뭐야…!" };
+        public static readonly string[] bedroom = { "소희|하아… 하아…", "소희|……내 방… 맞는데.", "|침대도, 옷장도, 창문도 없다. 누런 벽지와 윙윙거리는 형광등뿐.", "소희|뭐야… 다 어디 갔어…" };
+        public static readonly string[] brDoor = { "소희|…문밖에 아직 그게 있으면 어떡하지.", "소희|……", "소희|그래도 여기 계속 있을 수는 없어. …나가자." };
+        public static readonly string[] grid = { "소희|……", "|끝이 보이지 않는다. 바닥도 하늘도 선으로만 그려진 세계.", "소희|뭐야… 이게 뭐야…", "소희|…돌아가자. 안으로." };
+        public static readonly string[] back = { "|문이 닫힌다. 더는 열리지 않는다." };
+        public static readonly string[] mihee = { "미희|소희야!!", "소희|언니…! 언니, 언니 맞지?", "미희|…응. 응, 나야.", "미희|분명 밖에 나갔는데… 정신 차려 보니까 집이었어. 근데 집이 아니야. 기억도 다 뒤죽박죽이고.", "소희|나도… 피자 먹고 나서부터 다 이상해졌어. 창밖에 눈이 있었어. 그리고 뭔가가… 쫓아왔어.", "미희|…엄마 아빠는?", "소희|몰라. 전화도 안 돼.", "미희|찾자. 문을 다 열어 보자. 같이 가면 괜찮아." };
+        public static readonly string[] loopA = { "소희|…또 복도야.", "소희|문을 열어도 또 여기야. 끝이 없어." };
+        public static readonly string[] doorB = { "소희|…!!" };
+        public static readonly string[] study = { "소희|여기도… 아무도 없어." };
+        public static readonly string[] guest = { "소희|…빈방이야." };
+        public static readonly string[] flesh = { "소희|으…", "|벽이 숨을 쉰다. 천장에서 무언가가 뚝, 뚝 떨어진다. 벽의 눈이 소희를 따라 구른다.", "소희|…저 입. 저기밖에 길이 없어." };
+        public static readonly string[] lab = { "|차갑다. 기계 소리. 붉은 빛.", "소희|여긴… 또 뭐야.", "미희|저기… 저 기둥 아래.", "소희|……엄마? 아빠?!" };
+        public static readonly string[] parents = { "소희|엄마! 아빠!", "미희|엄마… 왜 그래. 우리 왔어. 소희랑 나야.", "엄마|…가상… 가상세계야… 전부… 전부 다…", "아빠|숫자… 숫자뿐이야… 여긴 진짜가 아니야…", "소희|무슨 소리야… 엄마… 아빠…", "엄마|진짜가… 아니야… 우리도…", "|……", "소희|…가상… 세계.", "|무언가가 맞아떨어진다. 피자. 초인종. 창밖의 눈. 끝없는 복도.", "미희|…소희야. 벽이… 벽이 비쳐." };
+        public static readonly string[] holo = { "|주변의 모든 것이 홀로그램으로 변한다." };
+        public static readonly string[] redEye = { "|창밖의 눈이 이글거리며 붉어진다." };
+        public static readonly string[] dad = { "소희|아빠, 뭐 해?", "아빠|…응? 소희구나.", "아빠|아빠 지금 일하는 중이야. 급한 메일이 좀 와서.", "소희|…알았어. 이따 봐." };
+        public static readonly string[] search = { "소희|…엄마? 아빠? 언니…?", "|대답이 없다. 집 안이 너무 조용하다.", "소희|…문을 다 열어 보자. 어딘가엔 있을 거야." };
+        public static readonly string[] brick = { "|벽돌. 창. 벽돌. 창. 똑같은 것이 끝없이 반복된다.", "|창밖은 검붉다. 구름이 미친 듯이 흘러가고, 무언가 거대한 것이 벽을 감싸고 꿈틀거린다.", "소희|…바닥에 그림자가 지면, 피해야 해." };
+        public static readonly string[] brickCaught = { "|…무언가가 몸을 휘감았다. 정신을 차리니 다시 복도 입구다." };
+        public static readonly string[] hotel = { "|색이 없다. 전부 흑백이다.", "소희|…배가 이상해. 텅 빈 것 같아.", "|무언가를 잃어버렸다. 되찾아야 한다." };
+        public static readonly string[] hotelLocked = { "|잠겨 있다. 문 옆 탁자에 빈 접시가 놓여 있다.", "|떼인 것들을 전부 저기에 올려놓아야 열릴 것 같다." };
+        public static readonly string[] hotelTray = { "|흰 접시가 세 개. 떼인 것을 찾아 하나씩 올려놓자." };
+        public static readonly string[] hotelFull = { "|접시 세 개가 다 찼다." };
+        public static readonly string[] hotelHands = { "|두 손이 꽉 찼다. 이것부터 접시에 올려놓아야 한다." };
+        public static readonly string[] hotelCaught = { "|…붙잡혔다. 정신을 차리니 다시 복도 입구다." };
+        public static readonly string[] hotelOpen = { "|접시 세 개가 다 찼다. 문이 숨을 쉬듯 열린다." };
+        public static readonly string[] again = { "|삐비빅— 삐비빅— 삐비빅—", "소희|…!", "|내 방이다. 침대, 커튼, 알람시계. 전부 그대로다.", "소희|…꿈, 이었나." };
+        public static readonly string[] agMom = { "엄마|일어났니? 밥 차려 놨다. 식기 전에 먹으렴.", "소희|…응. 엄마, 나 이상한 꿈 꿨어.", "엄마|꿈은 꿈이지. 얼른 가서 먹어." };
+        public static readonly string[] agMom2 = { "엄마|얼른 가서 먹으렴. 식는다." };
+        public static readonly string[] agDad = { "아빠|응, 잘 잤니. 아빠는 일 좀 하마." };
+        public static readonly string[] glFood = { "|식탁 위에 아침이 차려져 있다. 그런데—", "|접시도, 고기도, 빵도, 색색의 네모 조각으로 깨져서 지지직거린다.", "소희|…뭐야, 이거.", "|뻗던 손을 거둔다. 음식이 아니다. 음식이 있어야 할 자리에 놓인, 깨진 무언가다." };
+        public static readonly string[] glLiving = { "|벽난로가, 액자가, 응접실의 가구들이 전부 깨져서 지지직거린다.", "|창밖은 새까맣다. 그 어둠 속으로 흰 격자가 끝없이 뻗어 있다.", "소희|꿈이 아니었어…", "|엄마가 거실에 서 있다. 사람의 모양 그대로, 엄마도 깨져 있다." };
+        public static readonly string[] glMom0 = { "엄마|~1~일어났니 밥 차려 놨다 식기 전에 먹으렴", "소희|엄마…? 뭐라는 거야?", "엄마|~1~식기 전에 식기 전에 식기 전에 먹으렴 먹으렴" };
+        public static readonly string[] glHead = { "|머리가 깨질 것 같다.", "소희|으… 아, 아파…!" };
+        public static readonly string[] glRealize = { "|집. 가족. 아침. 진수성찬. 똑같이 되풀이되는 하루.", "|깨진 것은 음식이 아니다. 엄마도 아니다.", "소희|…여기가, 가짜야.", "소희|여긴 시뮬레이션이야." };
+        public static readonly string[] glMom1 = { "엄마|~0.8~소… 희… 이게… 무슨…", "소희|엄마, 내 말 들려? 엄마!" };
+        public static readonly string[] glMom2 = { "엄마|~0.5~소희야… 이게 지금… 무슨 일이니…", "소희|조금만 더. 엄마, 나 봐." };
+        public static readonly string[] glMom3 = { "엄마|~0.2~소희야… 엄마가 왜 이러니. 몸이, 몸이 이상해…" };
+        public static readonly string[] famMom = { "엄마|…소희야. 이게 지금 다 무슨 일이니?", "소희|엄마, 잘 들어. 여긴 진짜가 아니야. 시뮬레이션이야. 우린 지금 시뮬레이션 세계 안에 들어와 있어.", "엄마|얘가 지금 무슨 소리를 하는 거야. 시뮬… 뭐?", "소희|저 식탁을 봐. 벽난로를 봐. 창밖을 봐, 엄마.", "|엄마가 천천히 고개를 돌린다. 깨진 벽난로. 새까만 창. 끝없는 격자.", "엄마|…아.", "엄마|그래… 우리가, 여기로 들어왔었지…" };
+        public static readonly string[] famDad = { "아빠|여보! 방이, 방이 갑자기 이상해졌어! 책상이고 책장이고 전부—", "|아빠가 거실을 보고 그 자리에 굳는다.", "아빠|…이게 다 뭐야.", "소희|아빠. 여긴 시뮬레이션 세상이야. 진짜 우리 집이 아니야.", "아빠|시뮬레이션이라니, 그게 무슨…", "엄마|여보. 잘 생각해 봐요. 우리가 어떻게 여기 왔는지.", "|아빠의 얼굴에서 핏기가 가신다.", "아빠|…맞아. 여긴, 시뮬레이션 속이지.", "엄마|그래. 맞아. 다 기억났어.", "소희|…그러고 보니 언니는? 언니는 어디 있지?", "엄마|미희… 미희 방!" };
+        public static readonly string[] ropeHall = { "|2층. 언니 방 문은 닫혀 있다. 안에서 아무 소리도 나지 않는다." };
+        public static readonly string[] rope = { "|방 안의 가구가 전부 깨져서 지지직거린다.", "|방 한가운데, 천장에 밧줄이 걸려 있다. 미희가 의자 위에 서서 그 밧줄을 쥐고 있다.", "엄마|미희야!! 너 지금 뭐 하는 거야!", "아빠|내려와! 당장 내려와!", "미희|…왔네. 문이 열렸구나.", "미희|안에서는 문이 없어졌거든. 벽이 됐어. 나갈 수가 없었어.", "소희|언니… 언니도 기억났어?", "미희|응. 여기 가짜잖아. 전부 다.", "미희|혼자 계속 생각했어. 여기서 죽으면, 밖에서 깨어나지 않을까 하고.", "엄마|그게 말이 되니! 그러다 정말로 죽으면 어쩌려고!", "미희|그럼 어쩌라고. 이런 데서 계속 살아? 밥이 깨지고 엄마가 깨지는 데서?", "미희|뭔가 단단히 잘못된 게 분명해. 가만히 있으면 안 돼.", "아빠|몰라. 나도 모르겠다. 그래도 이런 방법은 아니야.", "소희|언니, 같이 찾아보자. 여기, 이상한 데가 많았어. 나가는 길이 있을 거야.", "미희|…찾다가 못 찾으면? 그때는?", "엄마|그때 가서 생각해! 일단 내려와, 제발.", "|미희가 밧줄을 쥔 손을 내려다본다. 한참을.", "미희|…정했어." };
+        public static readonly string[] stairs = { "|어둠. 계단뿐이다. 멀리서 삐— 삐— 소리가 들린다.", "소희|…올라가야 해." };
+        public static readonly string[] wake1 = { "|삐— 삐— 삐—" };
+        public static readonly string[] wake2 = { "|차갑다. 기계 소리. 유리 뚜껑 너머로 낯선 천장이 보인다.", "소희|……여긴…" };
+    }
+}

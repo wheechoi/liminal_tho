@@ -43,8 +43,9 @@ namespace Liminal.Demo
         {
             Vector3 p = target.position; int rm = Region(transform.position.y), rp = Region(p.y);
             if (rm == rp) return p;
-            if (rp > rm) return rm == 0 ? new Vector3(14.5f, 0, 5.8f) : new Vector3(14.5f, 0, 0.7f);   // 올라감: 계단 첫 단 → 꼭대기(로비)
-            return rm == 2 ? new Vector3(14.5f, 0, 1.6f) : new Vector3(14.5f, 0, 6.8f);                // 내려감
+            const float sx = 19;   // 계단 가운데 x (2026-12-31: 계단을 동쪽 벽으로 옮김)
+            if (rp > rm) return rm == 0 ? new Vector3(sx, 0, 5.8f) : new Vector3(sx, 0, 0.7f);   // 올라감: 계단 첫 단 → 꼭대기(로비)
+            return rm == 2 ? new Vector3(sx, 0, 1.6f) : new Vector3(sx, 0, 6.8f);                // 내려감
         }
 
         /// <summary>DemoGame이 소희를 조작할 수 있는 동안에만 부른다.</summary>
