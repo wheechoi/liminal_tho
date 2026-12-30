@@ -262,7 +262,10 @@ kbd{font-family:var(--f-text);font-size:12px;color:var(--ink);border:1px solid v
   <div class="tool" data-tool="spot" hidden>
     <div class="row"><b>조사 범위</b><span>선택: <span id="spotName"></span></span><button id="spotReset" type="button">이 범위 원래대로</button><button id="spotShrinkAll" type="button">전체 작게 ÷1.2</button><button id="spotScaleAll" type="button">전체 크게 ×1.2</button></div>
     <div class="sl"><label><span>범위 (반지름)</span><input type="range" id="spotR" min=".2" max="4" step=".05"><output id="spotRout"></output></label></div>
-    <div>바닥의 원 = 그 안에 들어가면 <kbd>E</kbd> 조사/문 열기가 뜨는 범위예요. 원을 <b>클릭</b>해서 고르고 <b>휠</b>이나 슬라이더로 크기 조절 · 끌기: 둘러보기 · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <kbd>Q</kbd>/<kbd>E</kbd> 자유 이동 · <kbd>1</kbd>~<kbd>8</kbd> 그 구역으로</div>
+    <div class="row"><b>내 조사 지점</b><button id="spotAdd" type="button">＋ 새 지점 만들기</button><button id="spotMove" type="button">옮기기</button><button id="spotDel" type="button">이 지점 지우기</button><span id="spotHint"></span></div>
+    <label id="spotTextWrap" style="display:block" hidden>조사하면 나오는 글 <small>(빈 줄 = 다음 대사창 · "이름: 대사"로 쓰면 말하는 사람) — 플레이에서 이 범위 안에 들어가 <kbd>E</kbd>를 누르면 나옴</small>
+      <textarea id="spotText" rows="3" style="margin-top:4px" aria-label="조사하면 나오는 글"></textarea></label>
+    <div>바닥의 원 = 그 안에 들어가면 <kbd>E</kbd> 조사/문 열기가 뜨는 범위예요. <b>＋ 새 지점 만들기</b>를 누른 뒤 화면의 바닥을 클릭하면 그 자리에 내 조사 지점이 생겨요 (범위는 휠·슬라이더, 글은 아래 칸). 원을 <b>클릭</b>해서 고르고 <b>휠</b>이나 슬라이더로 크기 조절 · 끌기: 둘러보기 · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <kbd>Q</kbd>/<kbd>E</kbd> 자유 이동 · <kbd>1</kbd>~<kbd>8</kbd> 그 구역으로</div>
   </div>
   <div class="tool" data-tool="zone" hidden>
     <div class="row"><b>카메라 구역</b><select id="znSel" aria-label="구역"></select>
@@ -338,6 +341,7 @@ kbd{font-family:var(--f-text);font-size:12px;color:var(--ink);border:1px solid v
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="models/sp_flesh_room.js"></script>
 <script src="models/sp_room_mono_hotel.js"></script>
+<script src="models/sp_hotel_monster.js"></script>
 <script src="models/sp_room_brick_corridor.js"></script>
 <script src="models/sp_room_dark_stairs.js"></script>
 <script src="models/sp_remake.js"></script><!-- 블렌더로 만든 살덩이 방 모델 (Tools/Blender/sp_flesh_room.py로 다시 뽑음) -->
@@ -366,10 +370,10 @@ const post=new THREE.ShaderMaterial({
     keep:{value:0},levels:{value:8},dither:{value:0.55},sat:{value:0.9},ink:{value:0.85},inkTh:{value:0.16},inkCol:{value:new THREE.Color(0.16,0.11,0.11)},
     grain:{value:0.02},vig:{value:0.3},grad:{value:0},
     g0:{value:new THREE.Color(0.12,0.06,0.05)},g1:{value:new THREE.Color(0.62,0.32,0.26)},g2:{value:new THREE.Color(0.95,0.86,0.72)},
-    warp:{value:0},time:{value:0},tintAmt:{value:0},tintCol:{value:new THREE.Color(0.55,0.05,0.05)}}, // 이야기 연출용: 화면 일렁임(두통) · 색 덧씌우기(붉게/푸르게)
+    warp:{value:0},time:{value:0},stat:{value:0},dark:{value:0},tintAmt:{value:0},tintCol:{value:new THREE.Color(0.55,0.05,0.05)}}, // 이야기 연출용: 화면 일렁임(두통) · 색 덧씌우기(붉게/푸르게)
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:`
-uniform sampler2D tex;uniform vec2 px,res;uniform float keep,levels,dither,sat,ink,inkTh,grain,vig,grad,warp,time,tintAmt;uniform vec3 inkCol,g0,g1,g2,tintCol;varying vec2 vUv;
+uniform sampler2D tex;uniform vec2 px,res;uniform float keep,levels,dither,sat,ink,inkTh,grain,vig,grad,warp,time,tintAmt,stat,dark;uniform vec3 inkCol,g0,g1,g2,tintCol;varying vec2 vUv;
 float L(vec3 c){return dot(c,vec3(.299,.587,.114));}
 float b2(vec2 a){a=floor(a);return fract(dot(a,vec2(.5,a.y*.75)));}
 float bayer(vec2 a){return b2(.5*a)*.25+b2(a);}
@@ -378,6 +382,9 @@ float lu(vec2 o){return L(texture2D(tex,vUv+o*px).rgb);}
 void main(){
   vec2 p=floor(vUv*res);
   vec2 wv=vUv+warp*vec2(sin(vUv.y*17.+time*2.7)*.012,sin(vUv.x*13.+time*2.1)*.009); // 두통: 화면이 일렁임
+  float tb=floor(vUv.y*res.y/2.),tt=floor(time*24.);                                                   // 지지직(stat): 괴물이 가까울수록 — 가로 줄이 찢겨 밀리고, 화면이 튀고, 눈 내리듯 잡음이 낌
+  wv.x+=stat*stat*step(1.-stat*.3,hash(vec2(tb,tt)))*(hash(vec2(tb*3.1,tt+7.))-.5)*.16;
+  wv.y+=stat*stat*step(.975,hash(vec2(floor(time*11.),3.)))*.06;
   vec3 c=texture2D(tex,wv).rgb;c=mix(c,tintCol*(.4+.6*L(c)),tintAmt);
   float gx=(lu(vec2(1,-1))+2.*lu(vec2(1,0))+lu(vec2(1,1)))-(lu(vec2(-1,-1))+2.*lu(vec2(-1,0))+lu(vec2(-1,1)));
   float gy=(lu(vec2(-1,1))+2.*lu(vec2(0,1))+lu(vec2(1,1)))-(lu(vec2(-1,-1))+2.*lu(vec2(0,-1))+lu(vec2(1,-1)));
@@ -387,7 +394,9 @@ void main(){
   vec3 gm=y<.5?mix(g0,g1,y*2.):mix(g1,g2,y*2.-1.);c=mix(c,gm,grad);
   c*=mix(vec3(1.),vec3(1.,.97,.9),.6);
   if(sat<.001&&kp<.5)c=vec3(L(c));c+=(hash(p)-.5)*grain;
-  float n=levels-1.;c=floor(clamp(c,0.,1.)*n+.5+(bayer(p)-.5)*dither)/n;
+  c*=1.-dark;
+  c=mix(c,vec3(hash(p+tt*vec2(17.,31.))),stat*stat*(.05+.32*step(.62,hash(vec2(floor(tb*.21),floor(time*13.))))));
+  float n=mix(levels-1.,1.,smoothstep(.9,1.,stat));c=floor(clamp(c,0.,1.)*n+.5+(bayer(p)-.5)*dither)/n;
   c=mix(c,inkCol,e*ink);
   vec2 d=vUv-.5;c*=1.-vig*smoothstep(.35,.75,length(d*vec2(1.1,1.)));
   gl_FragColor=vec4(clamp(c,0.,1.),1.);}`,
@@ -1368,8 +1377,8 @@ const fleshG=new THREE.Group();S.add(fleshG); // 굴 벽·바닥·갈비뼈·창
   zone('살덩이 방 · 얼굴',x0-.1,oz-12,x1+.1,z1+.1,-1,2,{p:[ox+1.6,2.2,oz-11.5],t:[ox,2.6,oz],fov:62},'살덩이 방');ZONES[ZONES.length-1].tone=Object.assign({},tone);}
 // ---- 흑백 호텔 복도 (x 113.7~126.3, z -51~-1): 색이 빠진 호텔 복도에서 떼인 장기(심장·눈·간)를 되찾는 방 (2026-12-13 방 모듈을 붙임) ----
 //   모델: Tools/Blender/sp_room_mono_hotel.py (+ sp_organs.py) → models/sp_room_mono_hotel.js. 걷는 범위·가구·장기·숨는 곳 자리는 모델 파일의 meta에서 읽음
-//   숫자키 = 로 이동. 열린 객실 3개에 장기 하나씩, 숨는 곳 = 캐비닛·옷장 5개. 괴물은 아직 없음 (설계: SP_1-1_NOTES.md "흑백 호텔 복도")
-const hotelG=new THREE.Group();S.add(hotelG);const HOTEL={ox:120,oz:-1,obj:{},spots:[],got:0,hid:null};
+//   숫자키 = 로 이동. 열린 객실 3개에 장기 하나씩, 숨는 곳 = 캐비닛·옷장 5개, 나가는 문 옆 접시 셋. 괴물 = 아래 '연구원' (설계: SP_1-1_NOTES.md "흑백 호텔 복도")
+const hotelG=new THREE.Group();S.add(hotelG);const HOTEL={ox:120,oz:-1,obj:{},spots:[],placed:[],carry:null,hid:null};   // placed: 접시에 올린 장기들 · carry: 지금 들고 있는 장기 (한 번에 하나)
 {const M=window.SP_MODELS&&SP_MODELS.monoHotel,ox=HOTEL.ox,oz=HOTEL.oz;
   if(!M)console.warn('흑백 호텔 복도 모델(models/sp_room_mono_hotel.js)을 못 읽음');
   else{const meta=M.meta,tex={};for(const k in M.tex){const t=new THREE.TextureLoader().load(M.tex[k]);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;tex[k]=t;}
@@ -1377,28 +1386,148 @@ const hotelG=new THREE.Group();S.add(hotelG);const HOTEL={ox:120,oz:-1,obj:{},sp
     for(const r of meta.walks)walk(r[0]+ox,r[1]+oz,r[2]+ox,r[3]+oz,0);
     for(const r of meta.solids)solid(r[0]+ox,r[1]+oz,r[2]+ox,r[3]+oz,0);
     const tone=()=>Object.assign({fogNear:meta.fog.near,fogFar:meta.fog.far},meta.tone); // 흑백(keep 1 = 진한 색만 남김) + 가까운 안개 (끝이 어둠에 묻힘)
+    const hx=meta.size[0]/2+.47,cx=meta.size[0]*.3;                                             // 복도 반 폭 + 문 벽감 · 카메라가 서는 옆자리
     for(let i=0;i<5;i++){const za=oz-i*10;pLight(0xffffff,.8,9,ox,2.3,za-5);                    // 복도는 10m씩 구역 5개: 뒤에서 앞을 내려다보는 카메라
-      zone('흑백 호텔 · 복도 '+(i+1),ox-2.07,za-10,ox+2.07,za,-1,2,{p:[ox+.9,2.25,Math.min(za+2.2,oz-.3)],t:[ox-.2,1.1,za-6],fov:66},'흑백 호텔 복도');ZONES[ZONES.length-1].tone=tone();}
+      zone('흑백 호텔 · 복도 '+(i+1),ox-hx,za-10,ox+hx,za,-1,2,{p:[ox+cx,2.3,Math.min(za+2.4,oz-.3)],t:[ox-.3,1.1,za-6],fov:68},'흑백 호텔 복도');ZONES[ZONES.length-1].tone=tone();}
     meta.zones.forEach((q,i)=>{const r=q.rect,c=q.cam;pLight(0xffffff,.7,7,(r[0]+r[2])/2+ox,2.1,(r[1]+r[3])/2+oz);       // 열린 객실 3개: 방마다 고정 카메라
       zone('흑백 호텔 · '+['심장','눈','간'][i]+' 방',r[0]+ox,r[1]+oz,r[2]+ox,r[3]+oz,-1,2,{p:[c.p[0]+ox,c.p[1],c.p[2]+oz],t:[c.t[0]+ox,c.t[1],c.t[2]+oz],fov:c.fov},'흑백 호텔 객실');ZONES[ZONES.length-1].tone=tone();});}
   SPACE_FX.push(()=>{const h=HOTEL.hid;girl.visible=!h&&!STORY.hideGirl;if(h){P.x=h.hide.ix+ox;P.z=h.hide.iz+oz;}});} // 캐비닛에 숨어 있는 동안: 소희가 안 보이고 못 움직임
-// ---- 데모의 나머지 방 모듈: 벽돌 복도 (x 138~142, z -64~-1) · 어둠 속 계단 (x 159~161, z -53~-1, 위로 23m) (2026-12-14 붙임) ----
+// ---- 흑백 호텔의 괴물 「연구원」 (2026-12-31 사용자 요청): 문에 겨우 들어갈 만큼 키가 크고, 가운 속의 팔다리·허리·목이 비틀리고 꺾인 사람 ----
+//   모델: Tools/Blender/sp_hotel_monster.py → models/sp_hotel_monster.js (관절로 나눈 조각 + 뼈대 meta.parts + 기본 자세 meta.base). 걸음은 여기서 관절을 돌려 만든다
+//   걸음: 골반이 뒤로 돌아가 있어 다리가 뒤로 걷고(무릎이 거꾸로 접힘), 자세가 뚝뚝 끊기며 넘어가고, 팔·목이 가끔 홱 꺾인다
+//   움직임: 복도를 왕복하다가 소희가 보이면 쫓아온다 (객실에는 안 들어오고 문 앞에서 기다리다 돌아감). 되찾은 장기가 많을수록 빨라짐 (걷는 속도의 .55 → .75 → .95 → 1.1배)
+//   닿으면 붙잡힘 → 복도 입구로 (들고 있던 장기는 제자리로). 가까울수록 화면이 지지직거린다 (FX.stat)
+const HM={g:null,J:{},x:0,z:0,a:0,ph:0,w:0,sp:0,mode:'patrol',dir:1,wait:0,busy:false,lz:0};
+function hmHome(){Object.assign(HM,{x:HOTEL.ox,z:HOTEL.oz-38,a:0,mode:'patrol',dir:1,wait:0,w:0,sp:0});}   // dir: +1 = 입구(+z) 쪽으로 가는 중
+{const M=window.SP_MODELS&&SP_MODELS.hotelMonster;
+  if(!M)console.warn('호텔 괴물 모델(models/sp_hotel_monster.js)을 못 읽음');
+  else{const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),rt=new THREE.Group(),piv={};hotelG.add(rt);HM.g=rt;HM.meta=M.meta;
+    for(const q of M.meta.parts){const g=new THREE.Group(),pp=q.parent?piv[q.parent]:[0,0,0];g.position.set(q.pivot[0]-pp[0],q.pivot[1]-pp[1],q.pivot[2]-pp[2]);(q.parent?HM.J[q.parent]:rt).add(g);HM.J[q.n]=g;piv[q.n]=q.pivot;}
+    for(const o of M.objs)bMesh(o,mat,HM.J[o.n],0,0);
+    HM.y0=HM.J.body.position.y;hmHome();}}
+function hmAnim(dt){const Jn=HM.J,B=HM.meta.base,w=HM.w;HM.ph+=dt*(w>.05?3.3*Math.max(HM.sp,.35):.8);
+  const st=2*Math.PI/11,k=HM.ph/st,e=Math.min(1,(k-Math.floor(k))/.42),p=(Math.floor(k)+e*e*(3-2*e))*st;                        // 한 걸음을 11자세로 끊어, 자세마다 잠깐 멈췄다가 홱 넘어감
+  const tw=(sd,rate)=>{const t=T0*rate+sd*17.3,i=Math.floor(t),r=Math.abs(Math.sin(i*127.1+sd*311.7)*43758.5453)%1;return r>.7?Math.sin((t-i)*Math.PI)*(r-.7)/.3:0;};   // 가끔 홱 꺾이는 경련 (0~1)
+  const R=(n,x,y,z)=>{const b=B[n];Jn[n].rotation.set(b[0]+x,b[1]+y,b[2]+z);},s=Math.sin(p),c=Math.cos(p),s2=Math.sin(2*p),br=Math.sin(T0*1.3),id=1-w;
+  Jn.body.position.y=HM.y0+HM.meta.drop-.02-(.07*Math.abs(s)+.03*Math.max(0,s2))*w+.006*br*id;Jn.body.rotation.set(.05*s2*w,0,.11*s*w+.02*br*id);   // 걸음마다 몸이 푹 꺼지고 좌우로 쏠림
+  R('hips',.04*s2*w,.22*s*w,.1*s*w);R('chest',.07*s2*w+.03*br*id+.22*tw(1,.9),-.26*s*w+.3*tw(2,.6),.1*s*w);
+  R('neck',.12*s2*w,.2*Math.sin(p*.5+1),.1*s*w+.5*tw(3,1.1));R('head',.1*Math.sin(p*.5),.3*Math.sin(T0*.6)+.9*tw(4,.8),.2*Math.sin(p*.5+.7)+.8*tw(5,1.3));
+  R('thighL',.5*s*w,0,.06*c*w);R('thighR',-.5*s*w,0,.06*c*w);                                                                  // 골반이 뒤로 돌아가 있어, 골반 기준으로는 뒤로 걷는다
+  R('shinL',(.75*Math.max(0,-c)+.15*Math.max(0,s))*w,0,0);R('shinR',(.75*Math.max(0,c)+.15*Math.max(0,-s))*w,0,.1*s*w);R('footL',.35*c*w,0,0);R('footR',-.35*c*w,.15*s*w,0);
+  R('upperArmL',.4*c*w+.06*br,0,.12*s*w+.25*tw(6,.7));R('fore1L',.45*s*w+.5*tw(7,.9),0,.15*c*w);R('fore2L',.5*Math.sin(p+1.2)*w+1.1*tw(8,1.2),.3*tw(8,1.2),.2*s*w);R('handL',.5*Math.sin(2*p+.5)*w+.6*tw(9,1.6),0,.3*tw(9,1.6));
+  R('upperArmR',-.3*c*w-.05*br,0,-.1*s*w-.3*tw(10,.8));R('fore1R',-.35*s*w-.6*tw(11,.7),0,.1*c*w);R('fore2R',.6*Math.sin(p+2.6)*w-1.2*tw(12,1.0),0,-.2*s*w);R('handR',.5*Math.sin(2*p+2)*w+.7*tw(13,1.5),0,-.3*tw(13,1.5));
+  R('tailB',.4*Math.abs(s)*w,0,0);R('tailR',-.4*Math.max(0,s)*w,0,0);R('tailL',-.4*Math.max(0,-s)*w,0,0);}                        // 가운 자락은 다리를 따라 들림
+function hmCaught(){HM.busy=true;goPath=null;snd.roar();
+  cs([{d:.5,f:k=>{setFade(k);FX.stat=1;}},{run:()=>{const c=HOTEL.carry;if(c){hotelPut(c,null);c.on=true;HOTEL.carry=null;}if(HOTEL.hid){HOTEL.hid.prompt='[E] 숨기';HOTEL.hid=null;}P.arms=null;   // 들고 있던 장기는 제자리로
+      Object.assign(P,{x:HOTEL.ox,z:HOTEL.oz-2.5,y:0,fy:0,a:Math.PI});tpSnap=true;hmHome();FX.stat=0;snd.static(0);}},{d:.5},{d:.7,f:k=>setFade(1-k)},{say:LINES.hotelCaught}],()=>{HM.busy=false;hotelGoal();});}
+function hmFrame(dt){if(!HM.g)return;const ox=HOTEL.ox,oz=HOTEL.oz,sz=SP_MODELS.monoHotel.meta.size,hw=sz[0]/2,Lh=sz[2];
+  const inH=P.x>ox-hw-8&&P.x<ox+hw+8&&P.z<oz+1&&P.z>oz-Lh-1&&P.fy>-1&&P.fy<1,act=inH&&mode==='play'&&started;let sp=0,near=0;
+  if(act){const n=HOTEL.placed.length+(HOTEL.carry?1:0),v=1.5*[.55,.75,.95,1.1][n],hid=HOTEL.hid,inCor=Math.abs(P.x-ox)<hw+.05,dz=P.z-HM.z,dist=Math.hypot(P.x-HM.x,dz);
+    near=clamp(1-(dist-1.5)/9,0,1);
+    if(control&&!dlg&&!HM.busy){let tx=HM.x,tz=HM.z,go=0;
+      const sees=inCor&&!hid&&((Math.abs(dz)<13&&Math.sign(dz)===HM.dir)||dist<3.2);
+      if(HM.mode!=='chase'&&sees){HM.mode='chase';play(buf.roar,.1);}
+      if(HM.mode==='chase'){
+        if(hid&&dist<4.5){tx=hid.x;tz=hid.z;go=v;if(Math.hypot(tx-HM.x,tz-HM.z)<.9){hmCaught();}}                               // 보는 앞에서 숨으면 소용없다 (끌어냄)
+        else if(inCor&&!hid&&dist<16){tx=P.x;tz=P.z;go=v;HM.lz=P.z;if(dist<.8)hmCaught();}
+        else{HM.mode='look';HM.wait=3+n*1.5;}}                                                                               // 놓침: 마지막으로 본 자리까지 가서 기다림
+      else if(HM.mode==='look'){tz=HM.lz;tx=ox;if(Math.abs(tz-HM.z)>.4)go=v*.8;else{HM.wait-=dt;if(HM.wait<=0)HM.mode='patrol';}}
+      else{tz=HM.dir>0?oz-4:oz-Lh+5;tx=ox+.6*Math.sin(HM.z*.21);                                                           // 순찰: 복도 끝에서 끝으로 (살짝 갈지자)
+        if(Math.abs(tz-HM.z)<.5){HM.wait+=dt;if(HM.wait>1.6){HM.wait=0;HM.dir=-HM.dir;}}else go=v*.7;}
+      if(go&&!HM.busy){const ta=Math.atan2(tx-HM.x,tz-HM.z);let da=((ta-HM.a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;HM.a+=clamp(da,-3.2*dt,3.2*dt);
+        if(Math.abs(da)<1.2){sp=go;HM.x=clamp(HM.x+Math.sin(HM.a)*sp*dt,ox-hw+.5,ox+hw-.5);HM.z=clamp(HM.z+Math.cos(HM.a)*sp*dt,oz-Lh+1,oz-1);}
+        if(HM.mode!=='patrol')HM.dir=Math.cos(HM.a)>=0?1:-1;}}}
+  FX.stat+=(Math.max(act&&!HM.busy?Math.pow(near,1.5):0,STORY.stat0||0)-FX.stat)*Math.min(1,dt*5);if(AC&&!muted)snd.static(FX.stat);
+  HM.sp=sp;HM.w+=((sp>0?1:0)-HM.w)*Math.min(1,dt*5);HM.g.position.set(HM.x,0,HM.z);HM.g.rotation.y=HM.a;hmAnim(dt);
+  const c=HOTEL.carry;if(c){hotelPut(c,[P.x+Math.sin(P.a)*.3,P.y+.6,P.z+Math.cos(P.a)*.3]);P.arms=[[-1.05,.32,-.9],[-1.05,-.32,-.9]];}}   // 들고 있는 장기: 두 손으로 가슴 앞에
+SPACE_FX.push(hmFrame);
+// 장기 조각을 옮긴다: at = [x, y, z] (세계 좌표, 장기 밑바닥 가운데) / at이 없으면 원래 놓여 있던 객실 협탁 위로
+function hotelPut(s,at){const it=s.item,m=HOTEL.obj[it.obj];if(!m)return;m.visible=true;if(at)m.position.set(at[0]-it.x,at[1]-it.y,at[2]-it.z);else m.position.set(HOTEL.ox,0,HOTEL.oz);}
+function hotelGoal(){if(STORY.stage!=='hotel')return;const n=HOTEL.placed.length;goal(HOTEL.carry?'접시에 올려놓자 — 복도 끝 문 옆 ('+n+'/3)':n<3?'떼인 것들을 되찾자 ('+n+'/3)':'복도 끝의 문으로 가자');}
+// ---- 데모의 나머지 방 모듈: 벽돌 복도 (x 228~232, z -40~-1) · 어둠 속 계단 (x 159~161, z -53~-1, 위로 23m) (2026-12-14 붙임) ----
 //   모델: Tools/Blender/sp_room_*.py → models/sp_room_*.js. 걷는 범위·바닥 높이·안개·톤은 모델 파일의 meta에서 읽음. 이야기 단계 13(벽돌 복도)·15(계단)에서 감
 const ROOMS={};
-function roomAttach(key,ox,oz,label,zones,lights){const M=window.SP_MODELS&&SP_MODELS[key];if(!M){console.warn(key+' 방 모델을 못 읽음');return null;}
+function roomAttach(key,ox,oz,label,zones,lights,matOf){const M=window.SP_MODELS&&SP_MODELS[key];if(!M){console.warn(key+' 방 모델을 못 읽음');return null;}
   const meta=M.meta,tex={};for(const k in M.tex){const t=new THREE.TextureLoader().load(M.tex[k]);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;tex[k]=t;}
-  for(const o of M.objs){const mt=M.mats[o.m]||{};bMesh(o,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,map:mt.tex?tex[mt.tex]:null}),hotelG,ox,oz);}
+  const obj={};for(const o of M.objs){const mt=M.mats[o.m]||{};obj[o.n]=bMesh(o,(matOf&&matOf(o))||new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,map:mt.tex?tex[mt.tex]:null}),hotelG,ox,oz);}
   const hp=meta.height,h=!hp?0:(x,z)=>{const q=z-oz;for(let i=1;i<hp.length;i++)if(q>=hp[i][0]){const a=hp[i-1],b=hp[i],t=(q-a[0])/((b[0]-a[0])||1);return a[1]+(b[1]-a[1])*t;}return hp[hp.length-1][1];}; // 계단 = 경사로 (meta.height)
   for(const r of meta.walks||[meta.walk])walk(r[0]+ox,r[1]+oz,r[2]+ox,r[3]+oz,h);
   zones.forEach((q,i)=>{zone(label+' '+(i+1),ox+q.x0,oz+q.z1,ox+q.x1,oz+q.z0,-1,40,{p:[ox+q.p[0],q.p[1],oz+q.p[2]],t:[ox+q.t[0],q.t[1],oz+q.t[2]],fov:q.fov},label);
     ZONES[ZONES.length-1].tone=Object.assign({fogNear:meta.fog.near,fogFar:meta.fog.far},meta.tone);});
   for(const l of lights)pLight(0xffffff,.8,l[3],ox+l[0],l[1],oz+l[2]); // 소희를 비추는 빛 (방 자체는 조명 없이 칠해진 밝기 그대로)
-  return ROOMS[key]={ox,oz,meta};}
-{const bz=[];for(let i=0;i<7;i++){const z0=-i*9;bz.push({x0:-2.3,x1:2.3,z0,z1:z0-9,p:[1.2,3.2,Math.min(z0+2.2,-.3)],t:[-.3,1.2,z0-6],fov:66});}        // 벽돌 복도: 9m씩 구역 7개
-  roomAttach('brickCorridor',140,-1,'벽돌 복도',bz,[[0,3,-10,26],[0,3,-32,26],[0,3,-54,26]]);
+  return ROOMS[key]={ox,oz,meta,obj};}
+// 벽돌 복도 (2026-12-31 사용자 요청으로 다시 만듦): 39m로 줄이고, 창 구멍·천장 구멍 밖은 검붉은 바깥 — 구름·안개가 비현실적으로 빠르게 흐르고, 거대한 촉수가 벽을 감싸 꿈틀거리며, 촉수에 박힌 붉은 눈이 소희를 따라본다
+//   모델의 조각: tent_* = 촉수 (uv.x = 가닥을 따라간 길이 → 셰이더로 부풂이 흘러감) · eye_* = 눈알 (기준점 = 눈알 중심) · outside = 바깥을 감싼 껍질 (구름 셰이더, 안개 없음)
+//   촉수 공격: 가끔 창(또는 천장 구멍)으로 촉수가 불쑥 들어와 바닥을 내리친다. 그 전에 바닥에 그림자가 빠르게 드리워 자리를 알려 준다. 닿으면 복도 입구로 되돌아감
+const BRICK_OX=230;   // 벽돌 복도 자리. 바깥 껍질이 반지름 26m라 다른 방(호텔 x 120 · 계단 x 160)과 안 겹치게 멀리 둠 (전 140)
+const TENT_T={value:0};
+function tentMat(t){const m=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
+  m.onBeforeCompile=sh=>{sh.uniforms.tT=TENT_T;sh.uniforms.tP={value:new THREE.Vector3(t.speed,t.amp,t.wave)};
+    sh.vertexShader='uniform float tT;uniform vec3 tP;\n'+sh.vertexShader.replace('#include <color_vertex>','float tw=sin(6.2832*(uv.x-tP.x*tT)/tP.z);\n#include <color_vertex>\nvColor.rgb*=1.+.35*tw;')
+      .replace('#include <begin_vertex>','vec3 transformed=position+normal*tP.y*tw;');};return m;}   // 부풂이 가닥을 따라 흘러감 (살이 꿈틀거림)
+const skyMat=new THREE.ShaderMaterial({uniforms:{time:TENT_T,cen:{value:new THREE.Vector3()}},side:THREE.DoubleSide,fog:false,
+  vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+  fragmentShader:`uniform float time;uniform vec3 cen;varying vec3 vW;
+float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n3(p);p=p*2.03+vec3(1.7,9.2,3.1);a*=.5;}return s;}
+void main(){vec3 p=(vW-cen)*.05,fl=vec3(.12,.3,1.)*time*1.1;                // 구름이 복도를 따라 비현실적으로 빠르게 쓸려 감
+  vec3 q=p+fl;float w=fbm(q*1.2+vec3(0.,time*.4,0.));vec3 q2=q+vec3(w*1.7,w*.9,-w*1.3)+fl*.55;   // 소용돌이치며 뒤틀림
+  float d=fbm(q2*1.8),d2=fbm(q2*4.3-fl*1.4),cl=smoothstep(.3,.78,d*.78+d2*.34);
+  vec3 c=mix(vec3(.03,.003,.005),vec3(.36,.022,.028),cl);c=mix(c,vec3(.98,.22,.08),pow(smoothstep(.6,.95,d*.62+d2*.5),2.)*.75);   // 검붉은 어둠 → 핏빛 → 틈새의 뜨거운 빛
+  c*=.7+.5*clamp((vW.y-cen.y)/22.,-1.,1.);gl_FragColor=vec4(c,1.);}`});
+{const Mb=window.SP_MODELS&&SP_MODELS.brickCorridor,Lb=Mb?Mb.meta.size[2]:39,bz=[],tp={};
+  for(let z0=0;z0>-Lb+.5;z0-=9)bz.push({x0:-2.3,x1:2.3,z0,z1:Math.max(z0-9,-Lb),p:[1.2,3.2,Math.min(z0+2.2,-.3)],t:[-.3,1.2,z0-6],fov:66});        // 벽돌 복도: 9m씩 구역
+  if(Mb)for(const t of Mb.meta.tentacles||[])tp[t.n]=t;
+  const Rb=roomAttach('brickCorridor',BRICK_OX,-1,'벽돌 복도',bz,[[0,3,-8,26],[0,3,-20,26],[0,3,-32,26]],o=>tp[o.n]?tentMat(tp[o.n]):o.n==='outside'?skyMat:null);
+  if(Rb){const m=Rb.meta,eyes=(m.eyes||[]).map(e=>Rb.obj[e.n]).filter(Boolean);if(m.outside)skyMat.uniforms.cen.value.set(BRICK_OX+m.outside.c[0],m.outside.c[1],-1+m.outside.c[2]);
+    SPACE_FX.push(dt=>{TENT_T.value=T0;for(const e of eyes)e.lookAt(P.x,P.y+1.2,P.z);brickFrame(dt);});}
+
   const sz=[{x0:-1.2,x1:1.2,z0:0,z1:-3,p:[2.9,1.3,1.6],t:[-.3,4.2,-9],fov:62}],sl=[];                                                                      // 계단: 층계참 + 층마다 구역 (계단 밖 허공에서 봄)
   for(let k=0;k<8;k++){const z0=-3-k*5.98,y=k*2.88;sz.push({x0:-1.2,x1:1.2,z0,z1:z0-5.98-(k===7?1.5:0),p:[3.6,y+3.4,z0+2.6],t:[0,y+2.2,z0-3.6],fov:62});if(k%2===0)sl.push([1.5,y+3,z0,15]);}
   sl.push([1.5,8*2.88+2,-3-8*5.98,15]);roomAttach('darkStairs',160,-1,'어둠 속 계단',sz,sl);}
+// ---- 벽돌 복도의 촉수 공격 ----
+//   예고: 벽 밑(또는 천장 구멍 밑)에서 내리칠 자리까지 바닥에 검은 그림자가 쏜살같이 뻗는다 → 0.7초쯤 뒤 그 자리로 촉수가 내리꽂힘 → 잠깐 머물다 빠져나감
+//   겨냥: 소희가 지금 가는 방향으로 조금 앞 (곧장 걷기만 하면 맞는다 — 멈추거나 방향을 틀어 피함). 입구 6m는 안 건드림
+const BRK={t:3,list:[],busy:false,v:[0,0],px:0,pz:0,first:true};
+const brkTex=(()=>{   /* 검은 그림자 + 붉은 테 (바닥이 검어서 그림자만으로는 안 보임) */ const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,2,32,32,31);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.5,'rgba(8,0,0,.95)');gr.addColorStop(.76,'rgba(200,18,22,.8)');gr.addColorStop(1,'rgba(200,18,22,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
+const brkShadowMat=()=>new THREE.MeshBasicMaterial({map:brkTex,transparent:true,opacity:0,depthWrite:false,fog:false});
+function brkTube(pts,r0,r1){const n=pts.length,sg=8,pos=[],col=[],idx=[],up=new THREE.Vector3(0,1,0),t=new THREE.Vector3(),a=new THREE.Vector3(),b=new THREE.Vector3();   // 끝으로 갈수록 가늘어지는 살 대롱
+  for(let i=0;i<n;i++){t.subVectors(pts[Math.min(i+1,n-1)],pts[Math.max(i-1,0)]).normalize();a.crossVectors(t,Math.abs(t.y)>.95?new THREE.Vector3(1,0,0):up).normalize();b.crossVectors(t,a);
+    const k=i/(n-1),r=(r0+(r1-r0)*k)*(1+.12*Math.sin(k*40))*(i===n-1?.3:1),sh=.55+.45*k;
+    for(let j=0;j<sg;j++){const an=j/sg*Math.PI*2,cx=Math.cos(an),sy=Math.sin(an);pos.push(pts[i].x+(a.x*cx+b.x*sy)*r,pts[i].y+(a.y*cx+b.y*sy)*r,pts[i].z+(a.z*cx+b.z*sy)*r);col.push(.42*sh*(.75+.25*sy),.04*sh,.06*sh);}}
+  for(let i=0;i<n-1;i++)for(let j=0;j<sg;j++){const p0=i*sg+j,p1=i*sg+(j+1)%sg;idx.push(p0,p1,p1+sg,p0,p1+sg,p0+sg);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);return g;}
+function brkStrike(){const R=ROOMS.brickCorridor,m=R.meta,ox=R.ox,oz=R.oz,w=m.walk;
+  const tx=clamp(P.x+BRK.v[0]*.62+(Math.random()-.5)*.5,ox+w[0]+.2,ox+w[2]-.2),tz=clamp(P.z+BRK.v[1]*.62+(Math.random()-.5)*.5,oz+w[1]+.5,oz+w[3]-.5),B=new THREE.Vector3(tx,.05,tz);let A,C,sx,sz;
+  const hole=(m.holes||[]).find(h=>tz-oz<h.z1+.6&&tz-oz>h.z0-.6),top=hole&&Math.random()<.3;
+  if(top){A=new THREE.Vector3(ox+(hole.x0+hole.x1)/2,9.5,oz+(hole.z0+hole.z1)/2);C=new THREE.Vector3((A.x+tx)/2+.6,5,(A.z+tz)/2);sx=tx;sz=tz;}              // 천장 구멍에서 곧장
+  else{const ws=(m.windows||[]).filter(q=>q.y0<1&&Math.abs(q.z+oz-tz)<4.2),q=ws.length?ws[Math.floor(Math.random()*ws.length)]:{s:P.x>ox?1:-1,x:P.x>ox?2:-2,z:tz-oz,y0:.6,y1:2.6};
+    A=new THREE.Vector3(ox+q.x+q.s*1.6,1.9,q.z+oz);C=new THREE.Vector3(ox+q.x-q.s*.9,2.5,(q.z+oz)*.6+tz*.4);sx=ox+q.x-q.s*.15;sz=q.z+oz;}                 // 창으로 들어와 휘어져 내리꽂힘
+  const pts=[];for(let i=0;i<=22;i++){const k=i/22;pts.push(new THREE.Vector3((1-k)*(1-k)*A.x+2*k*(1-k)*C.x+k*k*B.x,(1-k)*(1-k)*A.y+2*k*(1-k)*C.y+k*k*B.y,(1-k)*(1-k)*A.z+2*k*(1-k)*C.z+k*k*B.z));}
+  const tube=new THREE.Mesh(brkTube(pts,.4,.13),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));tube.geometry.setDrawRange(0,0);hotelG.add(tube);
+  const len=Math.hypot(tx-sx,tz-sz),st=new THREE.Mesh(new THREE.PlaneGeometry(1,1),brkShadowMat()),dot=new THREE.Mesh(new THREE.PlaneGeometry(1,1),brkShadowMat());
+  st.rotation.x=dot.rotation.x=-Math.PI/2;st.rotation.z=Math.atan2(tx-sx,tz-sz)+Math.PI/2;st.position.set(sx,.03,sz);dot.position.set(tx,.035,tz);hotelG.add(st);hotelG.add(dot);                  // 그림자: 뻗어 오는 줄기 + 내리칠 자리
+  BRK.list.push({t:0,warn:BRK.first?1.15:.72,pts,tube,st,dot,sx,sz,tx,tz,len,n:tube.geometry.index.count,hit:false,snd:false});BRK.first=false;play(buf.click,.35);}
+function brkClear(){for(const k of BRK.list){for(const me of[k.tube,k.st,k.dot]){hotelG.remove(me);me.geometry.dispose();me.material.dispose();}}BRK.list.length=0;}
+function brkHit(){BRK.busy=true;goPath=null;play(buf.slam,.8);
+  cs([{d:.35,f:k=>{setFade(k);FX.warp=.6*k;}},{run:()=>{brkClear();const R=ROOMS.brickCorridor;Object.assign(P,{x:R.ox,z:R.oz-3.2,y:0,fy:0,a:Math.PI});tpSnap=true;FX.warp=0;BRK.t=3.5;}},{d:.5},{d:.7,f:k=>setFade(1-k)},{say:LINES.brickCaught}],()=>{BRK.busy=false;});}
+function brickFrame(dt){const R=ROOMS.brickCorridor;if(!R)return;const m=R.meta,ox=R.ox,oz=R.oz,w=m.walk,inB=P.x>ox+w[0]-.5&&P.x<ox+w[2]+.5&&P.z>oz+w[1]-.5&&P.z<oz+w[3]+.5&&P.fy>-1&&P.fy<1;
+  const k0=Math.min(1,dt*6);BRK.v[0]+=((P.x-BRK.px)/Math.max(dt,1e-3)-BRK.v[0])*k0;BRK.v[1]+=((P.z-BRK.pz)/Math.max(dt,1e-3)-BRK.v[1])*k0;BRK.px=P.x;BRK.pz=P.z;if(Math.hypot(BRK.v[0],BRK.v[1])>6)BRK.v[0]=BRK.v[1]=0;   // 순간이동은 속도로 안 침
+  if(!inB||mode!=='play'||!started){if(BRK.list.length)brkClear();return;}
+  if(control&&!dlg&&!BRK.busy&&P.z<oz-6){BRK.t-=dt;if(BRK.t<=0&&BRK.list.length<2){brkStrike();BRK.t=1.5+Math.random()*2.1;}}
+  for(const k of[...BRK.list]){k.t+=dt;const wn=k.warn,a=k.t/wn;
+    if(k.t<wn){const g=Math.min(1,k.t/.2),e=1-(1-g)*(1-g),L=Math.max(.4,k.len*e),pul=.5+.5*Math.sin(k.t*26);                                                   // 예고: 그림자가 0.2초 만에 쏜살같이 뻗고, 내리칠 때까지 짙어지며 떨림
+      k.st.scale.set(L+.6,.75+.5*a,1);k.st.position.set(k.sx+(k.tx-k.sx)*e*.5,.03,k.sz+(k.tz-k.sz)*e*.5);k.st.material.opacity=(.3+.5*a)*(.8+.2*pul);
+      k.dot.scale.setScalar(.5+1.1*Math.min(1,a*1.6));k.dot.material.opacity=(.25+.65*a)*(.75+.25*pul);}
+    else{const u=k.t-wn,ext=.1,hold=.32,back=.45;                                                                                                              // 내리침 0.1초 → 머묾 → 빠져나감
+      if(!k.snd){k.snd=true;play(buf.slam,.45);FX.warp=Math.max(FX.warp,.25);}
+      const grow=u<ext?u/ext:u<ext+hold?1:Math.max(0,1-(u-ext-hold)/back);k.tube.geometry.setDrawRange(0,Math.floor(k.n*grow/6)*6);
+      const fade=u<ext+hold?1:Math.max(0,1-(u-ext-hold)/back);k.st.material.opacity=.55*fade;k.dot.material.opacity=.8*fade;
+      if(u<ext+hold&&!k.hit&&!BRK.busy&&control){const lim=Math.floor(k.pts.length*grow);for(let i=0;i<lim;i++){const q=k.pts[i];if(q.y<1.45&&Math.hypot(q.x-P.x,q.z-P.z)<.52){k.hit=true;brkHit();break;}}}
+      if(u>ext+hold+.15&&FX.warp<=.26&&STORY.stage==='brick')FX.warp=Math.max(0,FX.warp-dt);
+      if(u>ext+hold+back){hotelG.remove(k.tube);hotelG.remove(k.st);hotelG.remove(k.dot);k.tube.geometry.dispose();BRK.list.splice(BRK.list.indexOf(k),1);}}}}
 // ---- 연구소 (x 80~96, z -14~2, 높이 7): 가운데 거대한 컴퓨터 기둥, 둘레에 뚜껑 달린 인큐베이터 8개(안에 누운 사람), 벽엔 계기판, 위엔 철제 통로 (STEM 장치 느낌) ----
 let labWin=null; // 연구소 북쪽 높은 창 (엔딩에서 유리를 투명하게 바꾸고 눈을 보여 줌)
 const tLab=T(32,32,(g,w,h)=>{g.fillStyle='#4f5a55';g.fillRect(0,0,w,h);g.fillStyle='#3a433f';g.fillRect(0,0,w,1);g.fillRect(0,0,1,h);
@@ -1685,7 +1814,7 @@ for(const z of ZONES)z.camDef=z.cam?jcopy(z.cam):null;
 const ZONES_DEF=ZONES.map(zoneSer);zonesDefReady=true; // 처음 구역들 (원래대로용, 방을 옮기면 같이 옮겨짐)
 const GOAL_LIST=['방을 둘러보고 1층으로 내려가자','엄마에게 말을 걸자','다이닝룸에서 아침을 먹자','가족들에게 아침 인사를 하자 (#/#)','언니에게 줄 과일을 가져오자 — 다이닝룸 냉장고 · 아빠에게도 인사하자','언니에게 줄 과일을 가져오자 — 다이닝룸 냉장고',
   '아빠에게 아침 인사를 하자 — 서재','과일을 언니에게 갖다주자','언니 옷장을 열어 보자','내 방에 가서 좀 쉬자','창밖을 살펴보자','가족을 부르자 — 언니 방부터','1층을 살펴보자 — 엄마 · 아빠 · 거실 창 (#/#)','눈을 피해 밖으로 나가자 — 현관문','도망쳐! 2층 내 방으로!',
-  '집을 둘러보고 현관으로 나가자','문 안으로 돌아가자','문을 열어 보자 — 엄마 아빠를 찾자','이빨 입 안으로 들어가자','복도 끝까지 가자','떼인 것들을 되찾자 (#/#)','복도 끝의 문으로 가자','올라가자'];
+  '집을 둘러보고 현관으로 나가자','문 안으로 돌아가자','문을 열어 보자 — 엄마 아빠를 찾자','이빨 입 안으로 들어가자','복도 끝까지 가자','떼인 것들을 되찾자 (#/#)','접시에 올려놓자 — 복도 끝 문 옆 (#/#)','복도 끝의 문으로 가자','올라가자','1층으로 내려가자','거실로 돌아가자','엄마에게 계속 말을 걸자','언니 방 문을 열자'];
 const zoneLabel0=z=>{const d=!z.user&&ZONES_DEF.find(x=>x.name===z.name);return d?(d.label||d.name):z.name;};   // 고치기 전의 표시 이름
 const ceSel=$('#ceSel'),ceIn={};
 function rebuildCams(){const keep=CAMS[sel]&&CAMS[sel].name;CAMS.length=0;
@@ -1876,7 +2005,7 @@ function isDirty(){return JSON.stringify(snapState())!==JSON.stringify(savedSnap
 function saveAll(){try{const c={};for(const x of CAMS)c[x.name]={p:x.ref.p,t:x.ref.t,fov:x.ref.fov};localStorage.setItem(CAM_LS,JSON.stringify(c));
     const o={};for(const x of OBJS){const g=x.g;o[x.name]={p:[g.position.x,g.position.y,g.position.z],ry:g.rotation.y/D2R,s:[g.scale.x,g.scale.y,g.scale.z],d:x.def.p.slice()};}localStorage.setItem(OBJ_LS,JSON.stringify(o));
     localStorage.setItem(TONE_LS,JSON.stringify(TONE));const sr={};for(const x of spots)sr[x.id]=x.r;localStorage.setItem(SPOT_LS,JSON.stringify(sr));localStorage.setItem(SPOTOFF_LS,JSON.stringify(spots.filter(x=>x.off).map(x=>x.id)));
-    localStorage.setItem(ZONE_LS,JSON.stringify(ZONES.map(zoneSer)));localStorage.setItem(GOAL_LS,JSON.stringify(GOALTX));saveTexts();localStorage.setItem(MOD_LS,JSON.stringify(Object.fromEntries(Object.values(MODS).map(m=>[m.id,m.off]))));
+    localStorage.setItem(ZONE_LS,JSON.stringify(ZONES.map(zoneSer)));localStorage.setItem(GOAL_LS,JSON.stringify(GOALTX));saveTexts();localStorage.setItem(FREE_LS,JSON.stringify(freeSer()));localStorage.setItem(MOD_LS,JSON.stringify(Object.fromEntries(Object.values(MODS).map(m=>[m.id,m.off]))));
     const cs={},is={};for(const o of OBJS){if(o.col)cs[o.name]=o.col;if(o.img)is[o.name]=o.img;}localStorage.setItem(COL_LS,JSON.stringify(cs));localStorage.setItem(IMG_LS,JSON.stringify(is));localStorage.setItem(SPAWN_LS,JSON.stringify(spawnSer()));if(monReady)localStorage.setItem(MON_LS,JSON.stringify(MON));localStorage.setItem(RM_LS,JSON.stringify(removedNames()));}catch(e){toast('이 창에서는 저장이 막혀 있어요 (일반 브라우저로 열어 주세요)',2600);}
   savedSnap=snapState();changed();}
 function exportText(){const L=['[카메라]',...CAMS.map(c=>`${c.name}: p:[${c.ref.p.map(r2)}], t:[${c.ref.t.map(r2)}], fov:${Math.round(c.ref.fov)}`)];
@@ -1911,7 +2040,7 @@ $('#edResetAll').addEventListener('click',()=>{pushUndo();for(const o of userObj
   setZones(ZONES_DEF);zSel=null;for(const k in GOALTX)delete GOALTX[k];goalShow();for(const k in SH_DEF)Object.assign(SH[k],jcopy(SH_DEF[k]));
   if(monReady){Object.assign(MON,jcopy(MON_DEF));monLook();monHome();}for(const o of OBJS)setRemoved(o,false);
   for(const s of spots)s.off=false;changed();toast('전부 처음값으로 (저장하면 확정)');});
-$('#edExport').addEventListener('click',async()=>{const t=$('#edOut');t.value=exportText();t.select();let ok=false;
+$('#edExport').addEventListener('click',async()=>{const t=$('#edOut');t.value=exportText()+freeExport();t.select();let ok=false;
   try{await navigator.clipboard.writeText(t.value);ok=true;}catch(e){try{ok=document.execCommand('copy');}catch(e2){}}
   $('#edMsg').textContent=ok?'복사했어요. 채팅에 붙여 주시면 파일에 확정할게요.':'아래 칸을 직접 복사해 주세요 (Ctrl+C).';});
 
@@ -2100,7 +2229,7 @@ scrEl.addEventListener('pointermove',e=>{if(!drag&&mode==='edit'&&zEditing){cons
       if(any&&o){setTool('obj');objSel(o);drag=null;return;}}}
   if(ev==='pointerup'&&mEditing&&drag.k==='fly'&&drag.moved<4&&mwSel>=0){mwSel=-1;changed();} // 괴물 도구: 빈 곳 클릭 = 벽 선택 해제
   if(ev==='pointerup'&&drag.k!=='cam'&&drag.moved<4&&!mEditing){ // 클릭 = 고르기 (빈 곳이면 해제)
-    if(sEditing)spotSel(drag.pick);else if(zEditing)zoneSel(drag.pick);else if(nEditing)textSel(drag.pick);
+    if(sEditing)spotClick(drag.pick,drag);else if(zEditing)zoneSel(drag.pick);else if(nEditing)textSel(drag.pick);
     else if(drag.pick&&drag.pick.modPick){objSel(drag.pick.o||null);modSel(drag.pick.modPick);}else{modSel(null);objSel(drag.pick);}} // 방 문: 문 물건(색·조사·대사) + 방 끌기 둘 다
   drag=null;}));
 addEventListener('blur',()=>{drag=null;}); // 창을 벗어나면 끌기 끝
@@ -2640,8 +2769,10 @@ function audioInit(){if(AC)return;try{AC=new (window.AudioContext||window.webkit
   buf.beepLoop=mk(.5,(d,sr)=>{beep(d,sr,0,3000,.2,.07,.5);});
   const bp=AC.createBufferSource();bp.buffer=buf.beepLoop;bp.loop=true;beepGain=AC.createGain();beepGain.gain.value=0;bp.connect(beepGain);beepGain.connect(master);bp.start();
   buf.rumbleLoop=mk(2,(d,sr)=>{let lp=0;for(let i=0;i<d.length;i++){lp+=.02*((Math.random()*2-1)-lp);d[i]=lp*4+Math.sin(2*Math.PI*38*i/sr)*.3;}const fd=Math.floor(sr/10),n=d.length;for(let i=0;i<fd;i++)d[i]=lerp(d[n-fd+i],d[i],i/fd);});
-  const rb=AC.createBufferSource();rb.buffer=buf.rumbleLoop;rb.loop=true;rumbleGain=AC.createGain();rumbleGain.gain.value=0;rb.connect(rumbleGain);rumbleGain.connect(master);rb.start();}
-let beepGain=null,rumbleGain=null;
+  const rb=AC.createBufferSource();rb.buffer=buf.rumbleLoop;rb.loop=true;rumbleGain=AC.createGain();rumbleGain.gain.value=0;rb.connect(rumbleGain);rumbleGain.connect(master);rb.start();
+  buf.staticLoop=mk(1.5,(d,sr)=>{let g=0;for(let i=0;i<d.length;i++){if(Math.random()<.0008)g=Math.random();g*=.9992;d[i]=(Math.random()*2-1)*(.25+.75*g);}});   // 지지직: 흰 잡음 + 튀는 소리
+  const sb=AC.createBufferSource(),sh=AC.createBiquadFilter();sb.buffer=buf.staticLoop;sb.loop=true;sh.type='highpass';sh.frequency.value=1800;staticGain=AC.createGain();staticGain.gain.value=0;sb.connect(sh);sh.connect(staticGain);staticGain.connect(master);sb.start();}
+let beepGain=null,rumbleGain=null,staticGain=null;
 function play(b,v=1,dest=master){if(!AC||!b)return null;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;g.gain.value=v;s.connect(g);g.connect(dest);s.start();return s;}
 let introSrc=null;
 const snd={
@@ -2660,7 +2791,8 @@ const snd={
   roar(){play(buf.roar,.3);},                                                        // 괴물이 나타날 때 (2026-10-22 사용자 요청으로 음량 낮춤)
   beep(v){if(beepGain)beepGain.gain.setTargetAtTime(v*.3,AC.currentTime,.3);},       // 머릿속 삐— 소리 (0=끔). 2026-10-22 사용자 요청으로 음량 30%로
   rumble(v){if(rumbleGain)rumbleGain.gain.setTargetAtTime(v,AC.currentTime,.5);},    // 낮은 울림 (엔딩)
-  reset(){if(introSrc){try{introSrc.stop();}catch(e){}}if(alarmSrc){try{alarmSrc.stop();}catch(e){}alarmSrc=null;}morning=false;this.birds(0);this.beep(0);this.rumble(0);}
+  static(v){if(staticGain)staticGain.gain.setTargetAtTime(v*.2,AC.currentTime,.08);},   // 괴물이 가까울 때의 지지직 (0=끔)
+  reset(){if(introSrc){try{introSrc.stop();}catch(e){}}if(alarmSrc){try{alarmSrc.stop();}catch(e){}alarmSrc=null;}morning=false;this.birds(0);this.beep(0);this.rumble(0);this.static(0);}
 };
 $('#mute').addEventListener('click',()=>{muted=!muted;if(master)master.gain.value=muted?0:.8;$('#mute').textContent=muted?'소리 켜기':'소리 끄기';});
 
@@ -2725,7 +2857,7 @@ try{const tv=JSON.parse(localStorage.getItem(TEXT_LS)||'null');
   if(tv){for(const n of tv.objSpots||[]){const o=OBJS.find(x=>x.name===n);if(o)objSpot(o,true);}
     for(const s of spots){const v=tv.texts&&tv.texts[s.id];if(!v)continue;setText(s,v.l||[]);if(v.sec&&s.secret)s.secret=v.sec;}}}catch(e){}
 function saveTexts(){const texts={};for(const s of spots)texts[s.id]={l:textOf(s)||[],sec:s.secret||null};
-  localStorage.setItem(TEXT_LS,JSON.stringify({texts,objSpots:spots.filter(s=>s.kind==='text').map(s=>s.obj)}));}
+  localStorage.setItem(TEXT_LS,JSON.stringify({texts,objSpots:spots.filter(s=>s.kind==='text'&&s.obj).map(s=>s.obj)}));}
 function spotSnap(){return spots.map(s=>({id:s.id,r:s.r,off:!!s.off,l:jcopy(textOf(s)||[]),sec:s.secret?jcopy(s.secret):null,obj:s.kind==='text'?s.obj:null}));}
 function spotApply(arr){if(!arr)return;const ids=new Set(arr.map(e=>e.id));
   for(const e of arr){let s=spots.find(x=>x.id===e.id);if(!s&&e.obj){const o=OBJS.find(x=>x.name===e.obj);if(o)s=objSpot(o,true);}if(!s)continue;
@@ -2737,7 +2869,7 @@ function nearSpot(){let best=null,bd=1e9;for(const s of spots){if(s.off||(s.o&&(
 /* ---- 편집 모드: 조사 범위 도구 (I) — 상호작용 범위를 바닥 위 원으로 보여 주고, 클릭해서 고른 뒤 휠/슬라이더로 반지름 조절 ---- */
 const SPOT_LS='sp11_spots_v1';
 const SPOT_NAMES={clock:'알람시계',window:'창문',wardrobe:'옷장',mirror:'거울',door_bedroom:'소희 방문',door_hallA:'복도 문 A',door_hallB:'복도 문 B',door_study:'서재 문',door_dining:'식당 문',door_guest:'손님방 문',door_front:'현관문'};
-const spotLabel=s=>SPOT_NAMES[s.id]||(s.kind==='text'?s.obj:s.id);
+const spotLabel=s=>SPOT_NAMES[s.id]||(s.free?'내 조사 지점 '+s.id.split(':')[1]:s.kind==='text'?s.obj:s.id);
 for(const[id,r]of[['door_bedroom',.8],['door_hallA',.7],['door_hallB',.65]]){const s=spots.find(x=>x.id===id);if(s)s.r=r;} // 2026-10-21 직접 조정한 범위
 for(const s of spots)s.r0=s.r;
 try{const sv=JSON.parse(localStorage.getItem(SPOT_LS)||'{}');for(const s of spots)if(sv[s.id])s.r=sv[s.id];}catch(e){}
@@ -2752,15 +2884,36 @@ function makeSpotVis(s){const g=new THREE.Group();
 for(const s of spots)makeSpotVis(s);spotVisReady=true;
 let sSel=null;
 function spotSel(s){sSel=s;$('#spotName').textContent=s?spotLabel(s):'(없음 — 화면에서 원을 클릭하세요)';spotSync();}
-function spotSync(){const ip=$('#spotR');if(sSel){ip.disabled=false;if(document.activeElement!==ip)ip.value=sSel.r;$('#spotRout').textContent=r2(sSel.r).toFixed(2)+' m';}else{ip.disabled=true;$('#spotRout').textContent='';}}
+function spotSync(){freeUi();const ip=$('#spotR');if(sSel){ip.disabled=false;if(document.activeElement!==ip)ip.value=sSel.r;$('#spotRout').textContent=r2(sSel.r).toFixed(2)+' m';}else{ip.disabled=true;$('#spotRout').textContent='';}}
 function updateSpotVis(){spotVis.visible=sEditing||oEditing;if(!spotVis.visible)return;
   const cur=oEditing?(tSel&&tSel.spot):sSel;
-  for(const s of spots){const[x,z]=spotXZ(s),v=s.vis,c=s===cur?SPOT_SEL:SPOT_COL;v.g.visible=(s.kind!=='text'||hasText(s)||s===cur)&&!s.off&&!(s.o&&s.o.removed); // 대사 없는 가구 지점·없앤 범위는 숨김
+  for(const s of spots){const[x,z]=spotXZ(s),v=s.vis,c=s===cur?SPOT_SEL:SPOT_COL;v.g.visible=(s.kind!=='text'||hasText(s)||s===cur||s.free)&&!s.off&&!(s.o&&s.o.removed); // 대사 없는 가구 지점·없앤 범위는 숨김
     if(oEditing&&s!==cur)v.g.visible=false; // 물건 도구: 고른 물건의 범위만
     v.g.position.set(x,s.y+.03,z);v.g.scale.set(s.r,1,s.r);v.disc.material.color.setHex(c);v.ring.material.color.setHex(c);}}
 function pickSpot(e){const rc=$('#game').getBoundingClientRect(),nd=new THREE.Vector2((e.clientX-rc.left)/rc.width*2-1,-((e.clientY-rc.top)/rc.height)*2+1);
   updateSpotVis();spotVis.updateMatrixWorld(true);ray.setFromCamera(nd,cam);const h=ray.intersectObjects(spots.filter(s=>s.vis.g.visible).map(s=>s.vis.disc),false)[0];return h?h.object.userData.spot:null;}
 
+// ---- 내 조사 지점 (2026-12-31 사용자 요청): 물건과 상관없이, 바닥의 아무 자리나 찍어 범위를 정하고 조사하면 나올 글을 적는다 ----
+//   이 브라우저에 저장됨 (저장 단추). '값 내보내기'의 [내 조사 지점]을 받아 파일에 확정하려면 아래 FREE_BAKE에 넣는다
+const FREE_BAKE=[];   // 확정한 지점: {id:'free:1',x,y,z,r,l:[{t:'글'},{who:'소희',t:'대사'}]}
+const FREE_LS='sp11_freespots_v1',FREE={mode:null,n:0};
+function freeSpot(v){let s=spots.find(x=>x.id===v.id);if(s){Object.assign(s,{x:v.x,y:v.y,z:v.z,r:v.r,lines:v.l||[]});return s;}
+  s={id:v.id,kind:'text',free:true,x:v.x,y:v.y,z:v.z,r:v.r,r0:v.r,seen:0,lines:v.l||[],lines0:[]};spots.push(s);makeSpotVis(s);FREE.n=Math.max(FREE.n,+(v.id.split(':')[1])||0);return s;}
+const freeSer=()=>spots.filter(x=>x.free).map(x=>({id:x.id,x:r2(x.x),y:r2(x.y),z:r2(x.z),r:r2(x.r),l:x.lines}));
+const freeExport=()=>{const f=freeSer();return f.length?'\n[내 조사 지점]\n'+f.map(v=>JSON.stringify(v)).join('\n'):'';};
+for(const v of FREE_BAKE)freeSpot(v);try{for(const v of JSON.parse(localStorage.getItem(FREE_LS)||'[]'))freeSpot(v);}catch(e){}
+function floorPoint(cx,cy){const rc=$('#game').getBoundingClientRect(),nd=new THREE.Vector2((cx-rc.left)/rc.width*2-1,-((cy-rc.top)/rc.height)*2+1);ray.setFromCamera(nd,cam);   // 화면에서 누른 곳의 바닥
+  for(const h of ray.intersectObjects(S.children,true)){let ok=true;for(let q=h.object;q;q=q.parent)if(!q.visible||q===spotVis||q===girl){ok=false;break;}if(!ok)continue;
+    const y=goFloorUnder(h.point.x,h.point.z,h.point.y+.3);if(y!==null)return{x:h.point.x,y,z:h.point.z};}return null;}
+function freeUi(){const f=sSel&&sSel.free;$('#spotTextWrap').hidden=!f;$('#spotMove').disabled=$('#spotDel').disabled=!f;if(f&&document.activeElement!==$('#spotText'))$('#spotText').value=linesToText(sSel.lines);
+  $('#spotHint').textContent=FREE.mode==='add'?'→ 화면에서 지점을 둘 바닥을 클릭하세요':FREE.mode==='move'?'→ 옮길 자리의 바닥을 클릭하세요':'';$('#spotAdd').classList.toggle('on',FREE.mode==='add');}
+function spotClick(pick,d){if(!FREE.mode){spotSel(pick);return;}const pt=floorPoint(d.x,d.y);if(!pt){toast('걸을 수 있는 바닥을 눌러 주세요',1800);return;}
+  if(FREE.mode==='add'){FREE.mode=null;const ns=freeSpot({id:'free:'+(FREE.n+1),x:pt.x,y:pt.y,z:pt.z,r:1.2,l:[]});spotSel(ns);toast('새 조사 지점 — 아래 칸에 글을 적으세요',2400);$('#spotText').focus();}
+  else{FREE.mode=null;if(sSel&&sSel.free)Object.assign(sSel,{x:pt.x,y:pt.y,z:pt.z});freeUi();}changed();}
+$('#spotAdd').addEventListener('click',()=>{FREE.mode=FREE.mode==='add'?null:'add';freeUi();});
+$('#spotMove').addEventListener('click',()=>{if(sSel&&sSel.free){FREE.mode=FREE.mode==='move'?null:'move';freeUi();}});
+$('#spotDel').addEventListener('click',()=>{const x=sSel;if(!x||!x.free)return;spotVis.remove(x.vis.g);spots.splice(spots.indexOf(x),1);spotSel(null);changed();toast('조사 지점을 지웠어요');});
+$('#spotText').addEventListener('input',()=>{if(sSel&&sSel.free){sSel.lines=textToLines($('#spotText').value,sSel.lines);changed();}});
 /* ---- 편집 모드: 대사 쓰기·고치기 — 물건 도구에서 물건을 고르면 그 물건의 대사 (예전 텍스트 도구 N은 물건 도구에 합침) ---- */
 let tSel=null; // {spot, o}: spot이 없으면 가구만 고른 상태 (대사를 쓰는 순간 지점이 생김)
 function pickTextTarget(e){const s=pickSpot(e);if(s)return{spot:s,o:s.o||null};const o=pickObj(e);if(o)return{spot:objSpot(o,false),o};return null;}
@@ -2840,15 +2993,15 @@ function opening(){
    → 둘이 문을 열며 부모님 찾기 (복도 문 A = 또 복도 / 복도 문 B = 괴물 / 식당 문 = 살덩이 방) → 이빨 입 안 → 연구소: 미쳐버린 엄마 아빠 "가상세계야…"
    → 주변이 홀로그램으로 → 창밖의 눈이 이글거리며 붉어진다 → 1-1 끝
    단계는 화면 오른쪽 위 '단계' 목록으로 바로 갈 수 있음 (개발용). 대사는 아래 LINES에 모아 둠. */
-const ST=['wake','breakfast','greet','fruit','frames','odd','dizzy','eye','walls','avoid','chase','backrooms','grid','search','flesh','brick','hotel','stairs','end']; // 2026-12-14 데모 흐름: 이상해진 집부터는 소희 혼자 (미희 합류 'mihee'·연구소의 부모 'lab'은 본편용으로 함수만 남김)
+const ST=['wake','breakfast','greet','fruit','frames','odd','dizzy','eye','walls','avoid','chase','backrooms','grid','search','flesh','brick','hotel','again','glitch','rope','stairs','end']; // 2026-12-14 데모 흐름: 이상해진 집부터는 소희 혼자 (미희 합류 'mihee'·연구소의 부모 'lab'은 본편용으로 함수만 남김)
 const ST_KO={wake:'1 기상 — 소희의 방',breakfast:'2 아침 식사 — 엄마와 대화, 진수성찬',greet:'3 가족에게 아침 인사 (아빠·언니)',fruit:'4 언니의 과일 심부름 (냉장고까지)',frames:'5 바뀐 액자 (살펴보는 것은 자유) — 2층 깜빡임',odd:'6 언니 방 — 비싼 과일, 텅 빈 옷장',dizzy:'7 복도 혼잣말 → 내 방, 어지러움·경고음',eye:'8 창밖의 붉은 눈 (소희 방)',walls:'9 벽을 보는 가족 — 언니 · 엄마 · 아빠 · 거실 창',
   avoid:'10 눈을 피해 현관으로',chase:'11 잠긴 현관 — 괴물 추격',backrooms:'12 텅 빈 집 (백룸)',grid:'13 현관 밖 — 무한 그리드',search:'14 혼자 문을 열며 헤매기',
-  flesh:'15 살덩이 방 → 입 안',brick:'16 벽돌 복도',hotel:'17 흑백 호텔 — 장기 되찾기',stairs:'18 어둠 속 계단 → 떨어짐',end:'19 데모 끝 — 인큐베이터에서 눈뜸'};
+  flesh:'15 살덩이 방 → 입 안',brick:'16 벽돌 복도',hotel:'17 흑백 호텔 — 장기를 접시에',again:'18 다시 아침 — 꿈이었나',glitch:'19 깨진 집 — 여긴 시뮬레이션',rope:'20 언니 방 — 미희의 결단 (데모 끝)',stairs:'(예전 결말) 어둠 속 계단 → 떨어짐',end:'(예전 결말) 인큐베이터에서 눈뜸'};
 // bf 0 엄마와 대화 전 · 1 먹으러 가는 중 · 2 먹음 / fruit 0 · 1 부탁받음 · 2 꺼냄 · 3 갖다줌 / pic 0 · 1 액자가 바뀜 · 2 하나 살펴봄(자유) · 3 엄마에게 물어봄(자유) / flick 2층 깜빡임을 봄
 // ward 0 · 1 옷을 골라 달라는 부탁 · 2 텅 빈 옷장을 봄 · 3 복도 혼잣말 / dz 어지러움 연출을 봄 / void 창밖이 검음 (언니 방에서 복도로 나온 순간부터) / wall 가족이 벽을 보고 섬 / wM·wMom·wDad·wWin 벽을 보는 언니·엄마·아빠, 거실 창을 확인함
-const STORY0={brDoor:0,bf:0,sawFeast:0,ate:0,hiDad:0,hiMihee:0,fruit:0,sawEmpty:0,pic:0,flick:0,ward:0,dz:0,void:0,wall:0,wM:0,wMom:0,wDad:0,wWin:0};
+const STORY0={agMom:0,glFood:0,glLiv:0,glMom:0,gl:0,stat0:0,dadUp:0,brDoor:0,bf:0,sawFeast:0,ate:0,hiDad:0,hiMihee:0,fruit:0,sawEmpty:0,pic:0,flick:0,ward:0,dz:0,void:0,wall:0,wM:0,wMom:0,wDad:0,wWin:0};
 const STORY=Object.assign({i:0,stage:'wake',br:false,dark:false,mon:false,monPersist:false,gaze:0,doneA:0,doneB:0,seenStudy:0,seenGuest:0,garble:0},STORY0);
-const FX={warp:0,tint:0,tintCol:new THREE.Color(.55,.05,.05),grad:0,pulse:0}; // 이야기 연출 효과 (구역 톤 위에 얹음)
+const FX={warp:0,tint:0,tintCol:new THREE.Color(.55,.05,.05),grad:0,pulse:0,stat:0,dark:0}; // 이야기 연출 효과 (구역 톤 위에 얹음)
 const D_FRONT=DOORS.find(d=>d.name==='front'),D_A=DOORS.find(d=>d.name==='hallA'),D_B=DOORS.find(d=>d.name==='hallB'),D_BED=DOORS.find(d=>d.name==='bedroom'),D_STUDY=DOORS.find(d=>d.name==='study'),D_DINING=DOORS.find(d=>d.name==='dining');
 const Lw=(who,t)=>({who,t}),Ln=t=>({t});
 const LINES={
@@ -2922,10 +3075,29 @@ Object.assign(LINES,{
  doorB:[Lw('소희','…!!')],
  study:[Lw('소희','여기도… 아무도 없어.')],
  flesh:[Lw('소희','으…'),Ln('벽이 숨을 쉰다. 천장에서 무언가가 뚝, 뚝 떨어진다. 벽의 눈이 소희를 따라 구른다.'),Lw('소희','…저 입. 저기밖에 길이 없어.')],
- brick:[Ln('벽돌. 창. 벽돌. 창. 똑같은 것이 끝없이 반복된다.'),Lw('소희','…누가 만들다 만 것 같아.')],
+ brick:[Ln('벽돌. 창. 벽돌. 창. 똑같은 것이 끝없이 반복된다.'),Ln('창밖은 검붉다. 구름이 미친 듯이 흘러가고, 무언가 거대한 것이 벽을 감싸고 꿈틀거린다.'),Lw('소희','…바닥에 그림자가 지면, 피해야 해.')],
+ brickCaught:[Ln('…무언가가 몸을 휘감았다. 정신을 차리니 다시 복도 입구다.')],
  hotel:[Ln('색이 없다. 전부 흑백이다.'),Lw('소희','…배가 이상해. 텅 빈 것 같아.'),Ln('무언가를 잃어버렸다. 되찾아야 한다.')],
- hotelLocked:[Ln('잠겨 있다. 문에 구멍이 세 개 뚫려 있다. 무언가를 끼워야 할 것 같다.')],
- hotelOpen:[Ln('되찾은 것들이 구멍에 꼭 맞는다. 문이 숨을 쉬듯 열린다.')],
+ hotelLocked:[Ln('잠겨 있다. 문 옆 탁자에 빈 접시가 놓여 있다.'),Ln('떼인 것들을 전부 저기에 올려놓아야 열릴 것 같다.')],
+ hotelTray:[Ln('흰 접시가 세 개. 떼인 것을 찾아 하나씩 올려놓자.')],hotelFull:[Ln('접시 세 개가 다 찼다.')],
+ hotelHands:[Ln('두 손이 꽉 찼다. 이것부터 접시에 올려놓아야 한다.')],hotelCaught:[Ln('…붙잡혔다. 정신을 차리니 다시 복도 입구다.')],
+ hotelOpen:[Ln('접시 세 개가 다 찼다. 문이 숨을 쉬듯 열린다.')],
+ // ---- 새 결말 (2026-12-31): 다시 아침 → 깨진 집 → 가족 → 미희 ----
+ again:[Ln('삐비빅— 삐비빅— 삐비빅—'),Lw('소희','…!'),Ln('내 방이다. 침대, 커튼, 알람시계. 전부 그대로다.'),Lw('소희','…꿈, 이었나.')],
+ agMom:[Lw('엄마','일어났니? 밥 차려 놨다. 식기 전에 먹으렴.'),Lw('소희','…응. 엄마, 나 이상한 꿈 꿨어.'),Lw('엄마','꿈은 꿈이지. 얼른 가서 먹어.')],
+ agMom2:[Lw('엄마','얼른 가서 먹으렴. 식는다.')],agDad:[Lw('아빠','응, 잘 잤니. 아빠는 일 좀 하마.')],
+ glFood:[Ln('식탁 위에 아침이 차려져 있다. 그런데—'),Ln('접시도, 고기도, 빵도, 색색의 네모 조각으로 깨져서 지지직거린다.'),Lw('소희','…뭐야, 이거.'),Ln('뻗던 손을 거둔다. 음식이 아니다. 음식이 있어야 할 자리에 놓인, 깨진 무언가다.')],
+ glLiving:[Ln('벽난로가, 액자가, 응접실의 가구들이 전부 깨져서 지지직거린다.'),Ln('창밖은 새까맣다. 그 어둠 속으로 흰 격자가 끝없이 뻗어 있다.'),Lw('소희','꿈이 아니었어…'),Ln('엄마가 거실에 서 있다. 사람의 모양 그대로, 엄마도 깨져 있다.')],
+ glMom0:[{who:'엄마',t:'일어났니 밥 차려 놨다 식기 전에 먹으렴',gb:1},Lw('소희','엄마…? 뭐라는 거야?'),{who:'엄마',t:'식기 전에 식기 전에 식기 전에 먹으렴 먹으렴',gb:1}],
+ glHead:[Ln('머리가 깨질 것 같다.'),Lw('소희','으… 아, 아파…!')],
+ glRealize:[Ln('집. 가족. 아침. 진수성찬. 똑같이 되풀이되는 하루.'),Ln('깨진 것은 음식이 아니다. 엄마도 아니다.'),Lw('소희','…여기가, 가짜야.'),Lw('소희','여긴 시뮬레이션이야.')],
+ glMom1:[{who:'엄마',t:'소… 희… 이게… 무슨…',gb:.8},Lw('소희','엄마, 내 말 들려? 엄마!')],
+ glMom2:[{who:'엄마',t:'소희야… 이게 지금… 무슨 일이니…',gb:.5},Lw('소희','조금만 더. 엄마, 나 봐.')],
+ glMom3:[{who:'엄마',t:'소희야… 엄마가 왜 이러니. 몸이, 몸이 이상해…',gb:.2}],
+ famMom:[Lw('엄마','…소희야. 이게 지금 다 무슨 일이니?'),Lw('소희','엄마, 잘 들어. 여긴 진짜가 아니야. 시뮬레이션이야. 우린 지금 시뮬레이션 세계 안에 들어와 있어.'),Lw('엄마','얘가 지금 무슨 소리를 하는 거야. 시뮬… 뭐?'),Lw('소희','저 식탁을 봐. 벽난로를 봐. 창밖을 봐, 엄마.'),Ln('엄마가 천천히 고개를 돌린다. 깨진 벽난로. 새까만 창. 끝없는 격자.'),Lw('엄마','…아.'),Lw('엄마','그래… 우리가, 여기로 들어왔었지…')],
+ famDad:[Lw('아빠','여보! 방이, 방이 갑자기 이상해졌어! 책상이고 책장이고 전부—'),Ln('아빠가 거실을 보고 그 자리에 굳는다.'),Lw('아빠','…이게 다 뭐야.'),Lw('소희','아빠. 여긴 시뮬레이션 세상이야. 진짜 우리 집이 아니야.'),Lw('아빠','시뮬레이션이라니, 그게 무슨…'),Lw('엄마','여보. 잘 생각해 봐요. 우리가 어떻게 여기 왔는지.'),Ln('아빠의 얼굴에서 핏기가 가신다.'),Lw('아빠','…맞아. 여긴, 시뮬레이션 속이지.'),Lw('엄마','그래. 맞아. 다 기억났어.'),Lw('소희','…그러고 보니 언니는? 언니는 어디 있지?'),Lw('엄마','미희… 미희 방!')],
+ ropeHall:[Ln('2층. 언니 방 문은 닫혀 있다. 안에서 아무 소리도 나지 않는다.')],
+ rope:[Ln('방 안의 가구가 전부 깨져서 지지직거린다.'),Ln('방 한가운데, 천장에 밧줄이 걸려 있다. 미희가 의자 위에 서서 그 밧줄을 쥐고 있다.'),Lw('엄마','미희야!! 너 지금 뭐 하는 거야!'),Lw('아빠','내려와! 당장 내려와!'),Lw('미희','…왔네. 문이 열렸구나.'),Lw('미희','안에서는 문이 없어졌거든. 벽이 됐어. 나갈 수가 없었어.'),Lw('소희','언니… 언니도 기억났어?'),Lw('미희','응. 여기 가짜잖아. 전부 다.'),Lw('미희','혼자 계속 생각했어. 여기서 죽으면, 밖에서 깨어나지 않을까 하고.'),Lw('엄마','그게 말이 되니! 그러다 정말로 죽으면 어쩌려고!'),Lw('미희','그럼 어쩌라고. 이런 데서 계속 살아? 밥이 깨지고 엄마가 깨지는 데서?'),Lw('미희','뭔가 단단히 잘못된 게 분명해. 가만히 있으면 안 돼.'),Lw('아빠','몰라. 나도 모르겠다. 그래도 이런 방법은 아니야.'),Lw('소희','언니, 같이 찾아보자. 여기, 이상한 데가 많았어. 나가는 길이 있을 거야.'),Lw('미희','…찾다가 못 찾으면? 그때는?'),Lw('엄마','그때 가서 생각해! 일단 내려와, 제발.'),Ln('미희가 밧줄을 쥔 손을 내려다본다. 한참을.'),Lw('미희','…정했어.')],
  stairs:[Ln('어둠. 계단뿐이다. 멀리서 삐— 삐— 소리가 들린다.'),Lw('소희','…올라가야 해.')],
  wake1:[Ln('삐— 삐— 삐—')],
  wake2:[Ln('차갑다. 기계 소리. 유리 뚜껑 너머로 낯선 천장이 보인다.'),Lw('소희','……여긴…')],
@@ -2938,7 +3110,8 @@ function goal(t){goalRaw=t||'';goalShow();}   // 앞의 ▶ 표시는 CSS(.goal:
 function endCard(t){$('#endText').textContent=t||'';$('#endcard').hidden=false;}
 // 인지력이 떨어진 구간: 소희의 대사 글자가 군데군데 깨져 보임
 const GARBLE_ON=false; // 2026-10-22 사용자 요청으로 글자 깨짐 효과는 끔 (다시 켜려면 true)
-function garbleText(t,L){const g=GARBLE_ON?STORY.garble*.7:0;if(!g||(L.who&&L.who!=='소희'))return t;const f=Math.floor(T0*7);let o='';for(let i=0;i<t.length;i++){const c=t[i];o+=(c!==' '&&noise(i,f,131)<g)?'▯▮░▒'[(i+f)%4]:c;}return o;}
+function garbleText(t,L){if(L.gb){const f=Math.floor(T0*9),A='▓▒░█▚▞◢◣ㅁㄹㅎㅃㅉ뷁쀍읋#&%@01xF';let o='';for(let i=0;i<t.length;i++){const c=t[i];o+=(c!==' '&&noise(i,f,173)<L.gb)?A[Math.floor(noise(i,f,71)*A.length)%A.length]:c;}return o;}   // gb: 깨진 문자열 (0~1 = 깨진 글자의 비율)
+  const g=GARBLE_ON?STORY.garble*.7:0;if(!g||(L.who&&L.who!=='소희'))return t;const f=Math.floor(T0*7);let o='';for(let i=0;i<t.length;i++){const c=t[i];o+=(c!==' '&&noise(i,f,131)<g)?'▯▮░▒'[(i+f)%4]:c;}return o;}
 
 // ---- NPC (작업실에서 고른 색·키가 이 브라우저에 저장돼 있으면 그대로) ----
 let npcSaved={};try{npcSaved=JSON.parse(localStorage.getItem('sp_npc_v2')||'{}')||{};}catch(e){}
@@ -2988,7 +3161,7 @@ function dadPlace(){const c=NPCS.dad,ch=OBJS.find(o=>o.name==='서재/의자'),d
   Object.assign(c.P,{tilt:.1,hip:-Math.PI/2+.06,knee:Math.PI/2-.1,armL:-.12,armR:.12});c.apply(0);c.root.position.y=Y1+DAD_SEAT.y-c.hips[0].position.y*c.size.scale.y;c.blob.visible=false;
   SP_DAD.x=c.root.position.x;SP_DAD.z=c.root.position.z+1.3;SP_DAD.r=1.6;SP_DAD.on=true;}   // 책상 앞쪽 어디서든 말을 걸 수 있게
 function dadHide(){NPCS.dad.root.visible=false;SP_DAD.on=false;}
-function dadFrame(){const c=NPCS.dad;if(!c.root.visible||STORY.wall)return;c.apply(0);c.blob.visible=false;const t=T0,burst=Math.sin(t*.8)>-.55?1:0;   // 몇 초 치다가 잠깐 멈춤
+function dadFrame(){const c=NPCS.dad;if(!c.root.visible||STORY.wall||STORY.dadUp)return;c.apply(0);c.blob.visible=false;const t=T0,burst=Math.sin(t*.8)>-.55?1:0;   // 몇 초 치다가 잠깐 멈춤
   for(let k=0;k<2;k++){const tap=burst*Math.max(0,Math.sin(t*(13+k*3.7)+k*1.9))*.09,slide=.07*Math.sin(t*(1.1+k*.5)+k*2.3);              // 손이 번갈아 톡톡 + 좌우로 조금씩 옮겨 감
     c.shoulders[k].rotation.x=DAD_ARM.sh+tap*.25;c.shoulders[k].rotation.z=(k?1:-1)*(DAD_ARM.out+slide);c.elbows[k].rotation.x=DAD_ARM.el+tap;}
   c.pose.rotation.x=.08+.012*Math.sin(t*.9);c.body.rotation.y=.03*Math.sin(t*.37);}
@@ -3120,11 +3293,15 @@ const SP_WARD=linkSpot(storySpot('ward',5.45,0,4.2,1.1,'[E] 옷장 열기'),'미
 // ---- 흑백 호텔 복도: 장기 되찾기 · 캐비닛에 숨기 (단계와 상관없이 늘 켜져 있음 — 숫자키 = 로 가서 시험) ----
 {const M=window.SP_MODELS&&SP_MODELS.monoHotel;if(M){const{ox,oz}=HOTEL,nm={heart:'심장',eye:'눈',liver:'간'};
   for(const it of M.meta.items){const s=storySpot('organ_'+it.id,it.x+ox,0,it.z+oz,it.r,'[E] '+nm[it.id]+' 되찾기');s.on=true;s.item=it;s.nm=nm[it.id];SPOT_NAMES[s.id]=nm[it.id]+' (흑백 호텔)';HOTEL.spots.push(s);}
-  M.meta.hides.forEach((h,i)=>{const s=storySpot('hide_'+i,h.x+ox,0,h.z+oz,h.r,'[E] 숨기');s.on=true;s.hide=h;SPOT_NAMES[s.id]='숨는 곳 '+(i+1)+' (흑백 호텔)';HOTEL.spots.push(s);});}}
-const SP_BRICK=storySpot('brick_exit',140,0,-63,1.4,'[E] 문 열기'),SP_HOTELX=storySpot('hotel_exit',120,0,-50,1.4,'[E] 문 열기');SPOT_NAMES.brick_exit='나가는 문 (벽돌 복도)';SPOT_NAMES.hotel_exit='나가는 문 (흑백 호텔)';
-function hotelReset(){HOTEL.got=0;HOTEL.hid=null;for(const s of HOTEL.spots){s.on=true;if(s.item&&HOTEL.obj[s.item.obj])HOTEL.obj[s.item.obj].visible=true;if(s.hide)s.prompt='[E] 숨기';}}
+  M.meta.hides.forEach((h,i)=>{const s=storySpot('hide_'+i,h.x+ox,0,h.z+oz,h.r,'[E] 숨기');s.on=true;s.hide=h;SPOT_NAMES[s.id]='숨는 곳 '+(i+1)+' (흑백 호텔)';HOTEL.spots.push(s);});
+  {const t=M.meta.tray,s=storySpot('hotel_tray',t.x+ox,0,t.z+oz,t.r,'[E] 접시에 올려놓기');s.on=true;s.tray=M.meta.plates;SPOT_NAMES[s.id]='접시 셋 (흑백 호텔 출구 옆)';HOTEL.spots.push(s);}}}   // 나가는 문 옆 탁자: 장기를 하나씩 올려놓는 곳
+const SP_BRICK=storySpot('brick_exit',BRICK_OX,0,-1-(ROOMS.brickCorridor?ROOMS.brickCorridor.meta.size[2]:39)+.6,1.4,'[E] 문 열기'),SP_HOTELX=storySpot('hotel_exit',120,0,-50,1.4,'[E] 문 열기');SPOT_NAMES.brick_exit='나가는 문 (벽돌 복도)';SPOT_NAMES.hotel_exit='나가는 문 (흑백 호텔)';
+function hotelReset(){HOTEL.placed=[];HOTEL.carry=null;HOTEL.hid=null;for(const s of HOTEL.spots){s.on=true;if(s.item)hotelPut(s,null);if(s.hide)s.prompt='[E] 숨기';}if(HM.g)hmHome();}
 function hotelInspect(s){
-  if(s.item){s.on=false;HOTEL.obj[s.item.obj].visible=false;HOTEL.got++;toast(s.nm+' 되찾음 ('+HOTEL.got+'/3)',1800);if(STORY.stage==='hotel')goal(HOTEL.got<3?'떼인 것들을 되찾자 ('+HOTEL.got+'/3)':'복도 끝의 문으로 가자');return true;}   // 장기 줍기 (나중에: 주울 때마다 괴물이 빨라지고 똑똑해짐)
+  // 장기는 한 번에 하나만 들 수 있다 — 접시에 올려놓아야 다음 것을 주울 수 있음 (2026-12-31 사용자 요청: 복도를 왔다 갔다 하게)
+  if(s.item){if(HOTEL.carry){say(LINES.hotelHands);return true;}s.on=false;HOTEL.carry=s;play(buf.click,.5);toast(s.nm+'을 집었다',1600);hotelGoal();return true;}
+  if(s.tray){const c=HOTEL.carry,n=HOTEL.placed.length;if(!c){say(n<3?LINES.hotelTray:LINES.hotelFull);return true;}
+    const pl=s.tray[n];HOTEL.placed.push(c);HOTEL.carry=null;P.arms=null;hotelPut(c,[pl.x+HOTEL.ox,pl.y,pl.z+HOTEL.oz]);play(buf.click,.7);toast(c.nm+'을 접시에 올렸다 ('+(n+1)+'/3)',1800);hotelGoal();return true;}
   if(s.hide){if(HOTEL.hid===s){HOTEL.hid=null;s.prompt='[E] 숨기';P.x=s.x;P.z=s.z;}else{HOTEL.hid=s;s.prompt='[E] 나오기';}return true;} // 숨기 ↔ 나오기
   return false;}
 
@@ -3254,7 +3431,7 @@ function stAlone(){goal('');cs([{d:.35,f:k=>setFade(k)},{run:()=>{Object.assign(
     {d:.3},{d:.6,f:k=>setFade(1-k)},{d:.3},{run:()=>snd.slam()},{say:LINES.back},{d:.4},{say:LINES.search},{run:()=>{D_A.locked=false;D_A.lines=[];}}], // 그리드에서 돌아오면 거실, 문은 닫힘. 아무도 없음
     ()=>{setStage('search');goal('문을 열어 보자 — 엄마 아빠를 찾자');});}
 function stRoom(stage,x,z,lines,then){goal('');cs([{d:.6,f:k=>setFade(k)},{run:()=>{setStage(stage);farRooms(true);warpTo(x,z,Math.PI);snd.beep(0);}},{d:.4},{d:.9,f:k=>setFade(1-k)},{d:.5},{say:lines}],then);} // 암전 → 다음 방
-function stBrick(){SP_MOUTH.on=false;stRoom('brick',140,-3.2,LINES.brick,()=>{SP_BRICK.on=true;goal('복도 끝까지 가자');});}
+function stBrick(){SP_MOUTH.on=false;stRoom('brick',BRICK_OX,-3.2,LINES.brick,()=>{SP_BRICK.on=true;goal('복도 끝까지 가자');});}
 function stHotel(){SP_BRICK.on=false;hotelReset();stRoom('hotel',120,-3.5,LINES.hotel,()=>{SP_HOTELX.on=true;goal('떼인 것들을 되찾자 (0/3)');});}
 function stStairs(){SP_HOTELX.on=false;goal('');cs([{say:LINES.hotelOpen}],()=>stRoom('stairs',160,-2.6,LINES.stairs,()=>{snd.beep(.12);goal('올라가자');}));}
 function stWake(){setStage('end');goal('');const y0=P.fy;
@@ -3271,8 +3448,61 @@ function stEnd(){SP_PARENTS.on=false;setStage('end');const h=NPCS.mihee;
     {run:()=>{if(labWin){if(!labWin.userData.mat0)labWin.userData.mat0=labWin.material;labWin.material=GLASS;}eyeShow(90.5,6.0,-16.5,2.2,92,1.2,-2);override={p:[92,1.2,-2],t:[90.5,5.9,-14],fov:44};snd.beep(.3);}},{d:1.2}, // 창 바로 밖에서 들여다봄 (철제 통로 난간 위로 눈이 보이게)
     {d:4.5,f:k=>{eyeRed(k);FX.tintCol.setRGB(lerp(.3,.6,k),lerp(.85,.05,k),lerp(1,.03,k));FX.tint=.3+.25*k;snd.rumble(.5+.5*k);snd.beep(.3+.4*k);}},{say:LINES.redEye},{d:1.2},
     {d:1.6,f:k=>setFade(k)},{run:()=>{snd.rumble(0);snd.beep(0);endCard('…창밖의 눈이 이글거리며 붉어진다.');}}],()=>{control=false;});}
+// ---- 새 결말 (2026-12-31 사용자 요청): 호텔 → 다시 소희 방 → 평소 같은 아침 → 깨진(글리치) 집 → 가족이 기억을 되찾음 → 언니 방 → 미희의 결단, 데모 끝 ----
+//   글리치 = 시뮬레이션 속 물건(리소스)이 깨진 모습: 물건·사람의 모양은 그대로인데 겉이 색색의 네모 조각으로 깨져 줄 단위로 밀리며 지지직거린다 (참고 그림 2장)
+const GLITCH=new THREE.ShaderMaterial({uniforms:{time:TENT_T},side:THREE.DoubleSide,fog:false,
+  vertexShader:`uniform float time;varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);float tt=floor(time*14.),h=fract(sin(dot(vec2(floor(w.y*9.),tt),vec2(12.9898,78.233)))*43758.5453);
+  w.x+=step(.8,h)*(h-.9)*1.1;w.z+=step(.9,h)*(h-.95)*1.5;vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,          // 가로 줄이 옆으로 찢겨 밀림
+  fragmentShader:`uniform float time;varying vec3 vW;float hs(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+void main(){float tt=floor(time*9.);vec3 big=floor(vW*vec3(1.7,3.2,1.7)),cell=mix(floor(vW*vec3(5.,12.,5.)+vec3(0.,tt*.37,0.)),big,step(.5,hs(big+tt*.13)));   // 가로로 긴 네모 조각 (크고 작은 것이 섞임)
+  float k=hs(cell+floor(time*5.)*vec3(.7,.3,.9));
+  vec3 c=k<.14?vec3(0.,1.,1.):k<.28?vec3(1.,0.,1.):k<.40?vec3(1.,1.,0.):k<.52?vec3(1.,0.,0.):k<.64?vec3(0.,0.,1.):k<.74?vec3(.6,0.,0.):k<.87?vec3(0.):vec3(1.);       // 청록·자홍·노랑·빨강·파랑·검정·흰색
+  c=mix(c,vec3(1.)-c,step(.93,hs(vec3(floor(vW.y*60.),tt,1.))));gl_FragColor=vec4(c,1.);}`});
+function glitchMesh(g,on){g.traverse(m=>{if(!m.isMesh||(m.material&&m.material.transparent&&m.material!==GLITCH))return;if(on){if(m.material!==GLITCH){m.userData.gm0=m.material;m.material=GLITCH;}}else if(m.userData.gm0){m.material=m.userData.gm0;m.userData.gm0=null;}});}
+const glitchObjs=(test,on)=>{for(const o of OBJS)if(!o.struct&&!o.door&&test(o.name))glitchMesh(o.g,on);};
+const GL_FOOD=n=>n==='다이닝룸/진수성찬'||n==='주방/과일 그릇',GL_LIVING=n=>/^응접실\//.test(n)||/^거실\/(벽난로|가족사진|풍경화|촛대)/.test(n),GL_STUDY=n=>/^서재\//.test(n),GL_MIHEE=n=>/^미희방\//.test(n);
+function glitchAll(on){glitchObjs(n=>GL_FOOD(n)||GL_LIVING(n)||GL_STUDY(n)||GL_MIHEE(n),on);glitchMesh(NPCS.mom.root,on);}
+// 언니 방의 밧줄과 의자 (마지막 장면에서만 보임)
+const ROPE=new THREE.Group();ROPE.visible=false;S.add(ROPE);
+{const pr=root,m=col(0x6b5a3c),w=col(0x4a2f25);root=ROPE;cyl(m,8.3,2.72,5.0,.012,.96);const lp=new THREE.Mesh(new THREE.TorusGeometry(.11,.012,6,16),m);lp.position.set(8.3,2.13,5.0);lp.rotation.y=.8;ROPE.add(lp);
+  boxMM(w,8.08,.4,4.78,8.52,.45,5.22);for(const[a,b]of[[8.1,4.8],[8.46,4.8],[8.1,5.16],[8.46,5.16]])boxMM(w,a,0,b,a+.04,.4,b+.04);root=pr;}
+// 평소와 똑같아 보이는 아침으로 되돌린다 (호텔을 빠져나온 뒤). 음식만 처음부터 깨져 있다
+function homeAgain(){STORY.mon=false;STORY.monPersist=false;monHome();if(STORY.br)brApply(false);STORY.dark=false;voidSet(false);eyeHide();livingGlass(false);farRooms(true);STORY.wall=0;STORY.garble=0;FX.warp=FX.tint=FX.stat=0;
+  wardOpen(false);curtOpen(false);picsReal(false);glitchAll(false);ROPE.visible=false;for(const d of DOORS)d.open=d.target=0;
+  D_FRONT.locked=true;D_FRONT.lines=[{t:'현관문. 지금은 나갈 일이 없다.'}];D_A.locked=D_B.locked=true;D_A.lines=[{t:'언니 방이다.'}];D_B.lines=[{t:'잠겨 있다.'}];D_BED.locked=false;D_BED.lines=[];
+  Object.assign(STORY,{agMom:0,glFood:0,glLiv:0,glMom:0,gl:0,stat0:0,dadUp:0,ate:0,bf:0,pic:0,fruit:0});STORY.hideGirl=false;
+  Object.assign(SP_MOM,{x:10.4,z:-9.6,r:1.3,on:true});npcPlace(NPCS.mom,10.4,Y1,-9.6,Math.atan2(STXC-10.4,-6.8+9.6));dadPlace();NPCS.mihee.root.visible=false;SP_MIHEE.on=SP_TABLE.on=SP_FRIDGE.on=SP_WARD.on=SP_LWIN.on=false;
+  feastShow(true);glitchObjs(GL_FOOD,true);snd.beep(0);snd.static(0);if(AC)snd.birds(.45);}
+function stAgain(){SP_HOTELX.on=false;goal('');
+  cs([{say:LINES.hotelOpen},{d:.9,f:k=>setFade(k)},{run:()=>{setStage('again');homeAgain();Object.assign(P,{x:STAND.x,y:0,fy:0,z:STAND.z,a:STAND.a,tilt:0,hip:0});P.arms=null;tpSnap=true;play(buf.alarm,.6);}},   // 암전 속에서 알람 소리
+    {d:1.5},{run:()=>play(buf.alarm,.6)},{d:1.5},{d:1.0,f:k=>setFade(1-k)},{d:.4},{say:LINES.again}],()=>goal('1층으로 내려가자'));}
+// 깨진 집: 벽난로·액자·응접실 가구·엄마가 깨지고, 창밖은 검고, 거실 큰 창 너머로 격자 세상이 보인다
+function glitchHouse(){glitchObjs(n=>GL_FOOD(n)||GL_LIVING(n),true);glitchMesh(NPCS.mom.root,true);voidSet(true);livingGlass(true);STORY.gl=1;STORY.stat0=.16;snd.birds(0);}
+function stGlitchFood(){goal('');cs([{d:.5},{say:LINES.glFood}],()=>{setStage('glitch');STORY.glFood=2;glitchHouse();goal('거실로 돌아가자');});}
+function stRealize(){goal('');   // 두통 → 암전(그 속에서도 화면이 깨짐) → 깨달음
+  cs([{d:1.8,f:k=>{FX.warp=.3+.6*k;P.tilt=.3*k;STORY.stat0=.16+.5*k;}},{say:LINES.glHead},{d:1.2,f:k=>{FX.dark=k;}},{d:1.4},{say:LINES.glRealize},
+    {d:1.3,f:k=>{FX.dark=1-k;FX.warp=.9*(1-k);P.tilt=.3*(1-k);STORY.stat0=.66-.5*k;}}],()=>{STORY.glMom=1;goal('엄마에게 계속 말을 걸자');});}
+function stFamily(){goal('');const d=NPCS.dad,dx=D_STUDY.cx,dz=D_STUDY.cz;   // 엄마가 돌아옴 → 아빠가 서재에서 나옴 → 셋이 2층으로
+  cs([{run:()=>{glitchMesh(NPCS.mom.root,false);npcFace(NPCS.mom,P.x,P.z);}},{d:.6},{say:LINES.famMom},
+    {run:()=>{STORY.dadUp=1;glitchObjs(GL_STUDY,true);Object.assign(d.P,{tilt:0,hip:0,knee:0,armL:-d.def.rest,armR:d.def.rest});d.body.rotation.y=0;d.blob.visible=true;SP_DAD.on=false;
+      npcPlace(d,dx-1.4,Y1,dz,Math.PI/2);D_STUDY.target=1;snd.door();override={p:[13.5,Y1+2.3,-11.2],t:[8.4,Y1+.9,-8.6],fov:56};}},{d:.5},
+    {run:()=>npcWalk(d,[[dx+1.2,dz+.2],[8.6,-8.9]],2.4)},{wait:()=>!npcWalking(d)},{run:()=>{npcFace(d,P.x,P.z);npcFace(NPCS.mom,d.root.position.x,d.root.position.z);}},{say:LINES.famDad},
+    {d:.6,f:k=>setFade(k)},{run:()=>{override=null;hallCut();}},{d:.4},{d:.7,f:k=>setFade(1-k)},{say:LINES.ropeHall}],()=>goal('언니 방 문을 열자'));}
+function hallCut(){setStage('rope');const x=D_A.cx,z=D_A.cz-.62;Object.assign(P,{x,y:0,fy:0,z,a:0,tilt:0});tpSnap=true;npcPlace(NPCS.mom,x+1.1,0,z-.45,-1.0);npcPlace(NPCS.dad,x+1.9,0,z-.1,-1.3); /* 소희가 문 앞, 엄마 아빠는 그 뒤 (복도 카메라에 안 가리게 동쪽에) */ SP_MOM.on=SP_DAD.on=false;D_A.target=D_A.open=0;D_A.locked=true;D_A.lines=[];STORY.stat0=.1;}
+function stRope(){goal('');const h=NPCS.mihee,x=D_A.cx,z=D_A.cz+1.3;
+  cs([{run:()=>{D_A.target=1;snd.door();}},{d:.45,f:k=>setFade(k)},{run:()=>{glitchObjs(GL_MIHEE,true);ROPE.visible=true;npcPlace(h,8.3,.45,5.0,Math.atan2(x-8.3,z-5.0));
+      Object.assign(P,{x,z,a:Math.atan2(8.3-x,5.0-z)});tpSnap=true;npcPlace(NPCS.mom,x-.9,0,z-.2,Math.atan2(8.3-x+.9,5.0-z+.2));npcPlace(NPCS.dad,x+.9,0,z-.3,Math.atan2(8.3-x-.9,5.0-z+.3));STORY.stat0=.14;}},
+    {d:.4},{d:.8,f:k=>setFade(1-k)},{d:.6},{say:LINES.rope},{d:1.6,f:k=>{setFade(k);STORY.stat0=.14+.5*k;}},{run:()=>{snd.static(0);STORY.stat0=0;endCard('미희가 결단을 내린다. (데모 끝)');}}],()=>{control=false;});}
+function againInspect(s){const st=STORY.stage;
+  if(s.id==='mom'){npcFace(NPCS.mom,P.x,P.z);
+    if(st==='again'){if(!STORY.agMom)say(LINES.agMom,()=>{STORY.agMom=1;goal('다이닝룸에서 아침을 먹자');});else say(LINES.agMom2);return true;}
+    if(st==='glitch'){const n=STORY.glMom;if(!n)say(LINES.glMom0,stRealize);else if(n<3)say(LINES['glMom'+n],()=>{STORY.glMom=n+1;});else if(n===3){STORY.glMom=4;say(LINES.glMom3,stFamily);}return true;}}   // 말을 걸수록 깨진 말이 돌아옴
+  if(s.id==='dad'&&st==='again'){say(LINES.agDad);return true;}
+  if(s.id==='door_hallA'&&st==='rope'){stRope();return true;}
+  return false;}
 // 조사 지점을 이야기가 가로채는 경우 (참을 돌려주면 기본 동작 안 함)
 function storyInspect(s){const st=STORY.stage;
+  if((st==='again'||st==='glitch'||st==='rope')&&againInspect(s))return true;   // 새 결말의 단계들
   if(s.pic){stPicLook(s);return true;}
   if(s.id==='ward'){stWardrobe();return true;}
   if(s.id==='lwin'){stLivingEye();return true;}
@@ -3290,9 +3520,9 @@ function storyInspect(s){const st=STORY.stage;
     else say(LINES.miheeWait);return true;}
   if(s.id==='table'){stMeal();return true;}
   if(s.id==='fridge'){say(LINES.fridge,()=>{STORY.fruit=2;famUpdate();});return true;}
-  if((s.item||s.hide)&&hotelInspect(s))return true; // 흑백 호텔 복도: 장기·캐비닛
+  if((s.item||s.hide||s.tray)&&hotelInspect(s))return true; // 흑백 호텔 복도: 장기·캐비닛
   if(s.id==='brick_exit'){stHotel();return true;}
-  if(s.id==='hotel_exit'){if(HOTEL.got<3)say(LINES.hotelLocked);else stStairs();return true;} // 장기 3개를 다 되찾아야 열림
+  if(s.id==='hotel_exit'){if(HOTEL.placed.length<3)say(LINES.hotelLocked);else stAgain();return true;} // 장기 3개를 다 접시에 올려야 열림
   if(s.id==='door_front'){if(st==='avoid'){stLocked();return true;}return false;}
   if(s.id==='door_hallB'&&st==='search'&&!STORY.doneB){evDoorB();return true;}
   if(s.id==='door_bedroom'&&st==='backrooms'&&!STORY.brDoor&&s.door.target===0){STORY.brDoor=1;say(LINES.brDoor,()=>{s.door.target=1;snd.door();});return true;}   // 텅 빈 방에서 나가기 전: 망설이는 혼잣말 → 문이 열림 (처음 한 번)
@@ -3307,7 +3537,7 @@ function monPathTarget(){const reg=fy=>fy<Y1+.25?0:fy<-.1?1:2,rm=reg(mon.y),rp=r
   return rm===2?{x:STXC,z:-1.6}:{x:STXC,z:-6.8};}          // 내려감: 계단 첫 단 → 거실
 // 매 프레임: 연출·NPC·미희·눈·백룸 깜빡임, 그리고 단계 넘어가는 조건
 function storyFrame(dt){csFrame(dt);npcFrame(dt);folFrame(dt);eyeFrame();brFrame();parentsFrame();dadFrame();wallFrame();
-  gridG.visible=STORY.br||mode==='edit';porchG.visible=!STORY.br&&!STORY.void;
+  gridG.visible=STORY.br||STORY.gl||mode==='edit';porchG.visible=!STORY.br&&!STORY.void;   // gl: 깨진 집에서는 거실 큰 창 너머로 격자 세상이 보임
   // 창밖의 눈이 보고 있는 동안 (거실 동쪽): 두통이 심해짐
   const gazed=EYE.on&&STORY.stage!=='end'&&P.fy<-3&&P.x>11&&P.x<20.2&&P.z>-12&&P.z<-1;STORY.gaze+=((gazed?1:0)-STORY.gaze)*Math.min(1,dt*1.5);
   FX.pulse=STORY.gaze*(.5+.5*Math.sin(T0*5));if(STORY.stage==='avoid'||STORY.stage==='chase'){FX.warp=.3+.35*STORY.gaze;if(AC&&!muted)snd.beep(.2+.35*STORY.gaze);}
@@ -3324,6 +3554,8 @@ function storyFrame(dt){csFrame(dt);npcFrame(dt);folFrame(dt);eyeFrame();brFrame
   else if(st==='odd'&&STORY.ward===2&&P.fy>-.5&&P.x>4.3&&P.x<12&&P.z>0&&P.z<1.85){STORY.ward=3;setStage('dizzy');voidSet(true);snd.birds(0);say(STORY.pic>=2?LINES.hall:LINES.hallNoPic,()=>goal('내 방에 가서 좀 쉬자'));}   // 언니 방에서 나와 복도에서 혼잣말. 이 순간부터 집의 모든 창밖이 검다 (새소리도 끊김)
   else if(st==='dizzy'&&!STORY.dz&&P.fy>-.5&&P.x<3.3&&P.x>-4&&P.z>0&&P.z<6)stDizzy();                                                       // 내 방에 들어서면 비틀
   else if(st==='walls'&&!STORY.wM&&P.fy<-.3&&P.fy>Y1+.1){Object.assign(P,{x:STXC,z:-.5,y:0,fy:0});say(LINES.sisFirst);}                     // 언니부터 보고 내려감
+  else if(st==='again'&&!STORY.glFood&&z&&(din||(z.name==='응접실'&&P.x>12.2))){STORY.glFood=1;stGlitchFood();}                   // 밥을 먹으러 가 보니 음식이 깨져 있다
+  else if(st==='glitch'&&!STORY.glLiv&&inLiving()){STORY.glLiv=1;say(LINES.glLiving,()=>goal('엄마에게 말을 걸자'));}            // 거실로 돌아오니 집도 엄마도 깨져 있다
   else if(st==='backrooms'&&P.x>20.3)stGrid();   // 현관문 밖으로 한 걸음 → 암전 → 그리드 세계로 (카메라·자리 모두 바뀜)
   else if(st==='grid'&&P.x<21.0)stAlone();          // 문 쪽으로 돌아오면 → 암전 → 거실 안
   else if(st==='search'){if(P.fy>-.5&&P.x>5.9&&P.x<7.1&&P.z>2.3)evLoopA();
@@ -3331,13 +3563,13 @@ function storyFrame(dt){csFrame(dt);npcFrame(dt);folFrame(dt);eyeFrame();brFrame
     else if(z&&z.mod==='study'&&!STORY.seenStudy){STORY.seenStudy=1;say(LINES.study);}
     else if(z&&z.mod==='guest'&&!STORY.seenGuest){STORY.seenGuest=1;say(LINES.guest);}}
   else if(st==='stairs'&&ROOMS.darkStairs&&P.z<ROOMS.darkStairs.oz+ROOMS.darkStairs.meta.fall.z-.2)stWake();} // 끊긴 계단 끝을 넘어가면 떨어짐 → 눈뜸
-function storyUniforms(){const u=post.uniforms;u.time.value=T0;u.warp.value=FX.warp;u.tintAmt.value=clamp(FX.tint+FX.pulse*.35,0,1);u.tintCol.value.copy(FX.tintCol);u.grad.value=clamp((gradPreview??toneBase.grad)+FX.grad,0,1);}
+function storyUniforms(){const u=post.uniforms;u.time.value=T0;u.stat.value=FX.stat;u.dark.value=FX.dark;u.warp.value=FX.warp;u.tintAmt.value=clamp(FX.tint+FX.pulse*.35,0,1);u.tintCol.value.copy(FX.tintCol);u.grad.value=clamp((gradPreview??toneBase.grad)+FX.grad,0,1);}
 // 처음 상태로 (처음부터 / 단계 바로 가기 전에)
-function storyReset(){hotelReset();eatEnd();SP_BRICK.on=SP_HOTELX.on=false;STORY.hideGirl=false;CS=null;csWalk=null;NPCW.length=0;phoneOpen=false;$('#phone').hidden=true;$('#endcard').hidden=true;override=null;
+function storyReset(){hotelReset();eatEnd();glitchAll(false);ROPE.visible=false;brkClear();SP_BRICK.on=SP_HOTELX.on=false;STORY.hideGirl=false;CS=null;csWalk=null;NPCW.length=0;phoneOpen=false;$('#phone').hidden=true;$('#endcard').hidden=true;override=null;
   Object.assign(STORY,{stage:'wake',i:0,mon:false,monPersist:false,gaze:0,doneA:0,doneB:0,seenStudy:0,seenGuest:0,garble:0},STORY0);setStage('wake');
   picsReal(false);voidSet(false);wardOpen(false);curtOpen(false);SP_WARD.on=SP_LWIN.on=false;for(const s of SP_PICS)s.on=true;D_BED.locked=false;D_BED.lines=[];
   Object.assign(SP_MOM,{x:10.4,z:-9.6,r:1.3});Object.assign(SP_MIHEE,{x:7.35,z:4.7,r:1.5});
-  Object.assign(FX,{warp:0,tint:0,grad:0,pulse:0});FX.tintCol.setRGB(.55,.05,.05);
+  Object.assign(FX,{warp:0,tint:0,grad:0,pulse:0,stat:0,dark:0});FX.tintCol.setRGB(.55,.05,.05);
   if(STORY.br)brApply(false);STORY.dark=false;if(HOLO.on)holoApply(false);farRooms(true);
   eyeHide();livingGlass(false);if(labWin&&labWin.userData.mat0)labWin.material=labWin.userData.mat0;PIZZA.g.visible=false;SP_MOUTH.on=SP_PARENTS.on=false;FOL.on=false;
   for(const c of Object.values(NPCS))c.root.visible=false;npcPlace(NPCS.mom,10.4,Y1,-9.6,Math.atan2(STXC-10.4,-6.8+9.6));SP_MOM.on=true;dadPlace();miheePlace();SP_MIHEE.on=SP_TABLE.on=SP_FRIDGE.on=false;feastShow(true);
@@ -3378,6 +3610,9 @@ function storyGoto(i){if(!started)start();if(seq)skipSeq();dlg=null;$('#dlg').hi
     case 'brick':stBrick();break;
     case 'hotel':stHotel();break;
     case 'stairs':stRoom('stairs',160,-2.6,LINES.stairs,()=>{snd.beep(.12);goal('올라가자');});break;
+    case 'again':homeAgain();at(STAND.x,0,STAND.z,STAND.a);setStage('again');cs([{say:LINES.again}],()=>goal('1층으로 내려가자'));break;
+    case 'glitch':homeAgain();STORY.agMom=1;STORY.glFood=2;glitchHouse();at(16.6,Y1,-.1,Math.PI);setStage('glitch');goal('거실로 돌아가자');break;   // 깨진 음식을 본 직후 (다이닝룸)
+    case 'rope':homeAgain();glitchHouse();glitchMesh(NPCS.mom.root,false);glitchObjs(GL_STUDY,true);STORY.dadUp=1;{const d=NPCS.dad;Object.assign(d.P,{tilt:0,hip:0,knee:0,armL:-d.def.rest,armR:d.def.rest});d.body.rotation.y=0;d.blob.visible=true;}hallCut();cs([{say:LINES.ropeHall}],()=>goal('언니 방 문을 열자'));break;
     case 'end':at(160,0,-2.6,Math.PI);setStage('stairs');stWake();break;}}
 {const sel=$('#devStage');sel.innerHTML=ST.map((n,i)=>`<option value="${i}">${ST_KO[n]}</option>`).join('');sel.addEventListener('change',()=>{storyGoto(+sel.value);sel.blur();});}
 storyReset();
@@ -3572,7 +3807,7 @@ function frame(dt){T0+=dt;keyWatch();
 savedSnap=snapState();applyTone();setMode('play');changed(); // 편집 모드 초기화 (저장된 값 기준)
 applyPose(0);setView(1);updateDev();tick(); // 시점 확정: 구석 고정 카메라 (플레이어 조작 불가)
 rmkRetry(); // 다듬은 모양: 첫 장면 상태가 잡힌 뒤에야 짝이 맞는 물건 (이불 모양이 바뀌는 침대)
-window.__sp={EAT,eatPose,forkG,goTo,goClick,get goPath(){return goPath},PICS,picsReal,ST,P,spots,FLAG,DOORS,mon,MON,curZone,cam,free,floorAt,solids,WALK,frame,CAMS,OBJS,ZONES,FLY,MODS,modSel,setModOffset,setMode,setTool,STORY,storyGoto,FX,NPCS,FOL,EYE,get CS(){return CS},get toneSel(){return toneSel},set toneSel(v){toneSel=v},toneZoneNow,objSel,spotSel,textSel,zoneSel,objSpot,say,get spotVisOn(){return spotVis.visible},jumpTo,undo,redo,saveAll,TONE,get mode(){return mode},get SOL(){return SOL},get oSel(){return oSel},get editing(){return editing},skip:skipSeq,action,setView,get dlg(){return dlg},get control(){return control},K};
+window.__sp={glitchAll,glitchHouse,homeAgain,ROPE,BRK,brkStrike,ROOMS,HM,HOTEL,hmCaught,hotelReset,EAT,eatPose,forkG,goTo,goClick,get goPath(){return goPath},PICS,picsReal,ST,P,spots,FLAG,DOORS,mon,MON,curZone,cam,free,floorAt,solids,WALK,frame,CAMS,OBJS,ZONES,FLY,MODS,modSel,setModOffset,setMode,setTool,STORY,storyGoto,FX,NPCS,FOL,EYE,get CS(){return CS},get toneSel(){return toneSel},set toneSel(v){toneSel=v},toneZoneNow,objSel,spotSel,textSel,zoneSel,objSpot,say,get spotVisOn(){return spotVis.visible},jumpTo,undo,redo,saveAll,TONE,get mode(){return mode},get SOL(){return SOL},get oSel(){return oSel},get editing(){return editing},skip:skipSeq,action,setView,get dlg(){return dlg},get control(){return control},K};
 })();
 </script>
 </body></html>

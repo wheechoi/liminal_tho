@@ -25,6 +25,7 @@ class Room:
         self.shapes = {}   # 재질 이름 → (꼭짓점, 법선, 색, uv) — 다듬은 모양들 (세모 단위)
         self.tint = lambda mat, p, col: col   # 자리마다 밝기를 다르게 칠하고 싶을 때 바꿔 끼움 (연구소의 등불)
         self.meshes = []   # 블렌더로 만든 덩어리 모델 (장기 등): (이름, 꼭짓점, 법선, 삼각형, 꼭짓점 색)
+        self.mesh_extra = {}   # 덩어리 모델에 딸린 것 (이름 → {'uv', 'pivot', 'local', 'nofog'}) — mesh()의 선택 인자
         self.meta = {}
 
     # ---- 질감·재질 ----
@@ -106,9 +107,12 @@ class Room:
         self.shape(mat, F.lathe([(.034, 0), (.034, .008), (.014, .016), (.012, .05)], 10), (kx, y + 1.04, zf), rot=(Vector((1, 0, 0)), Vector((0, 0, d)), Vector((0, -d, 0))), col=gold)
         self.shape(mat, F.ball(.03, .03, 6, 10), (kx, y + 1.04, zf + d * .065), col=gold, sharp=80)
 
-    def mesh(self, name, verts, norms, tris, cols):
-        """덩어리 모델 하나 (name = 재질 이름이자 조각 이름). 좌표는 이미 방 안의 자리로 옮겨진 것"""
+    def mesh(self, name, verts, norms, tris, cols, uv=None, pivot=None, local=None, nofog=False):
+        """덩어리 모델 하나 (name = 재질 이름이자 조각 이름). 좌표는 이미 방 안의 자리로 옮겨진 것
+        uv: 꼭짓점마다 (u, v) — 목업·유니티에서 셰이더로 움직일 때 쓴다. pivot: 조각의 기준점 — 목업으로 내보낼 때 꼭짓점을 이 점 기준으로 적고 obj의 'p'에 넣는다 (눈알처럼 돌릴 것)
+        local: 목업으로 내보낼 (꼭짓점, 법선) — 기준점 기준·기본 방향 (없으면 verts − pivot 그대로). nofog: 미리보기에서 안개를 먹이지 않음 (창밖 배경)"""
         self.meshes.append((name, verts, norms, tris, cols))
+        if uv or pivot or local or nofog: self.mesh_extra[name] = {'uv': uv, 'pivot': pivot, 'local': local, 'nofog': nofog}
 
     # ---- 내보내기 ----
     def export(self, filename, note):
@@ -133,11 +137,15 @@ class Room:
                          'uv': base64.b64encode(struct.pack('<%df' % len(U), *[round(c, 4) for c in U])).decode('ascii')})
         for (name, verts, norms, tr, cols) in self.meshes:
             tris += len(tr); e = lambda b: base64.b64encode(b).decode('ascii')
-            objs.append({'n': name, 'm': name, 'p': [0, 0, 0], 'i32': 0,
+            ex = self.mesh_extra.get(name, {}); pv = ex.get('pivot') or (0, 0, 0)
+            if ex.get('local'): verts, norms = ex['local']
+            elif ex.get('pivot'): verts = [tuple(c - o for c, o in zip(p, pv)) for p in verts]
+            objs.append({'n': name, 'm': name, 'p': [round(c, 4) for c in pv], 'i32': 0,
                          'v': e(struct.pack('<%df' % (len(verts) * 3), *[round(c, 4) for p in verts for c in p])),
                          'nr': e(struct.pack('<%db' % (len(norms) * 3), *[max(-127, min(127, round(c * 127))) for p in norms for c in p])),
                          'c': e(bytes([max(0, min(255, round(c * 255))) for p in cols for c in p])),
                          'i': e(struct.pack('<%dH' % (len(tr) * 3), *[i for t in tr for i in t]))})
+            if ex.get('uv'): objs[-1]['uv'] = e(struct.pack('<%df' % (len(ex['uv']) * 2), *[round(c, 4) for p in ex['uv'] for c in p]))
         os.makedirs(MODELS, exist_ok=True)
         out = os.path.join(MODELS, filename)
         data = {'title': self.title, 'objs': objs, 'mats': self.mats, 'tex': {k: v[1] for k, v in self.tex.items()}, 'meta': self.meta}
@@ -171,7 +179,7 @@ class Room:
             for (p, uv, col) in qs:
                 o = len(verts); verts += list(p); faces.append((o, o + 1, o + 2, o + 3)); cols += [col] * 4; uvs += uv
             add(mat, verts, faces, cols, uvs, False)
-        for (mname, verts, norms, tris, cols) in self.meshes: add(mname, verts, tris, cols, None, True)
+        for (mname, verts, norms, tris, cols) in self.meshes: add(mname, verts, tris, cols, self.mesh_extra.get(mname, {}).get('uv'), True)
         for mat, (V, N, C, U) in self.shapes.items():                    # 다듬은 모양: 같은 자리 꼭짓점을 합치고(그늘 지도가 잘게 쪼개지지 않게) 법선·색은 모서리마다 따로
             me = bpy.data.meshes.new(mat + '_s'); me.from_pydata([B(*q) for q in V], [], [(i, i + 1, i + 2) for i in range(0, len(V), 3)])
             me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER').data.foreach_set('color', [c for k in C for c in (*k, 1.0)])
@@ -240,6 +248,17 @@ class Room:
             L(cur, em.inputs[0])
             me.materials.append(m)
             ob = bpy.data.objects.new(mat, me); sc.collection.objects.link(ob)
+        for (mname, verts, norms, tris, cols) in self.meshes:            # 덩어리 모델 (장기·촉수·눈알·창밖 배경): 꼭짓점 색 그대로
+            me = bpy.data.meshes.new(mname); me.from_pydata([B(*q) for q in verts], [], [tuple(t) for t in tris])
+            at = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
+            if self.mesh_extra.get(mname, {}).get('nofog'): at.data.foreach_set('color', [c for k in cols for c in (*k, 1.0)])
+            else: fogged.append((me, verts, cols))
+            m = bpy.data.materials.new(mname + '_pv'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+            try: m.use_backface_culling = False
+            except Exception: pass
+            out = nt.nodes.new('ShaderNodeOutputMaterial'); em = nt.nodes.new('ShaderNodeEmission'); vc = nt.nodes.new('ShaderNodeVertexColor'); vc.layer_name = 'Col'
+            nt.links.new(vc.outputs['Color'], em.inputs[0]); nt.links.new(em.outputs[0], out.inputs[0])
+            me.materials.append(m); sc.collection.objects.link(bpy.data.objects.new(mname + '_pv', me))
         for eng in ('BLENDER_EEVEE', 'BLENDER_EEVEE_NEXT'):
             try: sc.render.engine = eng; break
             except Exception: pass
