@@ -3,6 +3,7 @@
 <title>잉여인간 1-1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Gothic+Coding:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css"><!-- 픽셀 한글 글꼴 갈무리 (SIL OFL) — 화면 글(구역 이름·목표·조작 안내)에 씀. 인터넷이 없으면 아래 대체 글꼴로 보임 -->
 <style>
 /* 4:3 게임 화면 하나 + 아래 조작 안내. 레퍼런스(단면 저택 일러스트)처럼 어두운 바탕에 크림색 글씨. */
 :root{
@@ -14,6 +15,7 @@
   --line:#3a2f2c;
   --f-display:"Gowun Batang","Batang",serif;
   --f-text:"Nanum Gothic Coding","D2Coding",monospace;
+  --f-pixel:"Galmuri11","Galmuri9","DungGeunMo","Nanum Gothic Coding",monospace;
   color-scheme:dark;
 }
 :root:not([data-theme="light"]){color-scheme:dark}
@@ -39,7 +41,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-text);margin:0;pa
 .view{text-align:right;font-size:12px;color:var(--dim);line-height:1.6}
 .view .dev{opacity:.75}
 .view .ok{color:#9fc08a}
-.prompt{position:absolute;left:50%;bottom:5cqh;transform:translateX(-50%);font-size:2.7cqw;background:rgba(26,19,19,.78);padding:.5cqh 2cqw;color:var(--ink);white-space:nowrap}
+.prompt{position:absolute;left:50%;bottom:5cqh;transform:translateX(-50%);font-size:2.5cqw;background:#1a1313;padding:.7cqh 2cqw .6cqh;color:var(--ink);white-space:nowrap}
 
 /* 대사창: 어두운 판 + 가는 크림색 테두리 두 줄 */
 .dlg{z-index:6;position:absolute;left:7cqw;right:7cqw;bottom:4cqh;height:calc(5.2cqh + 4.7em);box-sizing:border-box;overflow:hidden;background:rgba(26,19,19,.94);border:2px solid rgba(239,227,207,.9);outline:1px solid #000;box-shadow:inset 0 0 0 4px rgba(26,19,19,.94),inset 0 0 0 5px rgba(239,227,207,.5);padding:2.6cqh 3.4cqw;font-family:var(--f-display);font-size:3.1cqw;line-height:1.55;color:var(--ink);pointer-events:auto;cursor:pointer}
@@ -109,8 +111,21 @@ kbd{font-family:var(--f-text);font-size:12px;color:var(--ink);border:1px solid v
 .gameover b{font-size:7cqw;font-weight:700;letter-spacing:.2em}
 .gameover small{font-size:2.2cqw;color:#d9a9a0}
 /* 이야기 진행: 목표 줄 (화면 왼쪽 위) · 스마트폰 · 엔딩 카드 */
-.zone{position:absolute;left:2.4cqw;top:2.2cqh;font-family:var(--f-display);font-size:2.3cqw;letter-spacing:.06em;color:var(--ink);background:rgba(26,19,19,.72);padding:.4cqh 1.4cqw;pointer-events:none;white-space:nowrap;line-height:1.5} /* 소희가 서 있는 구역 이름 (화면 왼쪽 위). 목표 글은 그 아래 */
-.goal{position:absolute;left:2.4cqw;top:8.6cqh;font-size:2.1cqw;color:var(--ink);background:rgba(26,19,19,.72);padding:.5cqh 1.4cqw;border-left:.5cqw solid var(--rose);pointer-events:none;max-width:60cqw;line-height:1.5}
+/* 화면 글 (2026-12-30 사용자 요청: 레트로하게) — 옛 콘솔 게임의 창처럼: 픽셀 글꼴, 겹테두리, 딱 떨어지는 그림자. 글은 편집 모드 '화면 글' 도구에서 고침 */
+.zone,.goal,.prompt{font-family:var(--f-pixel);-webkit-font-smoothing:none;text-rendering:optimizeSpeed;text-shadow:.2cqw .2cqw 0 #000;border-radius:0;pointer-events:none}
+.zone,.prompt{border:.3cqw solid #efe3cf;box-shadow:inset 0 0 0 .25cqw #1a1313,inset 0 0 0 .45cqw #8d7a5c,.5cqw .5cqw 0 rgba(0,0,0,.7)}
+.zone{position:absolute;left:2.4cqw;top:2.6cqh;font-size:2.5cqw;letter-spacing:.1em;color:#f6e7bd;background:#1a1313;padding:.8cqh 1.8cqw .7cqh;white-space:nowrap;line-height:1.3} /* 소희가 서 있는 구역 이름 (화면 왼쪽 위). 목표 글은 그 아래 */
+.zone.pop{animation:zonePop .32s steps(4) both}
+@keyframes zonePop{from{transform:translateX(-2cqw);opacity:0}to{transform:none;opacity:1}}
+.goal{position:absolute;left:2.4cqw;top:11.4cqh;font-size:2.1cqw;color:var(--ink);background:rgba(26,19,19,.88);padding:.7cqh 1.5cqw .6cqh 1.2cqw;border:.2cqw solid #5d4c44;border-left:.7cqw solid var(--rose);box-shadow:.4cqw .4cqw 0 rgba(0,0,0,.6);max-width:62cqw;line-height:1.5}
+.goal::before{content:'▶';display:inline-block;margin-right:1cqw;font-size:.8em;color:#f6e7bd;animation:goalBlink 1s steps(1) infinite}
+@keyframes goalBlink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.zone.pop,.goal::before{animation:none}}
+.hudgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:4px 18px;max-height:230px;overflow:auto;padding-right:6px}
+.cedit .hudgrid label{grid-template-columns:minmax(120px,42%) 1fr;gap:8px}
+.cedit .hudgrid label>span{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cedit .hudgrid input{background:#141010;color:var(--ink);border:1px solid var(--line);font-family:var(--f-text);font-size:12px;padding:3px 6px;min-width:0}
+.cedit .hudgrid input.chg{border-color:var(--rose)}
 .phone{position:absolute;inset:0;display:flex;justify-content:center;align-items:center;background:rgba(0,0,0,.35);z-index:5}
 .phone .ph{height:80cqh;aspect-ratio:9/16;background:#0e0c0c;border:.6cqw solid #2a2424;border-radius:3.6cqw;box-shadow:0 0 0 .3cqw #000,0 2cqh 6cqh rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden;font-family:var(--f-text)}
 .phone .ph-bar{height:3.4cqh;background:#1b1716;color:#8a7d72;font-size:1.5cqw;display:flex;justify-content:space-between;align-items:center;padding:0 2cqw;flex:none}
@@ -157,7 +172,7 @@ kbd{font-family:var(--f-text);font-size:12px;color:var(--ink);border:1px solid v
 <div class="stage" id="stage">
 <div class="edbar" id="edbar" hidden>
   <b>편집 모드</b>
-  <button type="button" data-tool="cam">카메라 C</button><button type="button" data-tool="obj">물건 O</button><button type="button" data-tool="tone">톤 T</button><button type="button" data-tool="spot">조사 I</button><button type="button" data-tool="zone">구역 V</button><button type="button" data-tool="lib">보관함 B</button><button type="button" data-tool="mon">괴물 K</button>
+  <button type="button" data-tool="cam">카메라 C</button><button type="button" data-tool="obj">물건 O</button><button type="button" data-tool="tone">톤 T</button><button type="button" data-tool="spot">조사 I</button><button type="button" data-tool="zone">구역 V</button><button type="button" data-tool="lib">보관함 B</button><button type="button" data-tool="mon">괴물 K</button><button type="button" data-tool="hud">화면 글 H</button>
   <i></i>
   <span class="pair"><button type="button" id="edUndo" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기">↶</button><button type="button" id="edRedo" title="다시 실행 (Ctrl+Y)" aria-label="다시 실행">↷</button></span>
   <i></i>
@@ -275,6 +290,13 @@ kbd{font-family:var(--f-text);font-size:12px;color:var(--ink);border:1px solid v
     <div>바닥의 <b style="color:#e0726c">빨간 사각형</b> = 괴물 시야 (소희가 들어오면 쫓아옴) · <b>흰 사각형</b> = 괴물 크기 (몸에 닿는 범위) · <b style="color:#ffd27f">노란 사각형</b> = 소희 히트박스 (괴물 몸에 닿으면 게임오버).
       <b>흰 동그라미 손잡이</b>(꼭짓점·변 가운데)를 끌어 크기 조절 · 괴물 몸을 끌면 자리 이동 · 빈 곳 드래그: 둘러보기 · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <kbd>Q</kbd>/<kbd>E</kbd> 자유 이동 · <kbd>1</kbd>~<kbd>8</kbd> 그 구역으로.
       잡히면 마주치기 약 1초 전 자리로 돌아가요.</div>
+  </div>
+  <div class="tool" data-tool="hud" hidden>
+    <div><b>화면 글</b> — 게임 화면 왼쪽 위에 뜨는 <b>구역 이름</b>과 <b>목표 글</b>을 고쳐요. 칸에 쓰면 바로 화면에 보이고, <b>저장</b>해야 새로고침 뒤에도 남아요. 칸을 비우면 원래 글로 돌아가요 (분홍 테두리 = 고친 칸).</div>
+    <div class="row"><b>구역 이름</b><span>왼쪽 = 구역, 오른쪽 = 화면에 보일 이름 (문 열기 안내 "— ○○"에도 같이 쓰여요)</span></div>
+    <div class="hudgrid" id="hudZones"></div>
+    <div class="row"><b>목표 글</b><span>왼쪽 = 원래 글, 오른쪽 = 고친 글 · <code>#</code>은 게임이 채우는 숫자 자리예요 (예: <code>(#/#)</code> → (1/2))</span><button id="hudGoalTry" type="button">방금 고른 목표를 화면에 띄워 보기</button></div>
+    <div class="hudgrid" id="hudGoals"></div>
   </div>
   <div class="row"><kbd>Ctrl</kbd>+<kbd>Z</kbd> 되돌리기 · <kbd>Ctrl</kbd>+<kbd>Y</kbd> 다시 실행 · <kbd>Tab</kbd> 플레이로</div>
   <div class="row"><button id="edExport" type="button">값 내보내기 (복사)</button><button id="edRevert" type="button">저장한 상태로 되돌리기</button><button id="edResetAll" type="button">전부 처음값으로</button><span id="edMsg"></span></div>
@@ -1563,9 +1585,10 @@ function zoneAt(x,z,fy){let hit=null,ha=1e9;for(const q of ZONES)if(x>=q.x0&&x<=
 // 문 너머 구역 이름: 문 가운데에서 소희 반대쪽으로 1m 떨어진 자리의 구역 (문 열기 안내에 같이 띄움. 2026-12-27 사용자 요청). 현관문 밖은 '집 밖'
 function doorZoneName(d){const b=d.block,mx=(b[0]+b[2])/2,mz=(b[1]+b[3])/2,nx=(b[2]-b[0])<(b[3]-b[1])?1:0,nz=1-nx,s=((P.x-mx)*nx+(P.z-mz)*nz)>0?-1:1;
   if(d.name==='front'&&s>0)return '집 밖';const q=zoneAt(mx+s*nx,mz+s*nz,d.y);return q?(q.label||q.name):'';}
+function zoneShow(){const z=zoneNow,e=$('#zoneName');if(!z)return;const t=z.label||z.name,ch=e.textContent!==t;$('#placeName').textContent='1-1 · '+t;e.textContent=t;if(ch){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');}}   // 구역 이름이 바뀌면 옆에서 톡 들어옴
 function curZone(){   // 구역이 겹치면 더 좁은 구역이 이긴다 (2026-12-27: 전에는 목록에서 앞선 구역이 이겨서, 저장된 순서가 바뀌면 거실 구역이 계단 구역을 가렸다)
   const hit=zoneAt(P.x,P.z,P.fy);
-  if(hit&&hit!==zoneNow){zoneNow=hit;$('#placeName').textContent='1-1 · '+(hit.label||hit.name);$('#zoneName').textContent=hit.label||hit.name;}   // 화면 왼쪽 위에도 지금 구역 이름 (2026-12-27 사용자 요청)
+  if(hit&&hit!==zoneNow){zoneNow=hit;zoneShow();}   // 화면 왼쪽 위에도 지금 구역 이름 (2026-12-27 사용자 요청)
   return zoneNow;}
 function updateCam(dt){
   if(editing){hide.visible=ext.visible=true;S.background=SKY;place(CAMS[sel].ref);return;} // 카메라 도구: 고른 카메라로 보기
@@ -1594,9 +1617,14 @@ const onUI=e=>e.target&&e.target.closest&&e.target.closest('.edbar,.chip,.dlg');
 // ---- 카메라 ---- (구역이 추가·삭제·이름 변경되면 목록을 다시 만든다)
 const CAMS=[],CAM_LS='sp11_cams_v1',ZONE_LS='sp11_zones_v1',jcopy=v=>JSON.parse(JSON.stringify(v));
 const SH_DEF={corner:jcopy(SH.corner),anchor:jcopy(SH.anchor),clock:jcopy(SH.clock)};
+const GOAL_LS='sp11_goals_v1',GOALTX={};try{Object.assign(GOALTX,JSON.parse(localStorage.getItem(GOAL_LS)||'{}')||{});}catch(e){}   // 고친 목표 글 {원래 글(숫자는 #): 고친 글} — 편집 모드 '화면 글' 도구
 const zoneSer=z=>({name:z.name,x0:z.x0,z0:z.z0,x1:z.x1,z1:z.z1,ymin:z.ymin,ymax:z.ymax,cam:z.cam?jcopy(z.cam):null,label:z.label||null,user:!!z.user,mod:z.mod||null,tone:z.tone?Object.assign({},z.tone):null});
 for(const z of ZONES)z.camDef=z.cam?jcopy(z.cam):null;
 const ZONES_DEF=ZONES.map(zoneSer);zonesDefReady=true; // 처음 구역들 (원래대로용, 방을 옮기면 같이 옮겨짐)
+const GOAL_LIST=['방을 둘러보고 1층으로 내려가자','엄마에게 말을 걸자','다이닝룸에서 아침을 먹자','가족들에게 아침 인사를 하자 (#/#)','언니에게 줄 과일을 가져오자 — 다이닝룸 냉장고 · 아빠에게도 인사하자','언니에게 줄 과일을 가져오자 — 다이닝룸 냉장고',
+  '아빠에게 아침 인사를 하자 — 서재','과일을 언니에게 갖다주자','언니 옷장을 열어 보자','내 방에 가서 좀 쉬자','창밖을 살펴보자','가족을 부르자 — 언니 방부터','1층을 살펴보자 — 엄마 · 아빠 · 거실 창 (#/#)','눈을 피해 밖으로 나가자 — 현관문','도망쳐! 2층 내 방으로!',
+  '집을 둘러보고 현관으로 나가자','문 안으로 돌아가자','문을 열어 보자 — 엄마 아빠를 찾자','이빨 입 안으로 들어가자','복도 끝까지 가자','떼인 것들을 되찾자 (#/#)','복도 끝의 문으로 가자','올라가자'];
+const zoneLabel0=z=>{const d=!z.user&&ZONES_DEF.find(x=>x.name===z.name);return d?(d.label||d.name):z.name;};   // 고치기 전의 표시 이름
 const ceSel=$('#ceSel'),ceIn={};
 function rebuildCams(){const keep=CAMS[sel]&&CAMS[sel].name;CAMS.length=0;
   CAMS.push({name:'소희의 방',ref:SH.corner,def:SH_DEF.corner});
@@ -1607,7 +1635,7 @@ function rebuildCams(){const keep=CAMS[sel]&&CAMS[sel].name;CAMS.length=0;
 // 구역 목록 통째로 바꾸기 (불러오기·되돌리기·원래대로)
 const ZONES_GONE=new Set(['살덩이 방']); // 없어진 기본 구역 (브라우저에 저장된 옛 값이 새 구역을 가리지 않게 버림) — 살덩이 방은 2026-11-18 긴 굴로 바꾸며 구역 3개로 나눔
 function setZones(list){ZONES.length=0;for(const v of list){if(!v.user&&ZONES_GONE.has(v.name))continue;const d=!v.user&&ZONES_DEF.find(x=>x.name===v.name);
-    ZONES.push(Object.assign({},v,{cam:v.cam?jcopy(v.cam):null,tone:v.tone?Object.assign({},v.tone):null,camDef:d&&d.cam?jcopy(d.cam):(v.cam?jcopy(v.cam):null)}));}
+    ZONES.push(Object.assign({},v,{label:v.label||(d&&d.label)||null,cam:v.cam?jcopy(v.cam):null,tone:v.tone?Object.assign({},v.tone):null,camDef:d&&d.cam?jcopy(d.cam):(v.cam?jcopy(v.cam):null)}));}
   // 저장된 뒤에 새로 생긴 기본 구역(살덩이 방·연구소·현관 밖 그리드 등)은 저장 목록에 없으므로 기본값으로 끼워 넣음 — 없으면 그 방으로 이동해도 카메라가 안 바뀜
   for(const d of ZONES_DEF)if(!ZONES.some(z=>z.name===d.name))ZONES.push(Object.assign({},d,{cam:d.cam?jcopy(d.cam):null,tone:d.tone?Object.assign({},d.tone):null,camDef:d.cam?jcopy(d.cam):null}));
   zoneNow=null;lastShot=null;rebuildCams();}
@@ -1760,14 +1788,14 @@ $('#toneZoneClear').addEventListener('click',()=>{if(!toneSel)return;pushUndo();
 const UNDO=[],REDO=[];
 function snapState(){return{o:OBJS.map(o=>[o.g.position.x,o.g.position.y,o.g.position.z,o.g.rotation.y,o.g.scale.x,o.g.scale.y,o.g.scale.z,o.col?jcopy(o.col):null,o.img||null]),
   z:ZONES.map(zoneSer),c:{corner:jcopy(SH.corner),anchor:jcopy(SH.anchor),clock:jcopy(SH.clock)},t:Object.assign({},TONE),s:spotSnap(),
-  m:Object.fromEntries(Object.values(MODS).map(m=>[m.id,m.off])),u:spawnSer(),mon:monReady?jcopy(MON):null,rm:removedNames()};}
+  m:Object.fromEntries(Object.values(MODS).map(m=>[m.id,m.off])),u:spawnSer(),mon:monReady?jcopy(MON):null,rm:removedNames(),g:Object.assign({},GOALTX)};}
 function applyState(s){if(s.m)for(const id in s.m)if(MODS[id])moveModule(MODS[id],s.m[id]-MODS[id].off); // 방 위치 먼저 (가구·구역은 아래에서 저장된 값으로 덮어씀)
   if(s.u){const keep=oSel&&oSel.name;syncSpawns(s.u);if(keep&&!OBJS.includes(oSel))objSel(OBJS.find(o=>o.name===keep)||null);} // 꺼낸 물건 목록 맞추기
   OBJS.forEach((o,i)=>{const v=s.o[i];if(!v)return;o.g.position.set(v[0],v[1],v[2]);o.g.rotation.y=v[3];o.g.scale.set(v[4],v[5],v[6]);
     const lc=JSON.stringify(o.col||null)!==JSON.stringify(v[7]||null)||(o.img||null)!==(v[8]||null);o.col=v[7]?jcopy(v[7]):null;o.img=v[8]||null;if(lc)applyObjLook(o);});
   {const rm=new Set(s.rm||[]);for(const o of OBJS)if(!o.user)setRemoved(o,rm.has(o.name));if(oSel&&oSel.removed)objSel(null);} // 뺀 물건
   setZones(s.z);if(zSel)zSel=ZONES.find(z=>z.name===zSel.name)||null;for(const k in s.c)Object.assign(SH[k],jcopy(s.c[k]));
-  Object.assign(TONE,s.t);spotApply(s.s);
+  Object.assign(TONE,s.t);spotApply(s.s);if(s.g){for(const k in GOALTX)delete GOALTX[k];Object.assign(GOALTX,s.g);goalShow();}
   if(s.mon&&monReady){Object.assign(MON,jcopy(s.mon));monLook();monHome();} // 괴물 설정
   changed();}
 function pushUndo(){UNDO.push(snapState());if(UNDO.length>200)UNDO.shift();REDO.length=0;}
@@ -1781,7 +1809,7 @@ function isDirty(){return JSON.stringify(snapState())!==JSON.stringify(savedSnap
 function saveAll(){try{const c={};for(const x of CAMS)c[x.name]={p:x.ref.p,t:x.ref.t,fov:x.ref.fov};localStorage.setItem(CAM_LS,JSON.stringify(c));
     const o={};for(const x of OBJS){const g=x.g;o[x.name]={p:[g.position.x,g.position.y,g.position.z],ry:g.rotation.y/D2R,s:[g.scale.x,g.scale.y,g.scale.z],d:x.def.p.slice()};}localStorage.setItem(OBJ_LS,JSON.stringify(o));
     localStorage.setItem(TONE_LS,JSON.stringify(TONE));const sr={};for(const x of spots)sr[x.id]=x.r;localStorage.setItem(SPOT_LS,JSON.stringify(sr));localStorage.setItem(SPOTOFF_LS,JSON.stringify(spots.filter(x=>x.off).map(x=>x.id)));
-    localStorage.setItem(ZONE_LS,JSON.stringify(ZONES.map(zoneSer)));saveTexts();localStorage.setItem(MOD_LS,JSON.stringify(Object.fromEntries(Object.values(MODS).map(m=>[m.id,m.off]))));
+    localStorage.setItem(ZONE_LS,JSON.stringify(ZONES.map(zoneSer)));localStorage.setItem(GOAL_LS,JSON.stringify(GOALTX));saveTexts();localStorage.setItem(MOD_LS,JSON.stringify(Object.fromEntries(Object.values(MODS).map(m=>[m.id,m.off]))));
     const cs={},is={};for(const o of OBJS){if(o.col)cs[o.name]=o.col;if(o.img)is[o.name]=o.img;}localStorage.setItem(COL_LS,JSON.stringify(cs));localStorage.setItem(IMG_LS,JSON.stringify(is));localStorage.setItem(SPAWN_LS,JSON.stringify(spawnSer()));if(monReady)localStorage.setItem(MON_LS,JSON.stringify(MON));localStorage.setItem(RM_LS,JSON.stringify(removedNames()));}catch(e){toast('이 창에서는 저장이 막혀 있어요 (일반 브라우저로 열어 주세요)',2600);}
   savedSnap=snapState();changed();}
 function exportText(){const L=['[카메라]',...CAMS.map(c=>`${c.name}: p:[${c.ref.p.map(r2)}], t:[${c.ref.t.map(r2)}], fov:${Math.round(c.ref.fov)}`)];
@@ -1801,17 +1829,19 @@ function exportText(){const L=['[카메라]',...CAMS.map(c=>`${c.name}: p:[${c.r
   L.push('[카메라 구역]',...ZONES.map(z=>`${z.user?'(추가) ':''}${z.name}: x ${r2(z.x0)}~${r2(z.x1)}, z ${r2(z.z0)}~${r2(z.z1)}, 높이 ${r2(z.ymin)}~${r2(z.ymax)}`));
   const tc=spots.filter(x=>JSON.stringify(textOf(x)||[])!==JSON.stringify(x.lines0||[])||JSON.stringify(x.secret||null)!==JSON.stringify(x.secret0||null));
   L.push('[텍스트]',...(tc.length?tc.map(x=>`■ ${spotLabel(x)}\n${linesToText(textOf(x))}${x.secret?'\n(숨은 대사) '+linesToText(x.secret):''}`):['(바뀐 텍스트 없음)']));
+  const zl=ZONES.filter(z=>(z.label||z.name)!==zoneLabel0(z));L.push('[구역 표시 이름 (바꾼 것만)]',...(zl.length?zl.map(z=>`${z.name} → ${z.label||z.name}`):['(바꾼 이름 없음)']));
+  const gk=Object.keys(GOALTX);L.push('[목표 글 (바꾼 것만)]',...(gk.length?gk.map(k=>`${k} → ${GOALTX[k]}`):['(바꾼 목표 글 없음)']));
   const rmn=removedNames();L.push('[뺀 물건 (처음부터 있던 것)]',...(rmn.length?rmn:['(뺀 물건 없음)']));
   if(monReady)L.push(...monExport());return L.join('\n');}
 // 무엇이든 바뀌면: 충돌·표시 갱신 (저장은 '저장' 버튼으로)
-function changed(){rebuildSol();if(oSel)oBox.setFromObject(selBoxOf(oSel));applyTone();camSync();toneSync();spotSync();zoneSync();textSync();oSpotSync();monSync();$('#edOut').value=exportText();
+function changed(){rebuildSol();if(oSel)oBox.setFromObject(selBoxOf(oSel));applyTone();camSync();toneSync();spotSync();zoneSync();textSync();oSpotSync();monSync();hudSync();$('#edOut').value=exportText();
   const d=savedSnap&&isDirty();$('#edDirty').hidden=!d;}
 $('#edSave').addEventListener('click',()=>{saveAll();toast('저장했어요');});
 $('#edPlay').addEventListener('click',()=>{saveAll();setMode('play');toast('저장하고 플레이');});
 $('#edUndo').addEventListener('click',undo);$('#edRedo').addEventListener('click',redo);
 $('#edRevert').addEventListener('click',()=>{pushUndo();applyState(savedSnap);toast('마지막으로 저장한 상태로 되돌렸어요');});
 $('#edResetAll').addEventListener('click',()=>{pushUndo();for(const o of userObjs())removeObj(o);for(const m of Object.values(MODS))moveModule(m,-m.off);for(const c of CAMS)Object.assign(c.ref,JSON.parse(JSON.stringify(c.def)));for(const o of OBJS){objReset(o);if(o.col||o.img){o.col=null;o.img=null;applyObjLook(o);}}Object.assign(TONE,TONE_DEF);for(const x of spots){x.r=x.r0;setText(x,jcopy(x.lines0||[]));if(x.secret0)x.secret=jcopy(x.secret0);}
-  setZones(ZONES_DEF);zSel=null;for(const k in SH_DEF)Object.assign(SH[k],jcopy(SH_DEF[k]));
+  setZones(ZONES_DEF);zSel=null;for(const k in GOALTX)delete GOALTX[k];goalShow();for(const k in SH_DEF)Object.assign(SH[k],jcopy(SH_DEF[k]));
   if(monReady){Object.assign(MON,jcopy(MON_DEF));monLook();monHome();}for(const o of OBJS)setRemoved(o,false);
   for(const s of spots)s.off=false;changed();toast('전부 처음값으로 (저장하면 확정)');});
 $('#edExport').addEventListener('click',async()=>{const t=$('#edOut');t.value=exportText();t.select();let ok=false;
@@ -1924,6 +1954,19 @@ function dupObj(){const src=oSel,L=src&&LIB_BY[src.lib];if(!L)return;pushUndo();
   lastPickMesh=null;objSel(o);changed();toast(`${L.name} 복제 — 끌어서 옮기세요`);}
 $('#oDel').addEventListener('click',delObj);$('#oDup').addEventListener('click',dupObj);
 
+// ---- 화면 글 도구 (2026-12-30): 구역 표시 이름 · 목표 글을 칸에서 바로 고침. 구역 이름은 구역(label)에, 목표 글은 GOALTX에 들어가 되돌리기·저장·내보내기가 다른 편집과 같이 됨 ----
+//   목표 글 목록: 코드 곳곳의 goal('…')에 적힌 글을 여기 한 번 더 적어 둔 것 (숫자 자리는 #). 목표를 새로 만들면 여기에도 한 줄 넣을 것 — 안 넣어도 게임에서 한 번 뜨고 나면 목록 끝에 붙는다
+const HUDED={zk:'',gk:'',goalSel:null};
+function hudRow(box,left,ph,on,onFocus){const l=document.createElement('label'),sp=document.createElement('span'),i=document.createElement('input');sp.textContent=left;sp.title=left;i.type='text';i.maxLength=60;i.placeholder=ph;
+  i.addEventListener('focus',()=>{pushUndo();if(onFocus)onFocus();});i.addEventListener('input',()=>on(i.value.trim()));l.append(sp,i);box.appendChild(l);return i;}
+function hudSync(){if(tool!=='hud'||mode!=='edit')return;
+  const zb=$('#hudZones'),zk=ZONES.map(z=>z.name).join('|');
+  if(HUDED.zk!==zk){HUDED.zk=zk;zb.innerHTML='';for(const z of ZONES){const nm=z.name,d0=zoneLabel0(z);hudRow(zb,nm,d0,v=>{const q=ZONES.find(x=>x.name===nm);if(!q)return;const t=v||d0;q.label=t===q.name?null:t;if(q===zoneNow)zoneShow();changed();});}}
+  [...zb.querySelectorAll('input')].forEach((i,n)=>{const z=ZONES[n],cur=z.label||z.name,chg=cur!==zoneLabel0(z);if(document.activeElement!==i)i.value=chg?cur:'';i.classList.toggle('chg',chg);});
+  const gb=$('#hudGoals'),gk=GOAL_LIST.join('|');
+  if(HUDED.gk!==gk){HUDED.gk=gk;gb.innerHTML='';for(const k of GOAL_LIST)hudRow(gb,k,k,v=>{if(v&&v!==k)GOALTX[k]=v;else delete GOALTX[k];goalShow();changed();},()=>{HUDED.goalSel=k;});}
+  [...gb.querySelectorAll('input')].forEach((i,n)=>{const k=GOAL_LIST[n];if(document.activeElement!==i)i.value=GOALTX[k]||'';i.classList.toggle('chg',!!GOALTX[k]);});}
+$('#hudGoalTry').addEventListener('click',()=>{const k=HUDED.goalSel||GOAL_LIST[0];let n=0;goal(k.replace(/#/g,()=>String(++n)));toast('목표 글을 화면에 띄웠어요 (보기용 — 플레이하면 원래 흐름대로 바뀌어요)',2200);});
 // ---- 모드 / 도구 전환 ----
 function setTool(t){const wasFly=flyTool();tool=t;const ed=mode==='edit';editing=ed&&t==='cam';oEditing=ed&&t==='obj';sEditing=ed&&t==='spot';zEditing=ed&&t==='zone';nEditing=ed&&t==='text';lEditing=ed&&t==='lib';mEditing=ed&&t==='mon';if(lEditing)buildThumbs();
   if(flyTool()&&!wasFly)flyFromCam(); // 자유 카메라 도구로 들어오면 지금 보던 화면에서 시작
@@ -1931,6 +1974,7 @@ function setTool(t){const wasFly=flyTool();tool=t;const ed=mode==='edit';editing
   document.querySelectorAll('.edbar [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));
   document.querySelectorAll('#edPanel .tool').forEach(p=>p.hidden=p.dataset.tool!==t);
   if(editing){const cur=override||(curZone()&&(curZone().cam||SH.corner))||SH.corner;const i=CAMS.findIndex(c=>c.ref===cur);if(i>=0)sel=i;camSync();}
+  hudSync();
   modSel(null);objSel(oSel);for(const k in EK)EK[k]=false;}
 function setMode(m){if(m==='edit'&&!started)start();mode=m;const ed=m==='edit';
   if(monReady){if(mon.state==='caught'){control=true;$('#over').hidden=true;}monHome();} // 모드를 바꾸면 괴물은 제자리에서 다시
@@ -2820,7 +2864,10 @@ Object.assign(LINES,{
  wake2:[Ln('차갑다. 기계 소리. 유리 뚜껑 너머로 낯선 천장이 보인다.'),Lw('소희','……여긴…')],
 });
 function setStage(n){STORY.stage=n;STORY.i=ST.indexOf(n);$('#devStage').value=STORY.i;}
-function goal(t){const g=$('#goal');g.hidden=!t;g.textContent=t?'▸ '+t:'';}
+let goalRaw='';
+function goalText(t){const n=[],k=t.replace(/\((\d+)\/(\d+)\)/g,(m,a,b)=>{n.push(a,b);return'(#/#)';});if(!GOAL_LIST.includes(k))GOAL_LIST.push(k);const v=GOALTX[k];if(!v)return t;let i=0;return v.replace(/#/g,()=>i<n.length?n[i++]:'#');}   // 고친 목표 글 (없으면 원래 글). 숫자 자리 = (n/m) 꼴의 셈만
+function goalShow(){const g=$('#goal');g.hidden=!goalRaw;g.textContent=goalRaw?goalText(goalRaw):'';}
+function goal(t){goalRaw=t||'';goalShow();}   // 앞의 ▶ 표시는 CSS(.goal::before)가 붙임
 function endCard(t){$('#endText').textContent=t||'';$('#endcard').hidden=false;}
 // 인지력이 떨어진 구간: 소희의 대사 글자가 군데군데 깨져 보임
 const GARBLE_ON=false; // 2026-10-22 사용자 요청으로 글자 깨짐 효과는 끔 (다시 켜려면 true)
@@ -3290,7 +3337,7 @@ addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.code==='KeyD'){e.preventDefault();if(mode==='edit'&&oEditing&&!e.repeat)dupObj();return;} // 복제
   if(/^Digit[1-9]$/.test(e.code)&&!e.repeat){jumpTo(+e.code.slice(5)-1);return;}
   if((e.code==='Digit0'||e.code==='Minus'||e.code==='Equal')&&!e.repeat){jumpTo(e.code==='Digit0'?9:e.code==='Minus'?10:11);return;} // 0 살덩이 방, - 연구소
-  const toolKey={KeyC:'cam',KeyO:'obj',KeyT:'tone',KeyI:'spot',KeyV:'zone',KeyB:'lib',KeyK:'mon'}[e.code]; // 텍스트는 물건 도구에 합쳐짐
+  const toolKey={KeyC:'cam',KeyO:'obj',KeyT:'tone',KeyI:'spot',KeyV:'zone',KeyB:'lib',KeyK:'mon',KeyH:'hud'}[e.code]; // 텍스트는 물건 도구에 합쳐짐
   if(toolKey&&!e.repeat){if(mode!=='edit')setMode('edit');setTool(toolKey);return;}
   if(mode==='edit'){ // 편집 모드: 키는 고른 카메라/물건을 움직인다 (소희는 멈춤)
     if(/^Key[WASDQERFZX]$|^Shift/.test(kc)){

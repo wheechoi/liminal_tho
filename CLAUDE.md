@@ -102,6 +102,7 @@ Claude Code가 이 저장소에서 작업할 때 따르는 지침입니다.
 - 글은 목업(`SP_1-1_mockup.html`)과 유니티(`Scripts/Demo/DemoGame*.cs` 등) 두 곳에 따로 적혀 있다. 한쪽을 고치면 다른 쪽도 같이 고칠 것.
 - 표로 뽑기·다시 넣기: `Tools/Strings/sp_strings.py` (블렌더에 든 파이썬으로 실행 — `<블렌더 폴더>\5.2\python\bin\python.exe -X utf8 Tools/Strings/sp_strings.py export Docs/SurplusPerson/SP_Strings.xlsx` / `apply <고친 파일.xlsx> [--dry]`).
   사용자가 고친 엑셀을 보내면 `apply --dry`로 먼저 확인 → `apply` → "손볼 것" 목록(숫자가 끼어드는 글, 새 줄, 화자 바꿈)은 손으로 넣는다. 유니티 씬에는 글이 구워져 있으니 넣은 뒤 `Surplus Person > Build Demo Rooms`로 다시 만든다.
+- 화면 왼쪽 위의 **구역 이름·목표 글**은 목업 편집 모드의 "화면 글" 도구(H)에서도 고칠 수 있다 (사용자 브라우저에만 저장됨). 사용자가 "값 내보내기"를 붙여 주면 `[구역 표시 이름]`은 `zone(…,'표시 이름')`의 마지막 인자로, `[목표 글]`은 `goal('…')` 글과 `GOAL_LIST`(같은 글을 한 번 더 적어 둔 목록)에 같이 확정한다. 목표를 새로 만들 때도 `GOAL_LIST`에 한 줄 넣을 것.
 
 ## 사용자 정보
 - 작업자는 서사/기획 쪽 배경. 코드 설명은 짧고 쉽게, 결과 위주로 보고할 것.
