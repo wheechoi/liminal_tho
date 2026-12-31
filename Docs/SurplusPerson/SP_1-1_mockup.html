@@ -1916,7 +1916,7 @@ const onUI=e=>e.target&&e.target.closest&&e.target.closest('.edbar,.chip,.dlg');
 const CAMS=[],CAM_LS='sp11_cams_v1',ZONE_LS='sp11_zones_v1',jcopy=v=>JSON.parse(JSON.stringify(v));
 const SH_DEF={corner:jcopy(SH.corner),anchor:jcopy(SH.anchor),clock:jcopy(SH.clock)};
 // 화면 글의 모양 (2026-12-31 사용자 요청): 구역 이름·목표 글의 크기(화면 폭의 %)와 글자색·외곽선 색(RGB)을 편집 모드 '화면 글' 도구에서 직접 고름. 값 내보내기의 [화면 글 모양]을 받으면 HUDFX_DEF에 확정
-const HUDFX_LS='sp11_hudfx_v1',HUDFX_DEF={zs:2.4,zc:'#ffffff',ze:'#1c1578',gs:1.85,gc:'#f6f0c2',ge:'#0c0a1e'},HUDFX=Object.assign({},HUDFX_DEF);try{Object.assign(HUDFX,JSON.parse(localStorage.getItem(HUDFX_LS)||'{}')||{});}catch(e){}
+const HUDFX_LS='sp11_hudfx_v1',HUDFX_DEF={zs:1.8,zc:'#dcc7c7',ze:'#101033',gs:1.4,gc:'#f7cfcf',ge:'#0c0a1e'}   /* 2026-12-31 밤 사용자가 고른 값으로 확정 (전: 2.4·흰색·남색 / 1.85·누런색) */,HUDFX=Object.assign({},HUDFX_DEF);try{Object.assign(HUDFX,JSON.parse(localStorage.getItem(HUDFX_LS)||'{}')||{});}catch(e){}
 const hx2rgb=h=>[1,3,5].map(i=>parseInt(String(h).slice(i,i+2),16)||0),rgb2hx=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(+v||0))).toString(16).padStart(2,'0')).join('');
 function hudfxApply(){const st=$('#hud').style,ze=hx2rgb(HUDFX.ze),m=k=>ze.map(v=>Math.min(255,Math.round(v*k))).join(',');   // 번짐 색은 외곽선 색에서 밝게 뽑음
   st.setProperty('--zone-size',HUDFX.zs+'cqw');st.setProperty('--zone-col',HUDFX.zc);st.setProperty('--zone-edge',HUDFX.ze);st.setProperty('--zone-edge2',`rgb(${m(.65)})`);st.setProperty('--zone-glow',`rgba(${m(3)},.9)`);st.setProperty('--zone-glow2',`rgba(${m(1.9)},.55)`);
@@ -1976,6 +1976,8 @@ try{if(!localStorage.getItem('sp11_mig_1231f')){const ht=n=>/^흑백 호텔/.tes
 // 한 번만: 2026-12-31 저녁에 사용자가 잡은 카메라(흑백 호텔 복도·객실, 2층 복도·로비)를 파일에 확정하면서 — 그 구역들의 저장값을 지워 새 기본값이 보이게 (사용자 브라우저의 저장값은 확정한 값과 같음)
 try{if(!localStorage.getItem('sp11_mig_1231h')){const ht=n=>/^흑백 호텔/.test(n)||n==='2층 복도'||n==='2층 로비',zs=JSON.parse(localStorage.getItem(ZONE_LS)||'null');if(zs)localStorage.setItem(ZONE_LS,JSON.stringify(zs.filter(z=>!ht(z.name))));
     const cs=JSON.parse(localStorage.getItem(CAM_LS)||'null');if(cs){for(const k of Object.keys(cs))if(ht(k))delete cs[k];localStorage.setItem(CAM_LS,JSON.stringify(cs));}localStorage.setItem('sp11_mig_1231h','1');}}catch(e){}
+// 2026-12-31 (밤): 브라우저에 저장된 옛 벽돌 복도 1~4·가상 공간 구역이 새 기본 톤을 가리고 있었다 (복도 1~4만 옛 안개 44m·채도 0.85, 새로 생긴 5~7은 40m·1.05 → 복도 중간에서 색이 바뀜). 그 구역들의 저장분을 한 번 비움 (카메라는 그대로)
+try{if(!localStorage.getItem('sp11_mig_1231i')){const zs=JSON.parse(localStorage.getItem(ZONE_LS)||'null');if(zs)localStorage.setItem(ZONE_LS,JSON.stringify(zs.filter(z=>!/^벽돌 복도/.test(z.name)&&z.name!=='가상 공간 (현관 밖)')));localStorage.setItem('sp11_mig_1231i','1');}}catch(e){}
 try{const zs=JSON.parse(localStorage.getItem(ZONE_LS)||'null');if(zs&&zs.length)setZones(zs,true);}catch(e){}
 {const z=ZONES.find(z=>z.name==='2층 로비');if(z&&z.x1<20)z.x1=20.2;}   // 저장된 옛 로비 구역(x~17.2)을 넓힌 범위로
 {const z=ZONES.find(z=>z.name==='미희의 방'),d=ZONES_DEF.find(z=>z.name==='미희의 방');if(z&&d&&z.x1<11){z.x1=d.x1;z.z1=d.z1;z.cam=jcopy(d.cam);}}   // 저장된 옛 언니 방 구역(좁았을 때)을 넓힌 범위·구도로
