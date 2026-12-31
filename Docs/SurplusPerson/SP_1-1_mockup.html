@@ -1917,7 +1917,7 @@ const onUI=e=>e.target&&e.target.closest&&e.target.closest('.edbar,.chip,.dlg');
 const CAMS=[],CAM_LS='sp11_cams_v1',ZONE_LS='sp11_zones_v1',jcopy=v=>JSON.parse(JSON.stringify(v));
 const SH_DEF={corner:jcopy(SH.corner),anchor:jcopy(SH.anchor),clock:jcopy(SH.clock)};
 // 화면 글의 모양 (2026-12-31 사용자 요청): 구역 이름·목표 글의 크기(화면 폭의 %)와 글자색·외곽선 색(RGB)을 편집 모드 '화면 글' 도구에서 직접 고름. 값 내보내기의 [화면 글 모양]을 받으면 HUDFX_DEF에 확정
-const HUDFX_LS='sp11_hudfx_v1',HUDFX_DEF={zs:1.8,zc:'#dcc7c7',ze:'#101033',gs:1.4,gc:'#f7cfcf',ge:'#0c0a1e'}   /* 2026-12-31 밤 사용자가 고른 값으로 확정 (전: 2.4·흰색·남색 / 1.85·누런색) */,HUDFX=Object.assign({},HUDFX_DEF);try{Object.assign(HUDFX,JSON.parse(localStorage.getItem(HUDFX_LS)||'{}')||{});}catch(e){}
+const HUDFX_LS='sp11_hudfx_v1',HUDFX_DEF={zs:1.8,zc:'#e3e3e3',ze:'#101033',gs:1.4,gc:'#ebebeb',ge:'#0c0a1e'}   /* 2026-12-31 밤 사용자가 고른 값으로 확정 (글자색은 두 번째로 보낸 값: 옅은 회색) */,HUDFX=Object.assign({},HUDFX_DEF);try{Object.assign(HUDFX,JSON.parse(localStorage.getItem(HUDFX_LS)||'{}')||{});}catch(e){}
 const hx2rgb=h=>[1,3,5].map(i=>parseInt(String(h).slice(i,i+2),16)||0),rgb2hx=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(+v||0))).toString(16).padStart(2,'0')).join('');
 function hudfxApply(){const st=$('#hud').style,ze=hx2rgb(HUDFX.ze),m=k=>ze.map(v=>Math.min(255,Math.round(v*k))).join(',');   // 번짐 색은 외곽선 색에서 밝게 뽑음
   st.setProperty('--zone-size',HUDFX.zs+'cqw');st.setProperty('--zone-col',HUDFX.zc);st.setProperty('--zone-edge',HUDFX.ze);st.setProperty('--zone-edge2',`rgb(${m(.65)})`);st.setProperty('--zone-glow',`rgba(${m(3)},.9)`);st.setProperty('--zone-glow2',`rgba(${m(1.9)},.55)`);
