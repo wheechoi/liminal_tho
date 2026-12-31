@@ -3641,7 +3641,7 @@ function storyFrame(dt){csFrame(dt);npcFrame(dt);folFrame(dt);eyeFrame();brFrame
   else if(st==='odd'&&STORY.ward===2&&P.fy>-.5&&z&&z.name==='2층 복도'&&P.z<hwXZ(0,1.85)[1]){STORY.ward=3;setStage('dizzy');voidSet(true);snd.birds(0);say(STORY.pic>=2?LINES.hall:LINES.hallNoPic,()=>goal('내 방에 가서 좀 쉬자'));}   // 언니 방에서 나와 복도에서 혼잣말. 이 순간부터 집의 모든 창밖이 검다 (새소리도 끊김)
   else if(st==='dizzy'&&!STORY.dz&&P.fy>-.5&&z&&z.name==='소희의 방, 아침'&&P.z<srXZ(3.3,0)[1])stDizzy();                                                       // 내 방에 들어서면 비틀
   else if(st==='walls'&&!STORY.wM&&P.fy<-.3&&P.fy>Y1+.1){Object.assign(P,{x:STXC,z:-.5,y:0,fy:0});say(LINES.sisFirst);}                     // 언니부터 보고 내려감
-  else if(st==='again'&&!STORY.glFood&&z&&(din||(z.name==='응접실'&&P.x>12.2))){STORY.glFood=1;stGlitchFood();}                   // 밥을 먹으러 가 보니 음식이 깨져 있다
+  else if(st==='again'&&!STORY.glFood&&din&&P.x>13.9){STORY.glFood=1;stGlitchFood();}                   // 밥을 먹으러 가 보니 음식이 깨져 있다 (2026-12-31 사용자 요청: 응접실에서 미리 뜨지 않게 — 다이닝룸 안으로 들어와 카메라가 깨진 음식을 비출 때)
   else if(st==='glitch'&&!STORY.glLiv&&inLiving()){STORY.glLiv=1;say(LINES.glLiving,()=>goal('엄마에게 말을 걸자'));}            // 거실로 돌아오니 집도 엄마도 깨져 있다
   else if(st==='backrooms'&&P.x>20.3)stGrid();   // 현관문 밖으로 한 걸음 → 암전 → 그리드 세계로 (카메라·자리 모두 바뀜)
   else if(st==='grid'&&P.x<21.0)stAlone();          // 문 쪽으로 돌아오면 → 암전 → 거실 안

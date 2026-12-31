@@ -334,7 +334,7 @@ namespace Liminal.Demo
                     else if (zone.StartsWith("서재")) StartCoroutine(StFlesh());   // 문이 이미 열려 있어 그냥 들어온 경우 (2026-12-31: 살덩이 방으로 가는 문 = 서재 문. 식당·손님방은 없앰)
                     break;
                 case FrontStage.Again:
-                    if (!glFood && (din || (zone == "응접실" && p.x > 12.2f))) StartCoroutine(StGlitchFood());   // 밥을 먹으러 가 보니 음식이 깨져 있다
+                    if (!glFood && din && p.x > 13.9f) StartCoroutine(StGlitchFood());   // 밥을 먹으러 가 보니 음식이 깨져 있다 (다이닝룸 안으로 들어와 카메라가 깨진 음식을 비출 때)
                     break;
                 case FrontStage.Glitch:
                     if (!glLiv && InLiving(p)) { glLiv = true; StartCoroutine(SayThen(Lines.glLiving, () => SetGoal("엄마에게 말을 걸자"))); }
