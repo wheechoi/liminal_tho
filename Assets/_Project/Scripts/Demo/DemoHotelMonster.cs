@@ -54,14 +54,18 @@ namespace Liminal.Demo
             if (mode != Mode.Chase && sees) mode = Mode.Chase;
             if (mode == Mode.Chase)
             {
-                if (hidden && dist < 4.5f) { tx = hidePos.x; tz = hidePos.z; go = v; if (new Vector2(tx - m.x, tz - m.z).magnitude < 0.9f) caught = true; }   // 보는 앞에서 숨으면 소용없다
-                else if (inCor && !hidden && dist < 16) { tx = p.x; tz = p.z; go = v; lastZ = p.z; if (dist < 0.8f) caught = true; }
-                else { mode = Mode.Look; wait = 3 + organs * 1.5f; }                                                                                                // 놓침: 마지막으로 본 자리에서 기다림
+                if (inCor && !hidden && dist < 16) { tx = p.x; tz = p.z; go = v; lastZ = p.z; if (dist < 1.0f) caught = true; }   // 잡히는 건 복도에서만. 객실 안은 안전지대 (2026-12-31)
+                else { mode = Mode.Look; wait = 3.5f + organs * 1.2f; }                                                                                                // 놓침: 마지막으로 본 자리에서 기다림
             }
             else if (mode == Mode.Look)
             {
-                tz = lastZ; tx = centerX;
-                if (Mathf.Abs(tz - m.z) > 0.4f) go = v * 0.8f; else { wait -= dt; if (wait <= 0) mode = Mode.Patrol; }
+                tz = lastZ; tx = inCor ? centerX : centerX + Mathf.Sign(p.x - centerX) * (halfWidth - 0.75f);   // 객실로 들어갔으면 그 방 문 앞까지 와서 기다림
+                if (new Vector2(tx - m.x, tz - m.z).magnitude > 0.4f) go = v * 0.8f;
+                else
+                {
+                    var look = p - m; look.y = 0; if (look.sqrMagnitude > 0.01f) transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(look), 126 * dt);   // 문 앞에 서서 소희 쪽을 봄
+                    wait -= dt; if (wait <= 0) { mode = Mode.Patrol; wait = 0; dir = Mathf.Abs(m.z - zEntrance) < Mathf.Abs(m.z - zExit) ? 1 : -1; }   // 복도의 먼 쪽 끝으로 떠남 → 멀어지면서 지지직이 사라짐
+                }
             }
             else
             {

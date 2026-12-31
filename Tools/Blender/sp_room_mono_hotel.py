@@ -110,10 +110,12 @@ for i in range(NB):
         R.flat_y('floor', 0, lo, hi, zb, za, shade=rs); R.flat_y('plain', RM_H, lo, hi, zb, za, shade=rs * .7, col=(.74, .73, .70))
         R.wall_x('wall', xi, zb, zc - .46, 0, RM_H, shade=rs * .8); R.wall_x('wall', xi, zc + .46, za, 0, RM_H, shade=rs * .8); R.wall_x('wall', xi, zc - .46, zc + .46, 2.08, RM_H, shade=rs * .8)
         R.wall_x('wall', xf, zb, za, 0, RM_H, shade=rs * .95); R.wall_z('wall', za, lo, hi, 0, RM_H, shade=rs * .7); R.wall_z('wall', zb, lo, hi, 0, RM_H, shade=rs * .85)
-        R.rb('plain', xo, 0, zc + .47, xo - s * .92, 2.06, zc + .52, .01, col=(.95, .94, .90), shade=g * 1.1)   # 복도 쪽(밖)으로 열린 문 — 방 안 동선을 안 막고, 복도에서 열린 방이 눈에 띔
-        for (y0, y1) in ((.2, .95), (1.1, 1.88)): R.rb('plain', xo - s * .12, y0, zc + .458, xo - s * .8, y1, zc + .474, .012, col=(.95, .94, .90), shade=g)
-        R.shape('plain', F.ball(.03, .03, 6, 10), (xo - s * .82, 1.0, zc + .42), col=(.2, .2, .2), shade=g, sharp=80)     # 손잡이
-        R.rb('plain', xo - s * .832, .985, zc + .42, xo - s * .808, 1.015, zc + .47, .01, col=(.2, .2, .2), shade=g)
+        # 복도 쪽(밖)으로 열린 문 — 방 안 동선을 안 막고, 복도에서 열린 방이 눈에 띔. 2026-12-31 사용자 요청: 경첩을 문구멍의 -z 쪽(복도 안쪽)으로 —
+        #   복도 카메라가 입구 쪽(+z)에서 -z를 보므로, 전처럼 +z 쪽에 달면 열린 문짝이 문구멍과 방 안을 가렸다
+        R.rb('plain', xo, 0, zc - .52, xo - s * .92, 2.06, zc - .47, .01, col=(.95, .94, .90), shade=g * 1.1)
+        for (y0, y1) in ((.2, .95), (1.1, 1.88)): R.rb('plain', xo - s * .12, y0, zc - .474, xo - s * .8, y1, zc - .458, .012, col=(.95, .94, .90), shade=g)
+        R.shape('plain', F.ball(.03, .03, 6, 10), (xo - s * .82, 1.0, zc - .42), col=(.2, .2, .2), shade=g, sharp=80)     # 손잡이
+        R.rb('plain', xo - s * .832, .985, zc - .47, xo - s * .808, 1.015, zc - .42, .01, col=(.2, .2, .2), shade=g)
         R.rb('plain', xf, 0, zc - .75, xf - s * 2.0, .32, zc + .75, .02, col=(.34, .33, .32), shade=rs)   # 침대: 틀
         R.rb('plain', xf - s * .05, .30, zc - .72, xf - s * 1.98, .52, zc + .72, .06, 3, col=(.9, .9, .87), shade=rs)   # 매트리스
         R.rb('plain', xf - s * .75, .44, zc - .745, xf - s * 2.0, .575, zc + .745, .045, 3, col=(.55, .55, .54), shade=rs)  # 이불 (매트리스를 덮어 옆으로 살짝 내려옴)

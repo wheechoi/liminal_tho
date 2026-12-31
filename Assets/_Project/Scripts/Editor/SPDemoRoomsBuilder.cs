@@ -627,6 +627,7 @@ namespace Liminal.Editor
             foreach (var r in a.GetComponentsInChildren<MeshRenderer>()) { r.sharedMaterial = mat; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; }
 
             var m = wrap.gameObject.AddComponent<DemoHotelMonster>();
+            wrap.localScale = Vector3.one * (2.64f / F(d["height"]));   // 2026-12-31: 머리가 복도 천장(2.7m)에 닿을 만큼 키움
             var node = new Dictionary<string, Transform>(); var piv = new Dictionary<string, Vector3>();
             var names = new List<string>(); var joints = new List<Transform>(); var pose = new List<Vector3>();
             var baseOf = d["base"].ToDictionary(b => (string)b["n"], b => new Vector3(F(b["r"][0]), F(b["r"][1]), F(b["r"][2])));
