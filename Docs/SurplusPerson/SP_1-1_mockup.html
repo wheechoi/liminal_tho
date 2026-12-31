@@ -273,8 +273,9 @@ kbd{font-family:var(--f-text);font-size:12px;color:var(--ink);border:1px solid v
     <div class="row"><label class="clr"><span>이름</span><input id="znName" type="text" maxlength="20" style="width:160px"></label>
       <label class="clr"><span>층</span><select id="znLevel"><option value="2">2층</option><option value="1">1층</option><option value="s">계단</option></select></label>
       <button id="znCamSet" type="button">지금 보는 화면을 이 구역 카메라로</button><button id="znCamGo" type="button">이 구역 카메라 자리로 이동</button><button id="znReset" type="button">이 구역 원래대로</button></div>
+    <div class="row"><b>모양</b><button id="znPoly" type="button">꼭짓점으로 다듬기</button><button id="znVDel" type="button">고른 꼭짓점 지우기</button><span id="znPolyInfo" style="opacity:.75"></span></div>
     <div class="sl" id="znSliders"></div>
-    <div>바닥의 사각형 = 소희가 그 안에 들어가면 그 구역 카메라로 바뀌는 범위. 사각형을 <b>클릭</b>해서 고르고, 고른 사각형을 <b>끌면</b> 옮겨져요 · 고른 사각형의 <b>흰 동그라미 손잡이</b>(꼭짓점·변 가운데)를 끌면 크기 조절 (파워포인트처럼) · 슬라이더로도 네 변 조절 · 겹치면 <b>나중에 추가한 구역이 먼저</b> · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <kbd>Q</kbd>/<kbd>E</kbd> 자유 이동 · <kbd>1</kbd>~<kbd>8</kbd> 그 구역으로 · "구역 추가"는 지금 보고 있는 화면을 그대로 새 구역의 카메라로 써요</div>
+    <div>바닥의 사각형 = 소희가 그 안에 들어가면 그 구역 카메라로 바뀌는 범위. 사각형을 <b>클릭</b>해서 고르고, 고른 사각형을 <b>끌면</b> 옮겨져요 · 고른 사각형의 <b>흰 동그라미 손잡이</b>(꼭짓점·변 가운데)를 끌면 크기 조절 (파워포인트처럼) · 슬라이더로도 네 변 조절 · <b>꼭짓점으로 다듬기</b>를 누르면 네모가 꼭짓점 넷짜리 도형이 돼요: <b>흰 동그라미</b>(꼭짓점)를 끌어 옮기고, 변 가운데의 <b>작은 ＋</b>를 끌면 그 자리에 꼭짓점이 새로 생겨요 (ㄱ자·사다리꼴 등). 꼭짓점을 누른 뒤 <kbd>Delete</kbd>나 "고른 꼭짓점 지우기"로 지움 · 겹치면 <b>좁은 구역이 먼저</b> · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <kbd>Q</kbd>/<kbd>E</kbd> 자유 이동 · <kbd>1</kbd>~<kbd>8</kbd> 그 구역으로 · "구역 추가"는 지금 보고 있는 화면을 그대로 새 구역의 카메라로 써요</div>
   </div>
   <div class="tool" data-tool="lib" hidden>
     <div class="row"><b>에셋 보관함</b><span id="libCats" class="row"></span></div>
@@ -856,7 +857,13 @@ const FDZ=-10.7,FD_D=FDZ+6.5;    // 현관문 가운데 z · 예전 자리(-6.5)
 const LWZ=-6.95,EYEZ=-8.1;       // 거실 큰 창 가운데 z (현관문 옆에서 계단 너머까지 — 반 폭은 아래 WIN_HW) · 창밖의 눈이 뜨는 자리 (창에서 계단에 안 가리는 쪽)
 const WALK=[],ZONES=[],DOORS=[];
 function walk(x0,z0,x1,z1,h){const w={x0,z0,x1,z1,h:typeof h==='function'?h:()=>h};WALK.push(w);if(curMod)curMod.walks.push(w);}
-function zone(name,x0,z0,x1,z1,ymin,ymax,cam,label){ZONES.push({name,x0,z0,x1,z1,ymin,ymax,cam,label,mod:curMod?curMod.id:null});} // label: 화면 왼쪽 위에 보일 장소 이름 (없으면 name)
+// 구역 모양 (2026-12-31 사용자 요청): 보통은 네모(x0~x1, z0~z1). 꼭짓점 pts=[[x,z],…](셋 이상)이 있으면 그 다각형 — 이때 x0·z0·x1·z1은 다각형을 감싸는 네모로 맞춰 둔다 (zBox)
+function zPts(z){return z.pts||[[z.x0,z.z0],[z.x1,z.z0],[z.x1,z.z1],[z.x0,z.z1]];}
+function zBox(z){if(!z.pts)return z;let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const p of z.pts){a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1]);}z.x0=a;z.z0=b;z.x1=c;z.z1=d;return z;}
+function zIn(q,x,z){if(x<q.x0||x>q.x1||z<q.z0||z>q.z1)return false;if(!q.pts)return true;let c=false;const p=q.pts;
+  for(let i=0,j=p.length-1;i<p.length;j=i++){const xi=p[i][0],zi=p[i][1],xj=p[j][0],zj=p[j][1];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c;}return c;}
+function zArea(q){if(!q.pts)return(q.x1-q.x0)*(q.z1-q.z0);let a=0;const p=q.pts;for(let i=0,j=p.length-1;i<p.length;j=i++)a+=p[j][0]*p[i][1]-p[i][0]*p[j][1];return Math.abs(a)/2;}
+function zone(name,x0,z0,x1,z1,ymin,ymax,cam,label,pts){const z={name,x0,z0,x1,z1,ymin,ymax,cam,label,mod:curMod?curMod.id:null};if(pts){z.pts=pts.map(p=>[p[0],p[1]]);zBox(z);}ZONES.push(z);} // label: 화면 왼쪽 위에 보일 장소 이름 (없으면 name)
 function solid(x0,z0,x1,z1,y){addSolid([x0,z0,x1,z1,y-.6,y+1.6]);}
 
 const tBooks=T(32,32,(g,w,h)=>{const cs=['#7e3b3b','#3b4f6e','#5e7a48','#b8964f','#4a2f25','#9b4f57','#e6dcc6'];
@@ -1125,7 +1132,7 @@ O('로비/화분',()=>plant(19.45,0,3.5,1.1));libObj('armchair','로비/안락�
 pLight(0xffe2b0,.8,7,14.5,2.7,1.5);pLight(0xffe2b0,.6,6,18.5,2.7,1.5);
 zone('2층 로비',12,-1,20.2,4.2,-1,2,{p:[11.2,3.0,-5.6],t:[16.6,.5,.6],fov:60});   // 2026-12-31: 남서쪽 허공에서 북동쪽을 봄 — 복도 카메라(동쪽을 봄)·계단 카메라(북동쪽을 봄)와 보는 쪽이 비슷해, 컷이 바뀌어도 누르던 방향이 거의 그대로 (전: 정북을 봐서 복도에서 나오면 방향이 90° 틀어짐)   // 2026-12-31: 거실 위 허공(남쪽)에서 로비를 마주 봄 — 동쪽 끝의 계단 입구와 복도 아치가 함께 보이고, 거실 카메라와 같은 쪽을 봐서 계단을 오르내릴 때 방향이 뒤집히지 않음
 
-// ---- 계단: 18단, 단 높이 0.2 / 깊이 0.3. 동쪽 벽에 붙어 있음 (x 18~20). 따로 구역을 두지 않아 계단 위에서도 '거실 오른쪽' 카메라 그대로 (오르내릴 때 컷이 없음). 로비 카메라도 비슷한 쪽을 봐서 꼭대기에서 컷이 바뀌어도 방향이 그대로 ----
+// ---- 계단: 18단, 단 높이 0.2 / 깊이 0.3. 동쪽 벽에 붙어 있음 (x 18~20). 계단을 밟으면 '계단' 구역 카메라 (아래 거실 구역 옆에 정의) ----
 const stairY=(x,z)=>clamp(Y1*(-1-z)/5.4,Y1,0);
 walk(STX0,-6.4,STX1,-1,stairY);
 for(let i=0;i<18;i++){const zt=-1-.3*i,zb=-1-.3*(i+1),top=-.2*(i+1);
@@ -1223,12 +1230,11 @@ O('거실/화분1',()=>plant(6.6,Y1,-11.4,1.3));O('거실/화분2',()=>plant(17.
 beginObj('거실/샹들리에');const bc=group(10,1.0,-6.5);boxMM(col(0x3a2a20),-.015,.2,-.015,.015,HH-1.0,.015,bc);cyl(col(0xc9a24a),0,0,0,.7,.06,bc,20);cyl(col(0xc9a24a),0,.45,0,.4,.05,bc,16);
 for(let i=0;i<10;i++){const a=i*Math.PI/5;cyl(col(0xf6efe4),Math.cos(a)*.62,.1,Math.sin(a)*.62,.03,.16,bc);ball(glow(0xffe7b0),Math.cos(a)*.62,.22,Math.sin(a)*.62,.08,.1,.08,bc);}endObj();
 pLight(0xffe2b0,1.1,14,10,.6,-6.5);pLight(0xf08a3c,.7,5,7,Y1+.8,-4);pLight(0xdcecff,.7,10,18.6,Y1+2.5,-9.3);
-zone('거실 오른쪽',15.5,-12.1,20.1,-.95,-4,.05,{p:[11.6,1.0,-11.6],t:[17.3,-2.6,-7.6],fov:66},'거실'); // 2026-12-31: 현관문·큰 창·계단(동쪽 벽)이 한 화면에 들어오게. 계단 위도 이 구역 // 2026-10-23 직접 조정 // 계단 오른쪽 끝(x 15.5)을 넘으면 이 카메라로 컷: 남동쪽 높은 모서리 (왼쪽 거실 카메라와 마주 보는 구도)
-// 2026-12-31 (사용자: "카메라 바뀔 때 방향 때문에 움직이는 게 이상하다"): 거실 카메라 둘이 서로 엇갈려(북서쪽을 봄 ↔ 북동쪽을 봄, 107°) 방 한가운데에서 컷이 바뀌면 위·아래 방향이 뒤집혔다
-//   → 가운데에 북쪽을 보는 카메라를 하나 끼워 부채꼴로: 동쪽(북동 35°) → 가운데(북 90°) → 서쪽(북서 142°). 컷마다 50° 남짓만 돌고, 셋 다 남쪽 벽에서 보므로 화면의 왼쪽·오른쪽은 늘 같다 (동쪽 = 화면 왼쪽)
-//   구역 사이를 0.2m 띄워 둠 — 그 틈에서는 직전 구역을 유지하므로, 경계선을 따라 걸어도 카메라가 왔다 갔다 하지 않는다
-zone('거실 가운데',11.1,-12.16,15.3,-1.01,-4,.05,{p:[13.3,.7,-11.95],t:[13.2,-3.4,-6.6],fov:70},'거실');   // 남쪽 벽 가운데 위에서 북쪽(응접실 통로·로비 난간)을 봄. 계단은 화면 왼쪽 끝, 벽난로는 오른쪽 끝
-zone('거실',6.24,-12.16,10.9,-1.01,-4,.05,{p:[15.37,-.3,-11.32],t:[11.89,-2.7,-8.65],fov:70}); // 2026-12-27 사용자 조정: 남동쪽에서 거실을 봄 // 2026-10-23 직접 조정 // 계단을 다 내려오면 이 카메라로 컷: 남서쪽 높은 모서리에서 계단 아래·거실을 마주 봄
+// 2026-12-31 사용자 요청: 거실은 구역 하나, 계단은 구역 하나 (전: 거실 서쪽·가운데·동쪽 세 칸 — "구역이랑 카메라가 꼬였다"). 더 나누는 건 사용자가 구역 도구(꼭짓점 포함)로 직접 한다
+//   계단 구역은 '계단' 층(첫 단을 밟은 높이부터) — 거실 바닥에서는 거실 카메라, 계단을 밟으면 계단 카메라. 좁은 구역이 이기므로 계단을 거실보다 먼저 적을 필요는 없지만, 유니티 쪽은 목록 순서도 보므로 앞에 둔다
+//   두 카메라 다 남쪽에서 북쪽을 봄 (거실 정북, 계단 북북동) — 로비(북동)·응접실(북서) 카메라와 60° 안쪽이라 컷이 바뀌어도 방향키가 크게 안 틀어진다
+zone('계단',STX0-.1,-6.5,STX1+.1,-1,Y1+.03,.05,{p:[16.4,.6,-9.8],t:[18.9,-1.9,-3.6],fov:60},'거실');   // 계단 아래 거실 쪽에서 올려다봄: 큰 창·계단·로비 난간이 한 화면
+zone('거실',6.24,-12.16,20.1,-.95,-4,.05,{p:[13.2,1.6,-12.0],t:[13.2,-3.6,-7.4],fov:78});   // 남쪽 벽 가운데 높은 데서 방 전체를 내려다봄 (왼쪽 끝 = 계단·큰 창, 오른쪽 끝 = 벽난로). 남동·남서 구석(현관문·서재 문 바로 앞)은 화면 밖
 
 // ---- 1층 방 3개 (이름은 임시) ----
 function roomBox(x0,x1,z0,z1,tint,floorTex){
@@ -1620,8 +1626,8 @@ function moveModule(m,d){if(!d)return;const dx=m.axis==='x'?d:0,dz=m.axis==='z'?
   for(const l of m.lights){l.position.x+=dx;l.position.z+=dz;}
   for(const dd of m.doors){dd.cx+=dx;dd.cz+=dz;dd.block[0]+=dx;dd.block[2]+=dx;dd.block[1]+=dz;dd.block[3]+=dz;}
   const mv=c=>{if(c){c.p[0]+=dx;c.p[2]+=dz;c.t[0]+=dx;c.t[2]+=dz;}};
-  for(const z of ZONES)if(z.mod===m.id){z.x0+=dx;z.x1+=dx;z.z0+=dz;z.z1+=dz;mv(z.cam);mv(z.camDef);}
-  if(zonesDefReady)for(const z of ZONES_DEF)if(z.mod===m.id){z.x0+=dx;z.x1+=dx;z.z0+=dz;z.z1+=dz;mv(z.cam);} // 구역 "원래대로" 값도 방과 같이
+  for(const z of ZONES)if(z.mod===m.id){z.x0+=dx;z.x1+=dx;z.z0+=dz;z.z1+=dz;if(z.pts)for(const q of z.pts){q[0]+=dx;q[1]+=dz;}mv(z.cam);mv(z.camDef);}
+  if(zonesDefReady)for(const z of ZONES_DEF)if(z.mod===m.id){z.x0+=dx;z.x1+=dx;z.z0+=dz;z.z1+=dz;if(z.pts)for(const q of z.pts){q[0]+=dx;q[1]+=dz;}mv(z.cam);} // 구역 "원래대로" 값도 방과 같이
   for(const o of OBJS)if(o.mod===m.id){o.g.position.x+=dx;o.g.position.z+=dz;o.def.p[0]+=dx;o.def.p[2]+=dz;o.orig[0]+=dx;o.orig[2]+=dz;}
   if(spotsReady)for(const s of spots)if(s.kind==='door'&&m.doors.includes(s.door)){s.x+=dx;s.z+=dz;}
   rebuildHubWalls();rebuildSol();} // 가구 부딪힘 판정도 새 자리로
@@ -1776,7 +1782,7 @@ let camCut=0,lastShot=null; // 구도가 바뀔 때마다 1씩 증가 (이동 �
 function place(s){cam.position.set(...s.p);cam.lookAt(...s.t);cam.fov=s.fov;cam.updateProjectionMatrix();}
 // 구역별 고정 카메라: 소희가 들어선 구역의 카메라로 바로 컷 (로딩 없음). 구역 경계(문턱)에서는 직전 구역 유지
 let zoneNow=null;
-function zoneAt(x,z,fy){let hit=null,ha=1e9;for(const q of ZONES)if(x>=q.x0&&x<=q.x1&&z>=q.z0&&z<=q.z1&&fy>=q.ymin&&fy<=q.ymax){const a=(q.x1-q.x0)*(q.z1-q.z0);if(a<ha){ha=a;hit=q;}}return hit;}
+function zoneAt(x,z,fy){let hit=null,ha=1e9;for(const q of ZONES)if(fy>=q.ymin&&fy<=q.ymax&&zIn(q,x,z)){const a=zArea(q);if(a<ha){ha=a;hit=q;}}return hit;}
 // 문 너머 구역 이름: 문 가운데에서 소희 반대쪽으로 1m 떨어진 자리의 구역 (문 열기 안내에 같이 띄움. 2026-12-27 사용자 요청). 현관문 밖은 '집 밖'
 function doorZoneName(d){const b=d.block,mx=(b[0]+b[2])/2,mz=(b[1]+b[3])/2,nx=(b[2]-b[0])<(b[3]-b[1])?1:0,nz=1-nx,s=((P.x-mx)*nx+(P.z-mz)*nz)>0?-1:1;
   if(d.name==='front'&&s>0)return '집 밖';const q=zoneAt(mx+s*nx,mz+s*nz,d.y);return q?(q.label||q.name):'';}
@@ -1813,7 +1819,7 @@ const onUI=e=>e.target&&e.target.closest&&e.target.closest('.edbar,.chip,.dlg');
 const CAMS=[],CAM_LS='sp11_cams_v1',ZONE_LS='sp11_zones_v1',jcopy=v=>JSON.parse(JSON.stringify(v));
 const SH_DEF={corner:jcopy(SH.corner),anchor:jcopy(SH.anchor),clock:jcopy(SH.clock)};
 const GOAL_LS='sp11_goals_v1',GOALTX={};try{Object.assign(GOALTX,JSON.parse(localStorage.getItem(GOAL_LS)||'{}')||{});}catch(e){}   // 고친 목표 글 {원래 글(숫자는 #): 고친 글} — 편집 모드 '화면 글' 도구
-const zoneSer=z=>({name:z.name,x0:z.x0,z0:z.z0,x1:z.x1,z1:z.z1,ymin:z.ymin,ymax:z.ymax,cam:z.cam?jcopy(z.cam):null,label:z.label||null,user:!!z.user,mod:z.mod||null,tone:z.tone?Object.assign({},z.tone):null});
+const zoneSer=z=>({name:z.name,x0:z.x0,z0:z.z0,x1:z.x1,z1:z.z1,ymin:z.ymin,ymax:z.ymax,cam:z.cam?jcopy(z.cam):null,label:z.label||null,user:!!z.user,mod:z.mod||null,tone:z.tone?Object.assign({},z.tone):null,pts:z.pts?z.pts.map(p=>[p[0],p[1]]):null});
 for(const z of ZONES)z.camDef=z.cam?jcopy(z.cam):null;
 const ZONES_DEF=ZONES.map(zoneSer);zonesDefReady=true; // 처음 구역들 (원래대로용, 방을 옮기면 같이 옮겨짐)
 const GOAL_LIST=['방을 둘러보고 1층으로 내려가자','엄마에게 말을 걸자','다이닝룸에서 아침을 먹자','가족들에게 아침 인사를 하자 (#/#)','언니에게 줄 과일을 가져오자 — 다이닝룸 냉장고 · 아빠에게도 인사하자','언니에게 줄 과일을 가져오자 — 다이닝룸 냉장고',
@@ -1828,11 +1834,11 @@ function rebuildCams(){const keep=CAMS[sel]&&CAMS[sel].name;CAMS.length=0;
   ceSel.innerHTML='';CAMS.forEach((c,i)=>{const o=document.createElement('option');o.value=i;o.textContent=c.name;ceSel.appendChild(o);});
   const k=CAMS.findIndex(c=>c.name===keep);sel=k>=0?k:0;}
 // 구역 목록 통째로 바꾸기 (불러오기·되돌리기·원래대로)
-const ZONES_GONE=new Set(['살덩이 방','계단']); // 없어진 기본 구역 (브라우저에 저장된 옛 값이 새 구역을 가리지 않게 버림) — 살덩이 방은 2026-11-18 긴 굴로 바꾸며 구역 3개로 나눔
+const ZONES_GONE=new Set(['살덩이 방','거실 오른쪽','거실 가운데']); // 없어진 기본 구역 (브라우저에 저장된 옛 값이 새 구역을 가리지 않게 버림) — 살덩이 방은 2026-11-18 긴 굴로 바꾸며 구역 3개로 나눔
 function setZones(list){ZONES.length=0;for(const v of list){if(!v.user&&ZONES_GONE.has(v.name))continue;const d=!v.user&&ZONES_DEF.find(x=>x.name===v.name);
-    ZONES.push(Object.assign({},v,{label:v.label||(d&&d.label)||null,cam:v.cam?jcopy(v.cam):null,tone:v.tone?Object.assign({},v.tone):null,camDef:d&&d.cam?jcopy(d.cam):(v.cam?jcopy(v.cam):null)}));}
+    ZONES.push(Object.assign({},v,{pts:v.pts&&v.pts.length>2?v.pts.map(p=>[p[0],p[1]]):null,label:v.label||(d&&d.label)||null,cam:v.cam?jcopy(v.cam):null,tone:v.tone?Object.assign({},v.tone):null,camDef:d&&d.cam?jcopy(d.cam):(v.cam?jcopy(v.cam):null)}));}
   // 저장된 뒤에 새로 생긴 기본 구역(살덩이 방·연구소·현관 밖 그리드 등)은 저장 목록에 없으므로 기본값으로 끼워 넣음 — 없으면 그 방으로 이동해도 카메라가 안 바뀜
-  for(const d of ZONES_DEF)if(!ZONES.some(z=>z.name===d.name))ZONES.push(Object.assign({},d,{cam:d.cam?jcopy(d.cam):null,tone:d.tone?Object.assign({},d.tone):null,camDef:d.cam?jcopy(d.cam):null}));
+  for(const d of ZONES_DEF)if(!ZONES.some(z=>z.name===d.name))ZONES.push(Object.assign({},d,{pts:d.pts?d.pts.map(p=>[p[0],p[1]]):null,cam:d.cam?jcopy(d.cam):null,tone:d.tone?Object.assign({},d.tone):null,camDef:d.cam?jcopy(d.cam):null}));
   zoneNow=null;lastShot=null;rebuildCams();}
 // 한 번만: 2026-12-27에 응접실(서쪽)·다이닝룸(동쪽) 구역과 카메라를 파일에 확정하면서, 브라우저에 저장돼 있던 같은 이름의 옛 값(응접실·응접시·계단)을 지운다 — 안 지우면 옛 범위·구도가 새 것을 가림
 try{if(!localStorage.getItem('sp11_mig_1227')){const zs=JSON.parse(localStorage.getItem(ZONE_LS)||'null'),old=new Set(['응접실','응접시','다이닝룸','계단']);
@@ -1844,14 +1850,11 @@ try{if(!localStorage.getItem('sp11_mig_1231')){const zs=JSON.parse(localStorage.
     if(zs){for(const z of zs)if(z.name===out){z.z0+=FD_D;z.z1+=FD_D;if(z.cam){z.cam.p[2]+=FD_D;z.cam.t[2]+=FD_D;}}localStorage.setItem(ZONE_LS,JSON.stringify(zs.filter(z=>!old.has(z.name))));}
     const cs=JSON.parse(localStorage.getItem(CAM_LS)||'null');if(cs){for(const k of old)delete cs[k];if(cs[out]){cs[out].p[2]+=FD_D;cs[out].t[2]+=FD_D;}localStorage.setItem(CAM_LS,JSON.stringify(cs));}
     localStorage.setItem('sp11_mig_1231','1');}}catch(e){}
-// 한 번만: 2026-12-31에 거실을 세 칸(서쪽·가운데·동쪽)으로 나누고 로비 카메라를 돌리면서 — 저장된 '거실' 구역은 서쪽 칸 범위로 줄이고(구도·톤은 그대로), 새 '거실 가운데'는 거실의 톤을 물려받고, 로비 카메라는 손대지 않은 값(전 기본값)일 때만 지워 새 구도가 보이게
-try{if(!localStorage.getItem('sp11_mig_1231b')){const zs=JSON.parse(localStorage.getItem(ZONE_LS)||'null'),oldLobby=c=>c&&c.p&&Math.abs(c.p[0]-15.4)<.01&&Math.abs(c.p[2]+5.6)<.01,dL=ZONES_DEF.find(z=>z.name==='2층 로비');
-    if(zs){const lv=zs.find(z=>z.name==='거실'&&!z.user),md=ZONES_DEF.find(z=>z.name==='거실 가운데'),lb=zs.find(z=>z.name==='2층 로비'&&!z.user);
-      if(lv&&lv.x1>11){lv.x1=10.9;if(md&&!zs.some(z=>z.name===md.name))zs.push(Object.assign(jcopy(md),{tone:lv.tone?Object.assign({},lv.tone):null}));}
-      if(lb&&oldLobby(lb.cam)&&dL)lb.cam=jcopy(dL.cam);
-      localStorage.setItem(ZONE_LS,JSON.stringify(zs));}
-    const cs=JSON.parse(localStorage.getItem(CAM_LS)||'null');if(cs&&oldLobby(cs['2층 로비'])){delete cs['2층 로비'];localStorage.setItem(CAM_LS,JSON.stringify(cs));}
-    localStorage.setItem('sp11_mig_1231b','1');}}catch(e){}
+// 한 번만: 2026-12-31에 거실을 구역 하나 + 계단 구역 하나로 정리하고 로비 카메라를 돌리면서 — 브라우저에 저장된 옛 거실 구역·카메라(거실·거실 오른쪽·거실 가운데·계단)는 지워 새 기본값이 보이게, 로비 카메라는 손대지 않은 값(전 기본값)일 때만 지운다
+try{if(!localStorage.getItem('sp11_mig_1231c')){const zs=JSON.parse(localStorage.getItem(ZONE_LS)||'null'),old=new Set(['거실','거실 오른쪽','거실 가운데','계단']),oldLobby=c=>c&&c.p&&Math.abs(c.p[0]-15.4)<.01&&Math.abs(c.p[2]+5.6)<.01,dL=ZONES_DEF.find(z=>z.name==='2층 로비');
+    if(zs){const lb=zs.find(z=>z.name==='2층 로비'&&!z.user);if(lb&&oldLobby(lb.cam)&&dL)lb.cam=jcopy(dL.cam);localStorage.setItem(ZONE_LS,JSON.stringify(zs.filter(z=>z.user||!old.has(z.name))));}
+    const cs=JSON.parse(localStorage.getItem(CAM_LS)||'null');if(cs){for(const k of old)delete cs[k];if(oldLobby(cs['2층 로비']))delete cs['2층 로비'];localStorage.setItem(CAM_LS,JSON.stringify(cs));}
+    localStorage.setItem('sp11_mig_1231c','1');}}catch(e){}
 try{const zs=JSON.parse(localStorage.getItem(ZONE_LS)||'null');if(zs&&zs.length)setZones(zs);}catch(e){}
 {const z=ZONES.find(z=>z.name==='2층 로비');if(z&&z.x1<20)z.x1=20.2;}   // 저장된 옛 로비 구역(x~17.2)을 넓힌 범위로
 {const z=ZONES.find(z=>z.name==='미희의 방'),d=ZONES_DEF.find(z=>z.name==='미희의 방');if(z&&d&&z.x1<11){z.x1=d.x1;z.z1=d.z1;z.cam=jcopy(d.cam);}}   // 저장된 옛 언니 방 구역(좁았을 때)을 넓힌 범위·구도로
@@ -2038,7 +2041,7 @@ function exportText(){const L=['[카메라]',...CAMS.map(c=>`${c.name}: p:[${c.r
   L.push('[보관함에서 꺼낸 물건 (이름 / 보관함 항목 → 유니티 파일 이름)]',...(uo.length?uo.map(o=>{const g=o.g;return `${o.name} / ${LIB_BY[o.lib].name} → ${LIB_BY[o.lib].file}: p:[${[g.position.x,g.position.y,g.position.z].map(r2)}], ry:${Math.round(g.rotation.y/D2R)}, s:[${[g.scale.x,g.scale.y,g.scale.z].map(r2)}]`;}):['(꺼낸 물건 없음)']));
   const lk=OBJS.filter(o=>o.col||o.img);
   L.push('[색·그림]',...(lk.length?lk.map(o=>`${o.name}: ${o.col&&o.col.all?'전체 '+o.col.all:''}${o.col&&o.col.parts&&Object.keys(o.col.parts).length?' 부분 '+Object.entries(o.col.parts).map(([i,c])=>'#'+i+'='+c).join(' '):''}${o.img?' (그림 넣음 — 파일로 따로 보내 주세요)':''}`):['(바뀐 색·그림 없음)']));
-  L.push('[카메라 구역]',...ZONES.map(z=>`${z.user?'(추가) ':''}${z.name}: x ${r2(z.x0)}~${r2(z.x1)}, z ${r2(z.z0)}~${r2(z.z1)}, 높이 ${r2(z.ymin)}~${r2(z.ymax)}`));
+  L.push('[카메라 구역]',...ZONES.map(z=>`${z.user?'(추가) ':''}${z.name}: x ${r2(z.x0)}~${r2(z.x1)}, z ${r2(z.z0)}~${r2(z.z1)}, 높이 ${r2(z.ymin)}~${r2(z.ymax)}${z.pts?', 꼭짓점 '+z.pts.map(q=>'('+r2(q[0])+','+r2(q[1])+')').join(' '):''}`));
   const tc=spots.filter(x=>JSON.stringify(textOf(x)||[])!==JSON.stringify(x.lines0||[])||JSON.stringify(x.secret||null)!==JSON.stringify(x.secret0||null));
   L.push('[텍스트]',...(tc.length?tc.map(x=>`■ ${spotLabel(x)}\n${linesToText(textOf(x))}${x.secret?'\n(숨은 대사) '+linesToText(x.secret):''}`):['(바뀐 텍스트 없음)']));
   const zl=ZONES.filter(z=>(z.label||z.name)!==zoneLabel0(z));L.push('[구역 표시 이름 (바꾼 것만)]',...(zl.length?zl.map(z=>`${z.name} → ${z.label||z.name}`):['(바꾼 이름 없음)']));
@@ -2061,7 +2064,7 @@ $('#edExport').addEventListener('click',async()=>{const t=$('#edOut');t.value=ex
   $('#edMsg').textContent=ok?'복사했어요. 채팅에 붙여 주시면 파일에 확정할게요.':'아래 칸을 직접 복사해 주세요 (Ctrl+C).';});
 
 // ---- 카메라 구역 도구 (V): 카메라가 바뀌는 범위를 바닥 위 사각형으로 보여 주고 추가·이동·크기 조절 ----
-let zSel=null;
+let zSel=null,zVSel=-1;   // zVSel: 고른 꼭짓점 번호 (꼭짓점 도형일 때)
 const zoneVis=new THREE.Group();zoneVis.visible=false;S.add(zoneVis);
 const LEVELS={2:{ymin:-1,ymax:2},1:{ymin:-4,ymax:.05},s:{ymin:Y1+.03,ymax:.05}};
 const zLevelKey=z=>z.ymax>1?'2':(z.ymin>Y1+.01&&z.ymin<-.5?'s':'1');
@@ -2070,49 +2073,55 @@ function labelTex(text,on){const c=document.createElement('canvas');c.width=256;
   g.fillStyle=on?'rgba(255,210,127,.95)':'rgba(20,16,16,.85)';g.fillRect(0,0,256,48);g.fillStyle=on?'#141010':'#efe3cf';
   g.font='bold 24px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,25);return new THREE.CanvasTexture(c);}
 function rebuildZoneVis(){
-  for(const c of[...zoneVis.children]){zoneVis.remove(c);c.traverse(o=>{if(o.material){if(o.material.map&&o.material.map!==ZH_TEX)o.material.map.dispose();o.material.dispose();}if(o.geometry)o.geometry.dispose();});}
+  for(const c of[...zoneVis.children]){zoneVis.remove(c);c.traverse(o=>{if(o.material){if(o.material.map&&o.material.map!==ZH_TEX&&o.material.map!==ZH_ADD)o.material.map.dispose();o.material.dispose();}if(o.geometry)o.geometry.dispose();});}
   if(!zEditing)return;
-  ZONES.forEach((z,i)=>{const on=z===zSel,col=new THREE.Color().setHSL((i*.17)%1,.55,.6),w=Math.max(z.x1-z.x0,.05),d=Math.max(z.z1-z.z0,.05),y=zFloorY(z)+.05+i*.003;
-    const g=new THREE.Group();
-    const rect=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:on?0xffd27f:col,transparent:true,opacity:on?.38:.2,depthWrite:false,side:THREE.DoubleSide}));
-    rect.rotation.x=-Math.PI/2;rect.position.set((z.x0+z.x1)/2,y,(z.z0+z.z1)/2);rect.userData.zone=z;
-    const edge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w,.001,d)),new THREE.LineBasicMaterial({color:on?0xffd27f:col}));edge.position.copy(rect.position);
-    const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTex(z.name,on),depthTest:false}));lab.position.set(rect.position.x,y+.5,rect.position.z);lab.scale.set(1.8,.34,1);
+  ZONES.forEach((z,i)=>{const on=z===zSel,col=new THREE.Color().setHSL((i*.17)%1,.55,.6),y=zFloorY(z)+.05+i*.003,PT=zPts(z);
+    const g=new THREE.Group(),sh=new THREE.Shape();PT.forEach((q,k)=>k?sh.lineTo(q[0],-q[1]):sh.moveTo(q[0],-q[1]));   // 도형은 (x, -z) 평면에 그리고 눕힌다 → 바닥의 (x, z)
+    const rect=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshBasicMaterial({color:on?0xffd27f:col,transparent:true,opacity:on?.38:.2,depthWrite:false,side:THREE.DoubleSide}));
+    rect.rotation.x=-Math.PI/2;rect.position.y=y;rect.userData.zone=z;
+    const edge=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(PT.map(q=>new THREE.Vector3(q[0],y,q[1]))),new THREE.LineBasicMaterial({color:on?0xffd27f:col}));
+    const cx=PT.reduce((a,q)=>a+q[0],0)/PT.length,cz=PT.reduce((a,q)=>a+q[1],0)/PT.length;
+    const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTex(z.name,on),depthTest:false}));lab.position.set(cx,y+.5,cz);lab.scale.set(1.8,.34,1);
     g.add(rect,edge,lab);
     if(on){const c=z.cam||SH.corner,m=new THREE.Mesh(new THREE.ConeGeometry(.14,.34,8),new THREE.MeshBasicMaterial({color:0xffd27f}));
       m.position.set(...c.p);m.lookAt(...c.t);m.rotateX(Math.PI/2);g.add(m); // 고른 구역의 카메라 위치 (뾰족한 쪽이 보는 방향)
-      // 크기 조절 손잡이 8개 (파워포인트 도형처럼): 꼭짓점 4 + 변 가운데 4. 화면에서 늘 같은 크기로 보임
-      const mx=(z.x0+z.x1)/2,mz=(z.z0+z.z1)/2;
-      for(const[hx,hz]of[['x0','z0'],['x1','z0'],['x0','z1'],['x1','z1'],['x0',null],['x1',null],[null,'z0'],[null,'z1']]){
-        const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:ZH_TEX,depthTest:false,sizeAttenuation:false}));sp.scale.set(.05,.05,1);sp.renderOrder=10;
-        sp.position.set(hx?z[hx]:mx,y+.02,hz?z[hz]:mz);sp.userData.zh={x:hx,z:hz};g.add(sp);}}
+      const knob=(tex,sc,x,zz,zh,color)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,sizeAttenuation:false,color:color||0xffffff}));sp.scale.set(sc,sc,1);sp.renderOrder=10;sp.position.set(x,y+.02,zz);sp.userData.zh=zh;g.add(sp);};
+      if(z.pts){   // 꼭짓점 도형: 꼭짓점마다 손잡이(고른 것은 주황) + 변 가운데마다 작은 ＋ (끌면 그 자리에 꼭짓점이 생김)
+        z.pts.forEach((q,k)=>{const n=z.pts[(k+1)%z.pts.length];knob(ZH_ADD,.034,(q[0]+n[0])/2,(q[1]+n[1])/2,{add:k});});
+        z.pts.forEach((q,k)=>knob(ZH_TEX,.05,q[0],q[1],{v:k},k===zVSel?0xff9a3c:0xffffff));}
+      else{   // 네모: 크기 조절 손잡이 8개 (파워포인트 도형처럼): 꼭짓점 4 + 변 가운데 4. 화면에서 늘 같은 크기로 보임
+        const mx=(z.x0+z.x1)/2,mz=(z.z0+z.z1)/2;
+        for(const[hx,hz]of[['x0','z0'],['x1','z0'],['x0','z1'],['x1','z1'],['x0',null],['x1',null],[null,'z0'],[null,'z1']])knob(ZH_TEX,.05,hx?z[hx]:mx,hz?z[hz]:mz,{x:hx,z:hz});}}
     zoneVis.add(g);});}
 const ZH_TEX=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');g.beginPath();g.arc(16,16,12,0,Math.PI*2);g.fillStyle='#ffffff';g.fill();g.lineWidth=4;g.strokeStyle='#3a2a20';g.stroke();return new THREE.CanvasTexture(c);})();
+const ZH_ADD=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');g.beginPath();g.arc(16,16,13,0,Math.PI*2);g.fillStyle='#ffd27f';g.fill();g.lineWidth=3;g.strokeStyle='#3a2a20';g.stroke();g.lineWidth=4;g.beginPath();g.moveTo(16,8);g.lineTo(16,24);g.moveTo(8,16);g.lineTo(24,16);g.stroke();return new THREE.CanvasTexture(c);})();   // 변 가운데의 ＋ (꼭짓점 추가)
 // 손잡이 고르기 (고른 구역에만 있음): 화면에서 손잡이 둘레 몇 픽셀 안을 누르면 잡힘
 function pickZoneHandle(e){if(!zSel)return null;const rc=$('#game').getBoundingClientRect(),nx=(e.clientX-rc.left)/rc.width*2-1,ny=-((e.clientY-rc.top)/rc.height)*2+1;
   zoneVis.updateMatrixWorld(true);let best=null,bd=1e9;
-  zoneVis.traverse(o=>{if(!o.userData.zh)return;const v=o.position.clone().project(cam),d=Math.hypot((v.x-nx)*rc.width/2,(v.y-ny)*rc.height/2);if(v.z<1&&d<bd){bd=d;best=o.userData.zh;}});
+  zoneVis.traverse(o=>{if(!o.userData.zh)return;const v=o.position.clone().project(cam),d=Math.hypot((v.x-nx)*rc.width/2,(v.y-ny)*rc.height/2)+(o.userData.zh.add!==undefined?3:0);if(v.z<1&&d<bd){bd=d;best=o.userData.zh;}});   // 꼭짓점과 ＋가 겹치면 꼭짓점 먼저
   return bd<14?best:null;}
 // 마우스가 가리키는 바닥 지점 (구역 높이의 바닥면)
 function zoneFloorPoint(e,z){const rc=$('#game').getBoundingClientRect(),nd=new THREE.Vector2((e.clientX-rc.left)/rc.width*2-1,-((e.clientY-rc.top)/rc.height)*2+1);
   ray.setFromCamera(nd,cam);const p=new THREE.Vector3();return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-zFloorY(z)),p)?p:null;}
-const zhCursor=h=>h.x&&h.z?'move':h.x?'ew-resize':'ns-resize';
+const zhCursor=h=>h.v!==undefined?'move':h.add!==undefined?'copy':h.x&&h.z?'move':h.x?'ew-resize':'ns-resize';
 function pickZone(e){const rc=$('#game').getBoundingClientRect(),nd=new THREE.Vector2((e.clientX-rc.left)/rc.width*2-1,-((e.clientY-rc.top)/rc.height)*2+1);
   zoneVis.updateMatrixWorld(true);ray.setFromCamera(nd,cam);let best=null,ba=1e9;
-  for(const h of ray.intersectObjects(zoneVis.children.map(g=>g.children[0]),false)){const z=h.object.userData.zone,a=(z.x1-z.x0)*(z.z1-z.z0);if(a<ba){ba=a;best=z;}} // 겹치면 작은 구역 우선
+  for(const h of ray.intersectObjects(zoneVis.children.map(g=>g.children[0]),false)){const z=h.object.userData.zone,a=zArea(z);if(a<ba){ba=a;best=z;}} // 겹치면 작은 구역 우선
   return best;}
 const znIn={};
 for(const[k,label,mn,mx]of[['x0','서쪽 끝 (x)',-6,22],['x1','동쪽 끝 (x)',-6,22],['z0','남쪽 끝 (z)',-20,8],['z1','북쪽 끝 (z)',-20,8]])
-  znIn[k]=slider($('#znSliders'),label,mn,mx,.05,v=>{if(!zSel)return;zSel[k]=v;
+  znIn[k]=slider($('#znSliders'),label,mn,mx,.05,v=>{if(!zSel||zSel.pts)return;zSel[k]=v;   // 꼭짓점 도형은 슬라이더 대신 꼭짓점을 끌어서
     if(zSel.x1-zSel.x0<.3){if(k==='x0')zSel.x1=v+.3;else zSel.x0=v-.3;}if(zSel.z1-zSel.z0<.3){if(k==='z0')zSel.z1=v+.3;else zSel.z0=v-.3;}zoneChanged();});
-function zoneSel(z){zSel=z;rebuildZoneVis();zoneSync();}
+function zoneSel(z){if(z!==zSel)zVSel=-1;zSel=z;rebuildZoneVis();zoneSync();}
 function zoneSync(){const s=$('#znSel'),names=ZONES.map(z=>z.name);
   if(s.options.length!==names.length||[...s.options].some((o,i)=>o.textContent!==names[i])){s.innerHTML='<option value="-1">(구역 고르기)</option>';ZONES.forEach((z,i)=>{const o=document.createElement('option');o.value=i;o.textContent=z.name;s.appendChild(o);});}
   s.value=zSel?ZONES.indexOf(zSel):-1;const has=!!zSel;
-  for(const k in znIn){znIn[k].inp.disabled=!has;if(has){if(document.activeElement!==znIn[k].inp)znIn[k].inp.value=zSel[k];znIn[k].out.textContent=r2(zSel[k]).toFixed(2);}else znIn[k].out.textContent='';}
+  for(const k in znIn){znIn[k].inp.disabled=!has||!!zSel.pts;if(has){if(document.activeElement!==znIn[k].inp)znIn[k].inp.value=zSel[k];znIn[k].out.textContent=r2(zSel[k]).toFixed(2);}else znIn[k].out.textContent='';}
   $('#znName').disabled=!has||!zSel.user;if(document.activeElement!==$('#znName'))$('#znName').value=has?zSel.name:'';
   $('#znLevel').disabled=!has;if(has)$('#znLevel').value=zLevelKey(zSel);
-  $('#znDel').disabled=!has||!zSel.user;$('#znReset').disabled=!has||!!zSel.user;$('#znCamSet').disabled=$('#znCamGo').disabled=!has;}
+  $('#znDel').disabled=!has||!zSel.user;$('#znReset').disabled=!has||!!zSel.user;$('#znCamSet').disabled=$('#znCamGo').disabled=!has;
+  const poly=has&&!!zSel.pts;$('#znPoly').disabled=!has;$('#znPoly').textContent=poly?'네모로 되돌리기':'꼭짓점으로 다듬기';$('#znVDel').disabled=!(poly&&zVSel>=0&&zSel.pts[zVSel]&&zSel.pts.length>3);
+  $('#znPolyInfo').textContent=poly?`꼭짓점 ${zSel.pts.length}개`+(zVSel>=0&&zSel.pts[zVSel]?` · 고른 꼭짓점 ${zVSel+1}번 (x ${r2(zSel.pts[zVSel][0])}, z ${r2(zSel.pts[zVSel][1])})`:''):'';}
 function zoneChanged(){zoneNow=null;lastShot=null;rebuildZoneVis();changed();}
 $('#znSel').addEventListener('change',()=>zoneSel(ZONES[+$('#znSel').value]||null));
 $('#znAdd').addEventListener('click',()=>{pushUndo();const d=new THREE.Vector3();cam.getWorldDirection(d);
@@ -2126,8 +2135,11 @@ $('#znName').addEventListener('input',()=>{if(!zSel||!zSel.user)return;const v=$
 $('#znLevel').addEventListener('change',()=>{if(!zSel)return;pushUndo();Object.assign(zSel,LEVELS[$('#znLevel').value]);zoneChanged();});
 $('#znCamSet').addEventListener('click',()=>{if(!zSel)return;pushUndo();if(zSel.cam)Object.assign(zSel.cam,jcopy(FLY));else Object.assign(SH.corner,jcopy(FLY));zoneChanged();toast('지금 화면을 이 구역 카메라로 정했어요');});
 $('#znCamGo').addEventListener('click',()=>{if(zSel)flyFrom(zSel.cam||SH.corner);});
+$('#znPoly').addEventListener('click',()=>{if(!zSel)return;pushUndo();if(zSel.pts){zBox(zSel);zSel.pts=null;toast('네모로 되돌렸어요 (도형을 감싸는 네모)');}else{zSel.pts=zPts(zSel).map(q=>[r2(q[0]),r2(q[1])]);toast('흰 동그라미를 끌어 옮기고, 변 가운데의 ＋를 끌면 꼭짓점이 생겨요');}zVSel=-1;zoneChanged();});
+function zoneVDel(){if(!zSel||!zSel.pts||zVSel<0||!zSel.pts[zVSel])return;if(zSel.pts.length<=3){toast('꼭짓점은 셋 이상이어야 해요');return;}pushUndo();zSel.pts.splice(zVSel,1);zVSel=-1;zBox(zSel);zoneChanged();}
+$('#znVDel').addEventListener('click',zoneVDel);
 $('#znReset').addEventListener('click',()=>{if(!zSel||zSel.user)return;const d=ZONES_DEF.find(x=>x.name===zSel.name);if(!d)return;pushUndo();
-  Object.assign(zSel,{x0:d.x0,x1:d.x1,z0:d.z0,z1:d.z1,ymin:d.ymin,ymax:d.ymax});if(zSel.cam&&d.cam)Object.assign(zSel.cam,jcopy(d.cam));zoneChanged();});
+  Object.assign(zSel,{x0:d.x0,x1:d.x1,z0:d.z0,z1:d.z1,ymin:d.ymin,ymax:d.ymax,pts:d.pts?d.pts.map(q=>[q[0],q[1]]):null});zVSel=-1;if(zSel.cam&&d.cam)Object.assign(zSel.cam,jcopy(d.cam));zoneChanged();});
 
 // ---- 에셋 보관함 (B): 가구 그림 목록에서 골라 꺼내기 ----
 const LIB_CATS=['전체',...new Set(LIB.map(L=>L.cat))];let libCat='전체';
@@ -2209,8 +2221,10 @@ scrEl.addEventListener('pointerdown',e=>{if(mode!=='edit'||onUI(e)||e.button!==0
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,k:md?(md===mSel?'mod':'fly'):(o&&o===oSel&&!o.fixed?'obj':'fly'),moved:0,pick:md?{modPick:md,o:om?o:(md.doors[0]&&md.doors[0].o)||null}:o, /* 방 문은 modPick (물건의 o.mod는 '방 안 물건' 표시라 따로) */undone:false,acc:0};
     try{scrEl.setPointerCapture(e.pointerId);}catch(_){}}
   else if(sEditing){drag={id:e.pointerId,x:e.clientX,y:e.clientY,k:'fly',moved:0,pick:pickSpot(e)};try{scrEl.setPointerCapture(e.pointerId);}catch(_){}} // 조사 도구: 클릭 = 범위 고르기, 끌기 = 둘러보기
-  else if(zEditing){const zh=pickZoneHandle(e),z=zh?zSel:pickZone(e); // 구역 도구: 클릭 = 고르기, 손잡이 끌기 = 크기, 고른 구역 위에서 끌기 = 옮기기, 그 외 끌기 = 둘러보기
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,k:zh?'zh':z&&z===zSel?'zone':'fly',zh,moved:0,pick:z,undone:false};try{scrEl.setPointerCapture(e.pointerId);}catch(_){}}
+  else if(zEditing){let zh=pickZoneHandle(e),und=false;const z=zh?zSel:pickZone(e); // 구역 도구: 클릭 = 고르기, 손잡이 끌기 = 크기, 고른 구역 위에서 끌기 = 옮기기, 그 외 끌기 = 둘러보기
+    if(zh&&zh.add!==undefined&&zSel.pts){pushUndo();und=true;const PT=zSel.pts,q=PT[zh.add],n=PT[(zh.add+1)%PT.length];PT.splice(zh.add+1,0,[r2((q[0]+n[0])/2),r2((q[1]+n[1])/2)]);zh={v:zh.add+1};zVSel=zh.v;zoneChanged();}   // ＋를 누름: 그 변 가운데에 꼭짓점을 넣고 바로 끌기
+    else if(zh&&zh.v!==undefined){zVSel=zh.v;rebuildZoneVis();zoneSync();}                                                                                                                                                  // 꼭짓점을 누름: 고르기
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,k:zh?'zh':z&&z===zSel?'zone':'fly',zh,moved:0,pick:z,undone:und};try{scrEl.setPointerCapture(e.pointerId);}catch(_){}}
   else if(nEditing){drag={id:e.pointerId,x:e.clientX,y:e.clientY,k:'fly',moved:0,pick:pickTextTarget(e)};try{scrEl.setPointerCapture(e.pointerId);}catch(_){}} // 텍스트 도구: 클릭 = 대상 고르기
   else if(mEditing){const mh=pickMonHandle(e);let off=null,wo=null;if(!mh&&pickMon(e)){const p=monFloorPoint(e,MON.y);if(p)off={x:p.x-MON.x,z:p.z-MON.z};} // 괴물 도구: 손잡이 끌기 = 크기, 몸 끌기 = 자리 이동
     else if(!mh){const wi=pickMonWall(e);if(wi>=0){mwSel=wi;const w=MON.walls[wi],p=monFloorPoint(e,w.y+.05);if(p)wo={x:p.x-w.x0,z:p.z-w.z0};changed();}} // 괴물 전용 벽: 누르면 고르기, 끌면 옮기기
@@ -2225,9 +2239,10 @@ scrEl.addEventListener('pointermove',e=>{if(!drag&&mode==='edit'&&zEditing){cons
   drag.moved+=Math.abs(dx)+Math.abs(dy);if(drag.moved<4)return; // 살짝 흔들린 건 클릭으로 본다
   if(drag.k==='fly'){const a=camAng(FLY);camSetAng(FLY,a.yaw-dx*.005,a.pitch-dy*.005);}
   else if(drag.k==='zone'&&zSel){if(!drag.undone){pushUndo();drag.undone=true;}
-    const{f,r}=screenAxes(),k=.02,mx=(r.x*dx-f.x*dy)*k,mz=(r.z*dx-f.z*dy)*k;zSel.x0+=mx;zSel.x1+=mx;zSel.z0+=mz;zSel.z1+=mz;zoneChanged();}
+    const{f,r}=screenAxes(),k=.02,mx=(r.x*dx-f.x*dy)*k,mz=(r.z*dx-f.z*dy)*k;zSel.x0+=mx;zSel.x1+=mx;zSel.z0+=mz;zSel.z1+=mz;if(zSel.pts)for(const q of zSel.pts){q[0]+=mx;q[1]+=mz;}zoneChanged();}
   else if(drag.k==='zh'&&zSel){const p=zoneFloorPoint(e,zSel);if(!p)return;if(!drag.undone){pushUndo();drag.undone=true;} // 손잡이 끌기 → 그 변(꼭짓점이면 두 변)이 마우스 자리로
     const sn=v=>Math.round(v/.05)*.05,h=drag.zh,MIN=.3;
+    if(h.v!==undefined){const q=zSel.pts&&zSel.pts[h.v];if(q){q[0]=r2(sn(p.x));q[1]=r2(sn(p.z));zBox(zSel);zoneChanged();}return;}   // 꼭짓점 끌기
     if(h.x==='x0')zSel.x0=Math.min(sn(p.x),zSel.x1-MIN);if(h.x==='x1')zSel.x1=Math.max(sn(p.x),zSel.x0+MIN);
     if(h.z==='z0')zSel.z0=Math.min(sn(p.z),zSel.z1-MIN);if(h.z==='z1')zSel.z1=Math.max(sn(p.z),zSel.z0+MIN);zoneChanged();}
   else if(drag.k==='mod'&&mSel){if(!drag.undone){pushUndo();drag.undone=true;} // 방 문 끌기 → 방 전체가 벽을 따라 이동
@@ -3676,6 +3691,7 @@ addEventListener('keydown',e=>{
     if(e.code==='Escape'&&oEditing)objSel(null);
     if((e.code==='Delete'||e.code==='Backspace')&&oEditing&&oSel&&!oSel.fixed){e.preventDefault();delObj();}
     if((e.code==='Delete'||e.code==='Backspace')&&mEditing&&MON.walls[mwSel]){e.preventDefault();monWallDel();} // 괴물 전용 벽 삭제
+    if((e.code==='Delete'||e.code==='Backspace')&&zEditing&&zSel&&zSel.pts&&zVSel>=0){e.preventDefault();zoneVDel();} // 구역 도구: 고른 꼭짓점 삭제
     return;}
   if(keyMap[kc]){K[keyMap[kc]]=true;e.preventDefault();}
   if(e.repeat)return;

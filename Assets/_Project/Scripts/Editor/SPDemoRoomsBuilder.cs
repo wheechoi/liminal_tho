@@ -254,8 +254,8 @@ namespace Liminal.Editor
             }
             foreach (var z in d["zones"])
             {
-                var c = z["cam"];
-                w.zones.Add(new CamZone { name = (string)z["name"], label = (string)z["label"], x0 = F(z["x0"]), x1 = F(z["x1"]), z0 = -F(z["z1"]), z1 = -F(z["z0"]), y0 = F(z["ymin"]), y1 = F(z["ymax"]),
+                var c = z["cam"]; var zp = z["pts"];   // pts: 꼭짓점 도형 (없으면 네모). z 부호만 반대
+                w.zones.Add(new CamZone { pts = zp != null && zp.Type == JTokenType.Array ? zp.Select(q => new Vector2(F(q[0]), -F(q[1]))).ToArray() : null, name = (string)z["name"], label = (string)z["label"], x0 = F(z["x0"]), x1 = F(z["x1"]), z0 = -F(z["z1"]), z1 = -F(z["z0"]), y0 = F(z["ymin"]), y1 = F(z["ymax"]),
                                           pos = new Vector3(F(c["p"][0]), F(c["p"][1]), -F(c["p"][2])), look = new Vector3(F(c["t"][0]), F(c["t"][1]), -F(c["t"][2])), fov = F(c["fov"]) });
             }
 

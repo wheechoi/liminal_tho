@@ -50,7 +50,7 @@ namespace Liminal.Demo
         [HideInInspector] public Quaternion[] rot, rot2;
     }
 
-    /// <summary>카메라 구역: 소희가 이 네모 안에 있으면 이 고정 카메라로 바뀐다.</summary>
+    /// <summary>카메라 구역: 소희가 이 네모(꼭짓점이 있으면 그 다각형) 안에 있으면 이 고정 카메라로 바뀐다.</summary>
     [Serializable]
     public class CamZone
     {
@@ -61,7 +61,32 @@ namespace Liminal.Demo
 
         [Tooltip("이 높이 범위에 있을 때만 (2층 집: 위층·아래층 구역이 겹침)")] public float y0 = -100, y1 = 100;
 
-        public bool Contains(Vector3 p) => p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1 && p.y >= y0 && p.y <= y1;
+        [Tooltip("꼭짓점 (x, z) 셋 이상이면 네모 대신 이 다각형. 이때 x0~z1은 다각형을 감싸는 네모 (목업 구역 도구의 '꼭짓점으로 다듬기')")] public Vector2[] pts;
+
+        public bool Contains(Vector3 p)
+        {
+            if (p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1 || p.y < y0 || p.y > y1) return false;
+            if (pts == null || pts.Length < 3) return true;
+            bool c = false;
+            for (int i = 0, j = pts.Length - 1; i < pts.Length; j = i++)
+            {
+                Vector2 a = pts[i], b = pts[j];
+                if ((a.y > p.z) != (b.y > p.z) && p.x < (b.x - a.x) * (p.z - a.y) / (b.y - a.y) + a.x) c = !c;
+            }
+            return c;
+        }
+
+        /// <summary>넓이 (구역이 겹치면 좁은 쪽이 이긴다).</summary>
+        public float Area
+        {
+            get
+            {
+                if (pts == null || pts.Length < 3) return (x1 - x0) * (z1 - z0);
+                float s = 0;
+                for (int i = 0, j = pts.Length - 1; i < pts.Length; j = i++) s += pts[j].x * pts[i].y - pts[i].x * pts[j].y;
+                return Mathf.Abs(s) / 2;
+            }
+        }
     }
 
     public enum SpotKind { Door, Organ, Hide, Inspect, HouseDoor, Tray, Talk }
@@ -164,8 +189,9 @@ namespace Liminal.Demo
 
         public CamZone ZoneAt(Vector3 p)
         {
-            foreach (var z in zones) if (z.Contains(p)) return z;
-            return null;
+            CamZone hit = null; float best = float.MaxValue;   // 겹치면 좁은 구역이 이긴다 (목업의 zoneAt과 같게 — 거실 안의 계단 구역 등)
+            foreach (var z in zones) if (z.Contains(p)) { float a = z.Area; if (a < best) { best = a; hit = z; } }
+            return hit;
         }
 
         /// <summary>반경 안의 켜진 조사 자리 중 가장 가까운 것.</summary>

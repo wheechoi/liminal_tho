@@ -156,7 +156,7 @@
     fog: S.fog ? { color: '#' + S.fog.color.getHexString(), near: S.fog.near, far: S.fog.far } : null,
     objs: sp.OBJS.map(o => ({ name: o.name, lib: o.lib || '', fixed: !!o.fixed, struct: !!o.struct, door: !!o.door })),
     meshes: house.meshes, lights: house.lights, solids: house.solids, skipped: house.skipped, walks,
-    zones: sp.ZONES.filter(z => z.x0 < 55).map(z => ({ name: z.name, label: z.label || z.name, mod: z.mod ? (z.mod.id || '') : '', x0: z.x0, z0: z.z0, x1: z.x1, z1: z.z1, ymin: z.ymin, ymax: z.ymax, cam: z.cam || sp.CAMS[0].ref, tone: z.tone || null })),
+    zones: sp.ZONES.filter(z => z.x0 < 55).map(z => ({ name: z.name, label: z.label || z.name, mod: z.mod ? (z.mod.id || '') : '', x0: z.x0, z0: z.z0, x1: z.x1, z1: z.z1, ymin: z.ymin, ymax: z.ymax, pts: z.pts || null, cam: z.cam || sp.CAMS[0].ref, tone: z.tone || null })),
     doors: sp.DOORS.map(d => ({ name: d.name, swing: d.swing, y: d.y, cx: d.cx, cz: d.cz, block: d.block, locked: !!d.locked, lines: lines(d.lines),
                                 pivot: d.leaf.getWorldPosition(new V3()).toArray().map(r3), pivot2: d.leaf2 ? d.leaf2.getWorldPosition(new V3()).toArray().map(r3) : null })),
     spots: sp.spots.filter(s => s.x < 55).map(s => ({ id: s.id, kind: s.kind || 'inspect', group: s.group || '', obj: s.obj || '', x: s.x, y: s.y, z: s.z, r: s.r, on: s.on !== false, prompt: s.prompt || '', lines: lines(s.lines), secret: lines(s.secret) })),
