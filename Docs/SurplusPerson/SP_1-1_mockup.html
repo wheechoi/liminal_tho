@@ -1399,7 +1399,7 @@ const hotelG=new THREE.Group();S.add(hotelG);const HOTEL={ox:120,oz:-1,obj:{},sp
     HOTEL.doors=(meta.doors||[]).map(d=>({d,sol:d.block?[d.block[0]+ox,d.block[1]+oz,d.block[2]+ox,d.block[3]+oz,-.6,1.6]:null,open:false,t:0}));for(const D of HOTEL.doors)if(D.sol)solids.push(D.sol);
     SPACE_FX.push(dt=>{for(const D of HOTEL.doors)if(D.open&&D.t<1){D.t=Math.min(1,D.t+dt*2.2);D.d.leaves.forEach((n,j)=>{const m=HOTEL.obj[n];if(m)m.rotation.y=D.d.rot[j]*smooth(D.t);});}});
     meta.zones.forEach((q,i)=>{const r=q.rect,c=q.cam;pLight(0xffffff,.7,7,(r[0]+r[2])/2+ox,2.1,(r[1]+r[3])/2+oz);       // 들어갈 수 있는 객실: 방마다 고정 카메라
-      zone('흑백 호텔 · '+(q.name||'객실 '+(i+1)),r[0]+ox,r[1]+oz,r[2]+ox,r[3]+oz,-1,2,{p:[c.p[0]+ox,c.p[1],c.p[2]+oz],t:[c.t[0]+ox,c.t[1],c.t[2]+oz],fov:c.fov},'흑백 호텔 객실');ZONES[ZONES.length-1].tone=tone();});}
+      zone('흑백 호텔 · '+(q.name||'객실 '+(i+1)),r[0]+ox,r[1]+oz,r[2]+ox,r[3]+oz,-1,2,{p:[c.p[0]+ox,c.p[1],c.p[2]+oz],t:[c.t[0]+ox,c.t[1],c.t[2]+oz],fov:c.fov},q.name||'객실 '+(i+1));ZONES[ZONES.length-1].tone=tone();});}   // 구역 이름 = '흑백 호텔 · 객실 N', 화면에 보이는 이름 = '객실 N' (2026-12-31 사용자 요청). 방마다 카메라가 따로라 카메라 도구에서 하나씩 고칠 수 있음
   SPACE_FX.push(()=>{const h=HOTEL.hid;girl.visible=!h&&!STORY.hideGirl;if(h){P.x=h.hide.ix+ox;P.z=h.hide.iz+oz;}});} // 캐비닛에 숨어 있는 동안: 소희가 안 보이고 못 움직임
 // ---- 흑백 호텔의 괴물 「연구원」 (2026-12-31 사용자 요청): 문에 겨우 들어갈 만큼 키가 크고, 가운 속의 팔다리·허리·목이 비틀리고 꺾인 사람 ----
 //   모델: Tools/Blender/sp_hotel_monster.py → models/sp_hotel_monster.js (관절로 나눈 조각 + 뼈대 meta.parts + 기본 자세 meta.base). 걸음은 여기서 관절을 돌려 만든다
@@ -1430,7 +1430,7 @@ function hmCaught(){HM.busy=true;goPath=null;snd.roar();
   cs([{d:.5,f:k=>{setFade(k);FX.stat=1;}},{run:()=>{const c=HOTEL.carry;if(c){hotelPut(c,null);c.on=true;HOTEL.carry=null;}if(HOTEL.hid){HOTEL.hid.prompt='[E] 숨기';HOTEL.hid=null;}P.arms=null;   // 들고 있던 장기는 제자리로
       Object.assign(P,{x:HOTEL.ox,z:HOTEL.oz-2.5,y:0,fy:0,a:Math.PI});tpSnap=true;hmHome();FX.stat=0;snd.static(0);}},{d:.5},{d:.7,f:k=>setFade(1-k)},{say:LINES.hotelCaught}],()=>{HM.busy=false;hotelGoal();});}
 function hmFrame(dt){if(!HM.g)return;const ox=HOTEL.ox,oz=HOTEL.oz,sz=SP_MODELS.monoHotel.meta.size,hw=sz[0]/2,Lh=sz[2];
-  const inH=P.x>ox-hw-8&&P.x<ox+hw+8&&P.z<oz+1&&P.z>oz-Lh-1&&P.fy>-1&&P.fy<1,act=inH&&mode==='play'&&started;let sp=0,near=0;
+  const inH=P.x>ox-hw-8&&P.x<ox+hw+8&&P.z<oz+1&&P.z>oz-Lh-1&&P.fy>-1&&P.fy<1,act=inH&&mode==='play'&&started&&!!HOTEL.woke;let sp=0,near=0;HM.g.visible=!!HOTEL.woke;   // 2026-12-31 사용자 요청: 장기를 하나 줍기 전에는 괴물이 없다 — 처음 하나를 집는 순간부터 나타남
   if(act){const n=HOTEL.placed.length+(HOTEL.carry?1:0),v=1.5*[.55,.75,.95,1.1][n],hid=HOTEL.hid,inCor=Math.abs(P.x-ox)<hw+.05,dz=P.z-HM.z,dist=Math.hypot(P.x-HM.x,dz);
     near=clamp(1-(dist-1.5)/9,0,1);
     if(control&&!dlg&&!HM.busy){let tx=HM.x,tz=HM.z,go=0;
@@ -1851,6 +1851,7 @@ function rebuildCams(){const keep=CAMS[sel]&&CAMS[sel].name;CAMS.length=0;
 // 구역 목록 통째로 바꾸기 (불러오기·되돌리기·원래대로)
 const ZONES_GONE=new Set(['살덩이 방','거실 오른쪽','거실 가운데','식당 (임시)','부엌 (임시)','손님방 (임시)']); // 없어진 기본 구역 (브라우저에 저장된 옛 값이 새 구역을 가리지 않게 버림) — 살덩이 방은 2026-11-18 긴 굴로 바꾸며 구역 3개로 나눔
 function setZones(list,saved){ZONES.length=0;for(const v of list){if(!v.user&&ZONES_GONE.has(v.name))continue;const d=!v.user&&ZONES_DEF.find(x=>x.name===v.name);
+    if(saved&&!v.user&&!d)continue;   // 파일에서 없어지거나 이름이 바뀐 구역의 저장값은 버림 (예: 호텔 객실 이름을 바꾸기 전의 '심장 방')
     if(saved&&d&&v.d&&Math.abs(v.d[0]-d.x0)+Math.abs(v.d[1]-d.z0)+Math.abs(v.d[2]-d.x1)+Math.abs(v.d[3]-d.z1)>.02)continue;   // 저장한 뒤에 파일에서 이 구역(방)이 옮겨짐 → 저장값은 버리고 새 기본값 (아래에서 끼워 넣음)
     ZONES.push(Object.assign({},v,{pts:v.pts&&v.pts.length>2?v.pts.map(p=>[p[0],p[1]]):null,label:v.label||(d&&d.label)||null,cam:v.cam?jcopy(v.cam):null,tone:v.tone?Object.assign({},v.tone):null,camDef:d&&d.cam?jcopy(d.cam):(v.cam?jcopy(v.cam):null)}));}
   // 저장된 뒤에 새로 생긴 기본 구역(살덩이 방·연구소·현관 밖 그리드 등)은 저장 목록에 없으므로 기본값으로 끼워 넣음 — 없으면 그 방으로 이동해도 카메라가 안 바뀜
@@ -1879,6 +1880,9 @@ try{if(!localStorage.getItem('sp11_mig_1231d')){const house=n=>/^(소희의 방|
 // 한 번만: 2026-12-31에 살덩이 방을 절반 길이로 줄이면서 — 저장된 살덩이 방 구역·카메라는 옛 길이 값이라 지운다
 try{if(!localStorage.getItem('sp11_mig_1231e')){const fl=n=>/^살덩이 방/.test(n),zs=JSON.parse(localStorage.getItem(ZONE_LS)||'null');if(zs)localStorage.setItem(ZONE_LS,JSON.stringify(zs.filter(z=>!fl(z.name))));
     const cs=JSON.parse(localStorage.getItem(CAM_LS)||'null');if(cs){for(const k of Object.keys(cs))if(fl(k))delete cs[k];localStorage.setItem(CAM_LS,JSON.stringify(cs));}localStorage.setItem('sp11_mig_1231e','1');}}catch(e){}
+// 한 번만: 2026-12-31에 흑백 호텔을 다시 짜면서(길이 절반·객실 7개·구역 이름) — 저장된 호텔 구역·카메라는 옛 자리 값이라 지운다
+try{if(!localStorage.getItem('sp11_mig_1231f')){const ht=n=>/^흑백 호텔/.test(n),zs=JSON.parse(localStorage.getItem(ZONE_LS)||'null');if(zs)localStorage.setItem(ZONE_LS,JSON.stringify(zs.filter(z=>!ht(z.name))));
+    const cs=JSON.parse(localStorage.getItem(CAM_LS)||'null');if(cs){for(const k of Object.keys(cs))if(ht(k))delete cs[k];localStorage.setItem(CAM_LS,JSON.stringify(cs));}localStorage.setItem('sp11_mig_1231f','1');}}catch(e){}
 try{const zs=JSON.parse(localStorage.getItem(ZONE_LS)||'null');if(zs&&zs.length)setZones(zs,true);}catch(e){}
 {const z=ZONES.find(z=>z.name==='2층 로비');if(z&&z.x1<20)z.x1=20.2;}   // 저장된 옛 로비 구역(x~17.2)을 넓힌 범위로
 {const z=ZONES.find(z=>z.name==='미희의 방'),d=ZONES_DEF.find(z=>z.name==='미희의 방');if(z&&d&&z.x1<11){z.x1=d.x1;z.z1=d.z1;z.cam=jcopy(d.cam);}}   // 저장된 옛 언니 방 구역(좁았을 때)을 넓힌 범위·구도로
@@ -3363,11 +3367,11 @@ const SP_WARD=linkSpot(storySpot('ward',...hwV(5.45,0,4.2),1.1,'[E] 옷장 열�
 const SP_BRICK=storySpot('brick_exit',BRICK_OX,0,-1-(ROOMS.brickCorridor?ROOMS.brickCorridor.meta.size[2]:39)+.6,1.4,'[E] 문 열기'),SP_HOTELX=storySpot('hotel_exit',120,0,-(window.SP_MODELS&&SP_MODELS.monoHotel?SP_MODELS.monoHotel.meta.size[2]:50),1.4,'[E] 문 열기');SPOT_NAMES.brick_exit='나가는 문 (벽돌 복도)';SPOT_NAMES.hotel_exit='나가는 문 (흑백 호텔)';
 function hotelDoor(D){const d=D.d;if(d.kind==null){say([{t:'잠겨 있다.'}]);return;}if(D.open)return;D.open=true;D.t=0;D.spot.on=false;snd.door();const i=solids.indexOf(D.sol);if(i>=0)solids.splice(i,1);rebuildSol();}   // 객실 문 열기 (잠긴 방은 대사만)
 function hotelReset(){for(const D of HOTEL.doors||[]){if(D.open&&D.sol)solids.push(D.sol);D.open=false;D.t=0;if(D.spot)D.spot.on=true;for(const n of D.d.leaves||[]){const m=HOTEL.obj[n];if(m)m.rotation.y=0;}}if(HOTEL.doors&&HOTEL.doors.length)rebuildSol();
-  HOTEL.placed=[];HOTEL.carry=null;HOTEL.hid=null;for(const s of HOTEL.spots){s.on=true;if(s.item)hotelPut(s,null);if(s.hide)s.prompt='[E] 숨기';}if(HM.g)hmHome();}
+  HOTEL.placed=[];HOTEL.carry=null;HOTEL.hid=null;HOTEL.woke=false;for(const s of HOTEL.spots){s.on=true;if(s.item)hotelPut(s,null);if(s.hide)s.prompt='[E] 숨기';}if(HM.g)hmHome();}
 function hotelInspect(s){
   // 장기는 한 번에 하나만 들 수 있다 — 접시에 올려놓아야 다음 것을 주울 수 있음 (2026-12-31 사용자 요청: 복도를 왔다 갔다 하게)
   if(s.hdoor){hotelDoor(s.hdoor);return true;}
-  if(s.item){if(HOTEL.carry){say(LINES.hotelHands);return true;}s.on=false;HOTEL.carry=s;play(buf.click,.5);toast(s.nm+'을 집었다',1600);hotelGoal();return true;}
+  if(s.item){if(HOTEL.carry){say(LINES.hotelHands);return true;}if(!HOTEL.woke){HOTEL.woke=true;hmHome();const Lh=SP_MODELS.monoHotel.meta.size[2],far=P.z>HOTEL.oz-Lh/2;HM.z=far?HOTEL.oz-Lh+3:HOTEL.oz-3;HM.dir=far?1:-1;play(buf.roar,.12);} /* 첫 장기: 괴물이 복도의 먼 쪽 끝에 나타나 이쪽으로 오기 시작 */ s.on=false;HOTEL.carry=s;play(buf.click,.5);toast(s.nm+'을 집었다',1600);hotelGoal();return true;}
   if(s.tray){const c=HOTEL.carry,n=HOTEL.placed.length;if(!c){say(n<3?LINES.hotelTray:LINES.hotelFull);return true;}
     const pl=s.tray[n];HOTEL.placed.push(c);HOTEL.carry=null;P.arms=null;hotelPut(c,[pl.x+HOTEL.ox,pl.y,pl.z+HOTEL.oz]);play(buf.click,.7);toast(c.nm+'을 접시에 올렸다 ('+(n+1)+'/3)',1800);hotelGoal();return true;}
   if(s.hide){if(HOTEL.hid===s){HOTEL.hid=null;s.prompt='[E] 숨기';P.x=s.x;P.z=s.z;}else{HOTEL.hid=s;s.prompt='[E] 나오기';}return true;} // 숨기 ↔ 나오기

@@ -92,7 +92,7 @@ namespace Liminal.Demo
             if (tone) { tone.warp = 0; tone.stat = 0; tone.dark = 0; }
             if (sfx) sfx.Static(0);
             if (brick) brick.Clear();
-            if (hotelMonster) { if (s == DemoStage.Hotel) hotelMonster.Home(); else hotelMonster.Off(); }
+            if (hotelMonster) hotelMonster.Off();   // 2026-12-31: 호텔에서도 장기를 하나 줍기 전에는 괴물이 없다 (첫 장기를 집을 때 Home)
             if (endCard) endCard.gameObject.SetActive(false);
             rig.ClearOverride(); world.ResetDoors(); FrontReset();
             foreach (var sp in world.spots)
@@ -162,6 +162,7 @@ namespace Liminal.Demo
             {
                 case SpotKind.Organ:   // 장기는 한 번에 하나만 들 수 있다 — 접시에 올려놓아야 다음 것을 주울 수 있음
                     if (carry != null) { Say(LHotelHands); break; }
+                    if (hotelMonster && !hotelMonster.isActiveAndEnabled) hotelMonster.Home();   // 첫 장기: 이때부터 괴물이 나타남
                     s.on = false; carry = s; if (sfx) sfx.Click();
                     Toast($"{s.label}을 집었다"); HotelGoal();
                     break;

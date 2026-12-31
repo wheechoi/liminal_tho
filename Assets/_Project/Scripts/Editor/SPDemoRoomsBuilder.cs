@@ -530,7 +530,7 @@ namespace Liminal.Editor
                     foreach (var q in meta["zones"])
                     {
                         var r = q["rect"]; var c = q["cam"];
-                        w.zones.Add(new CamZone { name = "흑백 호텔 · " + ((string)q["name"] ?? $"객실 {n + 1}"), label = "흑백 호텔 객실", x0 = ox + F(r[0]), x1 = ox + F(r[2]), z0 = -(oz + F(r[3])), z1 = -(oz + F(r[1])),
+                        w.zones.Add(new CamZone { name = "흑백 호텔 · " + ((string)q["name"] ?? $"객실 {n + 1}"), label = (string)q["name"] ?? "객실", x0 = ox + F(r[0]), x1 = ox + F(r[2]), z0 = -(oz + F(r[3])), z1 = -(oz + F(r[1])),
                                                   pos = P(c["p"]), look = P(c["t"]), fov = F(c["fov"]) });
                         RoomLight(ox + (F(r[0]) + F(r[2])) / 2, 2.1f, oz + (F(r[1]) + F(r[3])) / 2, 7, .7f);
                     }

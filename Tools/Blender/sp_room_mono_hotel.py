@@ -13,14 +13,14 @@ import numpy as np
 import math, sp_organs
 
 W, H = 4.5, 2.7                   # 2026-12-31 사용자 요청: 복도 폭 3.2 → 4.5 (1.4배), 객실 깊이 4.2 → 5.5 (1.3배). 괴물이 다니고 그 옆으로 비켜 갈 자리
-BAY, NB = 5.0, 5                  # 객실 한 칸 길이, 칸 수 (2026-12-31 사용자 요청: 10칸 50m → 5칸 25m)
-L = BAY * NB                      # 25m
+BAY, NB = 5.0, 8                  # 객실 한 칸 길이, 칸 수 (2026-12-31 사용자 요청: 10칸 50m → 5칸 25m → 다시 1.5배 남짓 = 8칸 40m)
+L = BAY * NB                      # 40m
 ALC_W, ALC_D, ALC_H = 1.5, .35, 2.3   # 객실 문이 들어앉은 벽감 (폭·깊이·높이)
 hw = W / 2
 RM_D, RM_W, RM_H, WT = 5.5, 4.6, 2.5, .12       # 객실: 깊이(x)·폭(z)·높이, 벽 두께
 DOOR_HW = .69                     # 열린 객실 문구멍의 반 폭 (2026-12-31 사용자 요청: 0.46 → 1.5배. 닫힌 객실은 0.46 그대로)
 # 들어갈 수 있는 객실 (칸 번호, 어느 쪽 벽) → 그 방의 장기 ('' = 장기 없는 빈 객실). 2026-12-31 사용자 요청: 셋 → 일곱. 나머지 셋은 잠긴 문
-OPEN = {(0, 1): '', (1, -1): 'heart', (1, 1): '', (2, -1): '', (2, 1): 'eye', (3, 1): '', (4, -1): 'liver'}
+OPEN = {(0, 1): '', (1, -1): 'heart', (2, 1): '', (3, -1): '', (4, 1): 'eye', (5, -1): '', (7, -1): 'liver'}
 ROOM_KO = {'heart': '심장 방', 'eye': '눈 방', 'liver': '간 방'}
 DOORS = []                        # 객실 문 전부 (목업·유니티에서 [E] 문 열기): kind = 'heart'|'eye'|'liver'|'' (들어갈 수 있음) / None (잠김)
 def box_arrays(boxes):
@@ -34,15 +34,15 @@ def box_arrays(boxes):
             b = len(V); V += q; N += [n] * 4; C += [col] * 4; T += [(b, b + 1, b + 2), (b, b + 2, b + 3)]
     return V, N, T, C
 def door_leaves(i, s, xo, zc, dh, g):
-    """들어갈 수 있는 객실의 양문 — 닫힌 채로 만든다 (문짝마다 따로, 기준점 = 경첩). 목업·유니티가 경첩을 축으로 방 안쪽으로 90° 돌려 연다 (rot = 돌릴 각도, 라디안)"""
+    """들어갈 수 있는 객실의 문 한 짝 (2026-12-31 사용자 요청: 양문 → 한 짝. 문구멍 폭 그대로 넓은 문) — 닫힌 채로 만든다 (기준점 = 경첩, 문구멍의 -z 쪽). 목업·유니티가 경첩을 축으로 방 안쪽으로 90° 돌려 연다 (rot = 돌릴 각도, 라디안)"""
     names, rots = [], []
-    for k in (-1, 1):
-        hz = zc + k * dh; w = (.95 * g, .94 * g, .90 * g); pn = (.86 * g, .85 * g, .81 * g); dk = (.2 * g, .2 * g, .2 * g)
-        boxes = [(0, 0, 0, s * .05, 2.06, -k * (dh - .004), w)] + [(-s * .012, y0, -k * .1, 0, y1, -k * (dh - .1), pn) for (y0, y1) in ((.2, .95), (1.1, 1.88))] + [(-s * .05, .97, -k * (dh - .13), 0, 1.03, -k * (dh - .07), dk)]
+    for k in (-1,):
+        hz = zc + k * dh; dw = dh * 2; w = (.95 * g, .94 * g, .90 * g); pn = (.86 * g, .85 * g, .81 * g); dk = (.2 * g, .2 * g, .2 * g)
+        boxes = [(-s * .05, 0, 0, 0, 2.06, -k * (dw - .004), w)] + [(-s * .062, y0, -k * .12, -s * .05, y1, -k * (dw - .12), pn) for (y0, y1) in ((.2, .95), (1.1, 1.88))] + [(-s * .1, .97, -k * (dw - .14), s * .05, 1.03, -k * (dw - .08), dk)]   # 문짝은 방 쪽 벽면(xo = 경첩)에 붙어 닫힘 → 180° 돌면 방 안쪽 벽에 납작하게 붙는다
         V, N, T, C = box_arrays(boxes); name = 'hdoor_%d%s%s' % (i, 'L' if s < 0 else 'R', 'a' if k < 0 else 'b')
-        R.material(name, None, kind='basic'); R.mesh(name, [(x + xo, y, z + hz) for (x, y, z) in V], N, T, C, pivot=(xo, 0, hz)); names.append(name); rots.append(round(-s * k * math.pi / 2, 4))
+        R.material(name, None, kind='basic'); R.mesh(name, [(x + xo, y, z + hz) for (x, y, z) in V], N, T, C, pivot=(xo, 0, hz)); names.append(name); rots.append(round(-s * k * math.pi, 4))   # 180°: 활짝 열려 방 안쪽 벽에 붙음 (90°만 열면 방 카메라 앞을 가림)
     return names, rots
-HALL_CABS = [(3, -1)]                                 # 복도 캐비닛 (칸 번호, 어느 쪽 벽) — 칸 사이 벽에 붙음
+HALL_CABS = [(6, 1)]                                 # 복도 캐비닛 (칸 번호, 어느 쪽 벽) — 칸 사이 벽에 붙음
 
 R = Room('monoHotel', '흑백 호텔 복도')
 n = 32; Y, X = np.mgrid[0:n, 0:n]; rng = np.random.default_rng(4)
@@ -134,7 +134,7 @@ for i in range(NB):
         R.flat_y('floor', 0, lo, hi, zb, za, shade=rs); R.flat_y('plain', RM_H, lo, hi, zb, za, shade=rs * .7, col=(.74, .73, .70))
         R.wall_x('wall', xi, zb, zc - dh, 0, RM_H, shade=rs * .8); R.wall_x('wall', xi, zc + dh, za, 0, RM_H, shade=rs * .8); R.wall_x('wall', xi, zc - dh, zc + dh, 2.08, RM_H, shade=rs * .8)
         R.wall_x('wall', xf, zb, za, 0, RM_H, shade=rs * .95); R.wall_z('wall', za, lo, hi, 0, RM_H, shade=rs * .7); R.wall_z('wall', zb, lo, hi, 0, RM_H, shade=rs * .85)
-        ln, lr = door_leaves(i, s, xo, zc, dh, g * 1.15)                                                 # 양문 (닫힌 채. [E]로 열면 방 안쪽으로 접힘)
+        ln, lr = door_leaves(i, s, xi, zc, dh, g * 1.15)                                                 # 문 한 짝 (닫힌 채. [E]로 열면 방 안쪽으로 접힘)
         DOORS.append({'x': round(s * (hw - .35), 2), 'z': round(zc, 2), 'kind': kind, 'leaves': ln, 'rot': lr, 'block': [round(min(xo - s * .3, xi + s * .5), 2), round(zc - dh, 2), round(max(xo - s * .3, xi + s * .5), 2), round(zc + dh, 2)]})
         R.rb('plain', xf, 0, zc - .75, xf - s * 2.0, .32, zc + .75, .02, col=(.34, .33, .32), shade=rs)   # 침대: 틀
         R.rb('plain', xf - s * .05, .30, zc - .72, xf - s * 1.98, .52, zc + .72, .06, 3, col=(.9, .9, .87), shade=rs)   # 매트리스
@@ -150,7 +150,7 @@ for i in range(NB):
         cz = za - .02; cx = (xi + xf) / 2 - s * .6                                                        # 옷장 (숨는 곳): 방 옆벽에 붙음
         cabinet(cx, cz, -1, along='x', shade=rs); hides.append({'x': round(cx, 2), 'z': round(cz - .9, 2), 'r': 1.1, 'ix': round(cx, 2), 'iz': round(cz - .3, 2)})
         walks += [[min(s * (hw - .4), xi + s * .4), zc - (dh - .1), max(s * (hw - .4), xi + s * .4), zc + (dh - .1)], [lo + .25, zb + .25, hi - .25, za - .25]]
-        zones.append({'name': ROOM_KO.get(kind) or '객실 %d' % (len([z for z in zones if z['name'].startswith('객실')]) + 1), 'rect': [lo, zb, hi, za], 'cam': {'p': [round(xi + s * .4, 2), 2.3, round(zc - 2.0, 2)], 't': [round(xf - s * .9, 2), .5, round(zc + .4, 2)], 'fov': 76}})   # 문 옆 구석 높은 곳에서 침대·협탁(장기)·옷장을 한 화면에
+        zones.append({'name': '객실 %d' % (len(zones) + 1), 'rect': [lo, zb, hi, za], 'cam': {'p': [round(xi + s * .4, 2), 2.3, round(zc - 2.0, 2)], 't': [round(xf - s * .9, 2), .5, round(zc + .4, 2)], 'fov': 76}})   # 문 옆 구석 높은 곳에서 침대·협탁(장기)·옷장을 한 화면에
         r4 = lambda x0, z0, x1, z1: [round(min(x0, x1), 2), round(min(z0, z1), 2), round(max(x0, x1), 2), round(max(z0, z1), 2)]
         solids += [r4(xf, zc - .9, xf - s * 2.15, zc + .9), r4(tx - .4, tz - .4, tx + .4, tz + .4), r4(cx - .65, cz, cx + .65, cz - .7)]   # 침대·협탁·옷장은 못 지나감
     s = -1 if i % 2 else 1; zp = z0 - .55; x = s * hw; g = glow(zp) * 1.3                                 # 칸 사이 벽의 액자 (좌우 번갈아)
