@@ -4,6 +4,8 @@
 #   · 허리: 가슴은 앞을 보는데 골반은 뒤로 돌아가 있다 (가운 앞섶 사이로 쥐어짠 셔츠 허리와 바지 엉덩이가 보임) → 다리가 뒤로 걷는다
 #   · 팔: 팔꿈치 아래에 마디가 하나 더 있다 (아래팔이 두 번 꺾임). 손은 크고 손가락이 길다
 #   · 다리: 정강이가 한 번 더 꺾여 있다. 목: 길고, 비틀린 채 머리가 기울어 있다
+#   · 얼굴 (2026-12-31 사용자 요청: 동그라미를 붙여 놓은 느낌 → 다시 빚음): 한 덩어리를 깎아 눈구멍·눈썹뼈·광대·꺼진 볼·벌어진 입을 내고, 눈알은 눈구멍 속에, 아래턱은 따로 움직이는 조각(jaw)
+#   · 길게 빼는 목 (같은 날): 목 마디 조각 neckS0~7 (목업 전용). 평소에는 숨기고, 객실 안으로 얼굴을 들이밀 때 목업이 마디를 줄줄이 이어 늘인다 (meta.rope)
 # 만드는 법: 마디(관절로 나눈 조각)마다 '휘는 대롱'을 쌓는다 — 대롱 겉에 나선 주름·꺾인 자리의 접힌 주름을 넣고, 주름 골은 어둡게 칠한다.
 #   조각은 관절 자리(pivot)를 기준점으로 따로 내보내고, 목업·유니티가 관절을 돌려 걷게 한다 (meta.parts = 뼈대, meta.base = 기본 자세).
 # 좌표: 목업 기준 (y가 위, 앞 = +z). 바닥 가운데 = (0,0,0).
@@ -104,6 +106,28 @@ def ell(part, c, r, col, rot=None, n=8, seg=12, rough=0.0, seed=1.0, shade=None)
             a, b = i * seg + j, i * seg + (j + 1) % seg; tris += [(a, b, b + seg), (a, b + seg, a + seg)]
     part.add(verts, cols, tris, c)
 
+def sculpt(part, c, r, col, feats=(), n=24, seg=36, rough=0.0, seed=1.0, rot=None, colf=None, keep=None, tint=(.30, .19, .18)):
+    """깎은 덩어리 (얼굴·턱·머리카락): 타원체에서 시작해 feats = (방향, 넓이(라디안), 깊이(반지름 배율), 어둡기)마다 볼록·오목을 준다.
+    colf(u) → 밝기 배율. keep(u) → 거짓인 꼭짓점이 낀 면은 뺀다 (들쭉날쭉한 가장자리). 오목한 데는 tint 색으로 물들고 어두워진다"""
+    c = V(c); Fs = [(V(d).normalized(), w, h, dk) for d, w, h, dk in feats]; verts, cols, ok = [], [], []
+    for i in range(n + 1):
+        ph = math.pi * i / n
+        for j in range(seg):
+            a = TAU * j / seg; u = V((math.sin(ph) * math.cos(a), -math.cos(ph), math.sin(ph) * math.sin(a)))
+            k = 1 + rough * noise.noise(u * 2.3 + V((seed, seed * 2, seed * 3))); dk = 0.0
+            for d, w, h, dd in Fs:
+                g = math.exp(-(math.acos(max(-1.0, min(1.0, u.dot(d)))) / w) ** 2); k += h * g; dk += dd * g
+            q = V((u.x * r[0] * k, u.y * r[1] * k, u.z * r[2] * k)); q = rot @ q if rot else q
+            dk = max(0.0, min(1.0, dk)); sh = colf(u) if colf else 1.0
+            verts.append(c + q); cols.append(tuple((col[m] + (tint[m] - col[m]) * dk) * sh * (1 - .5 * dk) for m in range(3))); ok.append(keep(u) if keep else True)
+    tris = []
+    for i in range(n):
+        for j in range(seg):
+            a, b = i * seg + j, i * seg + (j + 1) % seg
+            for t in ((a, b, b + seg), (a, b + seg, a + seg)):
+                if all(ok[x] for x in t): tris.append(t)
+    part.add(verts, cols, tris, c)
+
 def box(part, c, h, col, rot=None):
     c = V(c); verts = []
     for sx in (-1, 1):
@@ -119,7 +143,7 @@ RX = lambda a: Matrix.Rotation(a, 3, 'X'); RY = lambda a: Matrix.Rotation(a, 3, 
 body = Part('body', None, (0, 1.14, 0))                 # 몸 전체 (흔들림·주저앉음)
 hips = Part('hips', 'body', (0, 1.12, 0))               # 골반: 가슴과 반대로 돌아가 있다 (기본 자세에서 150°)
 chest = Part('chest', 'body', (0, 1.20, 0))
-neck = Part('neck', 'chest', (0, 1.75, -.02)); head = Part('head', 'neck', (-.005, 1.935, .05))
+neck = Part('neck', 'chest', (0, 1.75, -.02)); head = Part('head', 'neck', (-.005, 1.935, .05)); jaw = Part('jaw', 'head', (-.005, 1.992, .068))   # 턱: 귀밑을 축으로 벌어짐
 tailB = Part('tailB', 'chest', (0, 1.36, -.1)); tailL = Part('tailL', 'chest', (.13, 1.36, .05)); tailR = Part('tailR', 'chest', (-.13, 1.36, .05))
 
 # ---- 골반: 바지 엉덩이 + 허리띠 + 쥐어짠 셔츠 허리 (아래 반) ----
@@ -173,23 +197,64 @@ box(tailL, (.2, 1.0, .09), (.006, .07, .05), (.84, .84, .82), RY(-.6)); box(tail
 tube(neck, [(0, 1.74, -.02), (.018, 1.83, .012), (-.005, 1.935, .05)], [.04, .031, .034], SKIN, seg=12, lobes=4, twist=1.7, amp=.34, kinks=(.5,), kamp=.2, seed=60)
 ell(neck, (.0, 1.845, .048), (.014, .02, .014), SKIN, seed=61)                                                               # 목젖
 
-# ---- 머리: 길쭉한 얼굴, 퀭하게 뜬 눈, 벌어진 입과 이빨, 짧은 검은 머리 ----
-C = V((-.005, 2.035, .075))
-ell(head, C, (.076, .118, .094), SKIN, n=12, seg=18, rough=.05, seed=62, shade=lambda u: .88 + .12 * u.y)
-ell(head, C + V((0, -.098, .028)), (.046, .058, .056), SKIN, seed=63, shade=lambda u: .84)                                      # 아래턱 (벌어져 처짐)
+# ---- 머리 (2026-12-31 다시 빚음): 살이 빠져 뼈가 드러난 길쭉한 얼굴 — 깊은 눈구멍 속의 퀭한 눈, 솟은 눈썹뼈·광대, 꺼진 볼, 벌어져 처진 턱과 이빨 ----
+C = V((-.005, 2.035, .075)); EYE_RIM, IRIS, GUM = (.44, .31, .29), (.46, .48, .47), (.27, .16, .15)
+FACE = [((0, -.66, .75), .25, -.42, 1.0),                 # 벌어진 입 속
+        ((0, .34, .94), .12, .04, 0), ((0, .72, .68), .5, .035, 0),   # 미간 · 튀어나온 이마
+        ((0, -.38, .93), .16, .05, 0),                    # 인중·윗입술 둔덕 (윗니가 박힌 자리)
+        ((0, -1, .1), .5, -.22, .35)]                     # 머리 밑 (턱이 따로 달림)
 for sx in (-1, 1):
-    ell(head, C + V((sx * .033, .014, .072)), (.031, .036, .02), (.13, .07, .07))                                             # 퀭한 눈두덩
-    ell(head, C + V((sx * .033, .016, .08)), (.019, .0195, .016), WHITE)                                                     # 흰자 (크게 뜸)
-    ell(head, C + V((sx * .031, .015, .0945)), (.0048, .0048, .003), (.02, .02, .02))                                           # 점 같은 눈동자
-    ell(head, C + V((sx * .08, -.005, -.005)), (.012, .03, .02), SKIN)                                                      # 귀
-    ell(head, C + V((sx * .046, -.045, .056)), (.02, .04, .02), (.42, .33, .3))                                             # 꺼진 볼
-ell(head, C + V((0, -.012, .094)), (.012, .026, .016), SKIN, shade=lambda u: 1.05)                                           # 코
-ell(head, C + V((0, -.082, .074)), (.03, .044, .024), DARK)                                                                 # 벌린 입
-for i in range(6):
-    x = -.025 + i * .01
-    box(head, C + V((x, -.052, .094 - abs(x) * .3)), (.0038, .008 + .003 * (i % 2), .004), TEETH); box(head, C + V((x, -.114, .084 - abs(x) * .3)), (.0038, .007, .004), TEETH)
-ell(head, C + V((0, .038, -.012)), (.081, .088, .099), HAIR, n=10, seg=16, rough=.05, seed=64)                                # 머리카락 (짧은 바가지 머리)
-ell(head, C + V((0, .078, .055)), (.07, .022, .036), HAIR, seed=65)                                                          # 앞머리
+    FACE += [((sx * .40, .10, .9), .22, -.34, .9),        # 눈구멍 (깊게)
+             ((sx * .40, -.12, .9), .1, -.03, .4),        # 눈 밑 그늘
+             ((sx * .36, .37, .86), .16, .12, 0),         # 눈썹뼈
+             ((sx * .95, .15, .3), .32, -.09, .12),       # 관자놀이
+             ((sx * .68, -.12, .72), .18, .11, 0),        # 광대
+             ((sx * .58, -.48, .66), .27, -.17, .38),     # 꺼진 볼
+             ((sx * .24, -.36, .9), .08, -.03, .3)]       # 팔자 주름
+def face_shade(u):
+    s = (.86 + .14 * u.y) * (1 + .1 * noise.noise(u * 5.3 + V((3, 7, 1)))) * (1 + .05 * noise.noise(u * 17 + V((9, 2, 4))))   # 얼룩덜룩한 살빛
+    if u.z > .5 and .36 < u.y < .78: s *= 1 - .16 * max(0.0, math.sin(u.y * 62)) ** 6 * min(1.0, (u.z - .5) * 5)   # 이마의 가로 주름
+    return s
+sculpt(head, C, (.076, .118, .094), SKIN, FACE, n=60, seg=88, rough=.03, seed=62, colf=face_shade)
+for sx, (gx, gy) in ((-1, (.45, .3)), (1, (.25, -.35))):                                                                    # 두 눈이 서로 다른 데를 본다
+    ec = C + V((sx * .031, .012, .0545)); gd = V((gx, gy, 1)).normalized(); er = .0185
+    ell(head, ec, (er, er, er), WHITE, n=10, seg=16, shade=lambda u: .62 + .38 * max(0.0, u.z))                                 # 눈알 (눈구멍 속에 들어앉음)
+    ell(head, ec + gd * (er - .0012), (.0056, .0056, .0022), IRIS, seg=10, rot=RY(math.atan2(gd.x, gd.z)))                      # 흐린 홍채
+    ell(head, ec + gd * (er + .0004), (.0021, .0021, .0012), (.02, .02, .02), seg=8, rot=RY(math.atan2(gd.x, gd.z)))            # 바늘구멍 같은 눈동자
+    ring = [ec + V((.0196 * math.cos(TAU * k / 12), .017 * math.sin(TAU * k / 12) + .0005, .0105 - .0035 * abs(math.cos(TAU * k / 12)))) for k in range(13)]
+    tube(head, ring, [.0028] * 13, EYE_RIM, seg=6, lobes=0, amp=0, valley=0, cap=(False, False), seed=66 + sx, dense=.004)   # 눈꺼풀 테 (뒤집힌 듯 부음)
+    ell(head, C + V((sx * .0795, -.004, -.006)), (.008, .031, .019), SKIN, rot=RY(sx * .35), seg=10)                        # 귀
+    ell(head, C + V((sx * .0845, -.006, -.003)), (.004, .017, .009), (.26, .18, .17), rot=RY(sx * .35), seg=8)              # 귓구멍
+    ell(head, C + V((sx * .0082, -.031, .0975)), (.0052, .006, .0066), SKIN, seg=10)                                        # 콧방울
+    ell(head, C + V((sx * .0052, -.0365, .0995)), (.0032, .0024, .0038), (.09, .05, .05), seg=8)                            # 콧구멍
+ell(head, C + V((0, .0, .0925)), (.0082, .037, .0115), SKIN, rot=RX(-.3), n=10, seg=12, shade=lambda u: .92 + .12 * u.z)     # 콧대 (가늘게 솟음, 아래로 갈수록 나옴)
+ell(head, C + V((0, -.029, .1035)), (.0082, .0078, .0092), SKIN, n=8, seg=12)                                               # 코끝
+for i in range(9):                                                                                                          # 윗니: 가늘고 들쭉날쭉, 군데군데 빠짐
+    if i in (2, 6): continue
+    a = (i - 4) * .25; tx, tz = .0235 * math.sin(a), .053 + .027 * math.cos(a); ln = .006 + .0035 * ((i * 7) % 3) / 2
+    box(head, C + V((tx, -.049, tz)), (.0042, .0035, .004), GUM, RY(a)); box(head, C + V((tx, -.0525 - ln, tz + .0005)), (.0028 - .0005 * (i % 2), ln, .0026), tuple(c * (.8 + .1 * (i % 3)) for c in TEETH), RY(a) @ RZ(.12 * math.sin(i * 2.1)))
+sculpt(head, C + V((0, .028, -.013)), (.0835, .099, .1005), (.085, .075, .07), n=18, seg=44, rough=.04, seed=64,              # 머리카락: 기름져 달라붙은 바가지 머리, 가장자리가 들쭉날쭉
+       colf=lambda u: .55 + .9 * (.5 + .5 * math.sin(math.atan2(u.x, u.z) * 46 + u.y * 5)) ** 2,
+       keep=lambda u: u.y > ((.36 * max(0.0, math.cos(math.atan2(u.x, u.z))) ** 1.5 - .1) if u.z > 0 else (-.1 + .28 * math.cos(math.atan2(u.x, u.z)))) + .07 * math.sin(math.atan2(u.x, u.z) * 9 + 1) + .04 * math.sin(math.atan2(u.x, u.z) * 23))
+for i, (hx, ln) in enumerate(((-.04, .034), (-.012, .05), (.026, .042))):                                                   # 이마에 붙은 가는 머리카락 가닥
+    tube(head, [C + V((hx, .09, .064)), C + V((hx + .004, .09 - ln * .5, .0915)), C + V((hx + .002, .09 - ln, .096 - ln * .04))], [.0022, .0016, .0008], (.08, .07, .07), seg=5, lobes=0, amp=0, valley=0, seed=68 + i, dense=.006)
+# ---- 턱 (따로 움직임): 벌어져 한쪽으로 처져 있다. 속은 어둡고, 아랫니가 호를 따라 남아 있다 ----
+CJ = C + V((0, -.099, .026))
+sculpt(jaw, CJ, (.054, .04, .063), SKIN, [((0, 1, .3), .8, -.5, .95), ((0, -.4, .92), .3, .16, 0), ((0, -.9, -.4), .5, -.15, .2)], n=22, seg=36, rough=.04, seed=63,
+       colf=lambda u: (.78 + .1 * u.z) * (1 + .1 * noise.noise(u * 5.3 + V((5, 1, 8)))))
+ell(jaw, CJ + V((0, .004, .012)), (.02, .009, .028), (.27, .15, .14), seg=10)                                               # 혀
+for i in range(8):
+    if i == 5: continue
+    a = (i - 3.5) * .27; tx, tz = .0235 * math.sin(a), .02 + .0265 * math.cos(a); ln = .005 + .003 * ((i * 5) % 3) / 2
+    box(jaw, CJ + V((tx, .021, tz)), (.004, .0035, .004), GUM, RY(a)); box(jaw, CJ + V((tx, .0245 + ln, tz)), (.0027, ln, .0025), tuple(c * (.78 + .1 * (i % 3)) for c in TEETH), RY(a) @ RZ(.14 * math.sin(i * 1.7)))
+
+
+# ---- 길게 빼는 목 마디 (목업 전용): 기준점에서 +y로 SEG_L만큼 뻗는 대롱. 마디마다 비틀린 주름 + 양 끝에 불거진 목뼈 ----
+SEG_N, SEG_L = 8, .41; HP = V((-.005, 1.935, .05))
+for i in range(SEG_N):
+    sg = Part('neckS%d' % i, 'neck', HP)
+    tube(sg, [HP, HP + V((.012 * (-1) ** i, SEG_L * .5, .01)), HP + V((0, SEG_L, 0))], [.035, .029, .035], SKIN, seg=12, lobes=4, twist=1.5 * (-1) ** i, amp=.32, kinks=(.5,), kamp=.22, seed=100 + i * 3)
+    for y in (0, SEG_L): ell(sg, HP + V((0, y, -.012)), (.037, .03, .034), SKIN, seed=101 + i, shade=lambda u: .95)
 
 # ---- 팔: 위팔(가운 소매) → 아래팔 1(소매, 가운데서 꺾임) → 아래팔 2(소매 밖의 마른 팔: 마디가 하나 더) → 큰 손 ----
 for sx, nm in ((1, 'L'), (-1, 'R')):
@@ -213,7 +278,7 @@ for sx, nm in ((1, 'L'), (-1, 'R')):
     tube(hd, [tb, tb + V((-sx * .045, -.04, .02)), tb + V((-sx * .06, -.1, .03))], [.014, .012, .007], SKIN, seg=6, lobes=0, amp=0, kinks=(.5,), kamp=.3, seed=90 + sx, dense=.012)
 
 # ================= 기본 자세 (라디안, three.js 회전 순서 XYZ). 걷는 움직임은 이 자세에 보탠다 =================
-BASE = {'body': [0, 0, 0], 'chest': [.36, .08, .05], 'hips': [-.06, 2.62, .04], 'neck': [.2, .22, -.14], 'head': [-.42, .28, .42],
+BASE = {'body': [0, 0, 0], 'chest': [.36, .08, .05], 'hips': [-.06, 2.62, .04], 'neck': [.2, .22, -.14], 'head': [-.42, .28, .42], 'jaw': [.27, .05, .09],
         'tailB': [-.34, 0, 0], 'tailL': [-.36, 0, 0], 'tailR': [-.36, 0, 0],
         'upperArmL': [.3, 0, .3], 'fore1L': [-.95, 0, -.28], 'fore2L': [.75, .3, .42], 'handL': [-.5, 0, .3],
         'upperArmR': [-.22, 0, -.26], 'fore1R': [.62, 0, .16], 'fore2R': [-1.05, -.3, -.3], 'handR': [.45, 0, -.42],
@@ -236,7 +301,15 @@ def normals(p):
     return [n.normalized() if n.length > 1e-12 else V((0, 1, 0)) for n in N]
 
 # 키 확인 (기본 자세로 섰을 때)
-WM = world_mats(BASE); top = max((WM[n][0] @ (q - PARTS[n].pivot) + WM[n][1]).y for n in ORDER for q in PARTS[n].v); low = min((WM[n][0] @ (q - PARTS[n].pivot) + WM[n][1]).y for n in ORDER for q in PARTS[n].v)
+ROPE = [n for n in ORDER if n.startswith('neckS')]; SOLID = [n for n in ORDER if n not in ROPE]            # ROPE = 길게 빼는 목 마디 (평소에는 안 보임)
+def rope_mats(WMx, bends, look):
+    """긴 목 자세: 목 끝에서부터 마디를 줄줄이 잇고(bends = 마디마다 [rx, rz]로 꺾음) 그 끝에 머리·턱을 붙인다"""
+    Rc, pc = WMx['neck'][0], WMx['head'][1].copy()
+    for nm, (bx_, bz_) in zip(ROPE, bends):
+        Rc = Rc @ RX(bx_) @ RZ(bz_); WMx[nm] = (Rc, pc.copy()); pc = pc + Rc @ V((0, SEG_L, 0))
+    Rh = Rc @ RX(look[0]) @ RY(look[1]) @ RZ(look[2]); WMx['head'] = (Rh, pc); jb = BASE['jaw']
+    WMx['jaw'] = (Rh @ RX(jb[0]) @ RY(jb[1]) @ RZ(jb[2]), pc + Rh @ (PARTS['jaw'].pivot - PARTS['head'].pivot))
+WM = world_mats(BASE); top = max((WM[n][0] @ (q - PARTS[n].pivot) + WM[n][1]).y for n in SOLID for q in PARTS[n].v); low = min((WM[n][0] @ (q - PARTS[n].pivot) + WM[n][1]).y for n in SOLID for q in PARTS[n].v)
 print('HEIGHT top %.3f low %.3f verts %d tris %d' % (top, low, sum(len(PARTS[n].v) for n in ORDER), sum(len(PARTS[n].t) for n in ORDER)))
 
 # ================= 내보내기 (목업) =================
@@ -251,7 +324,8 @@ for nm in ORDER:
                  'c': e(bytes([max(0, min(255, round(c * 255))) for q in p.c for c in q])),
                  'i': e(struct.pack('<%d%s' % (len(p.t) * 3, 'I' if big else 'H'), *[i for t in p.t for i in t]))})
 meta = {'height': round(top - low, 3), 'drop': round(-low, 3),                       # drop: 기본 자세에서 발바닥이 바닥에 닿게 몸을 내릴 높이(음수면 올림)
-        'parts': [{'n': n, 'parent': PARTS[n].parent, 'pivot': [round(c, 4) for c in PARTS[n].pivot]} for n in ORDER], 'base': BASE}
+        'parts': [{'n': n, 'parent': PARTS[n].parent, 'pivot': [round(c, 4) for c in PARTS[n].pivot]} for n in ORDER], 'base': BASE,
+        'rope': {'segs': ROPE, 'len': SEG_L}}                                    # 길게 빼는 목: 마디 조각 이름(기준점에서 +y로 len만큼 뻗음). 평소에는 숨기고, 늘일 때 세계 좌표에 줄줄이 놓는다
 os.makedirs(MODELS, exist_ok=True); out = os.path.join(MODELS, 'sp_hotel_monster.js')
 with open(out, 'w', encoding='utf-8') as f:
     f.write('// 자동 생성 파일 — 손으로 고치지 말 것. 만든 곳: Tools/Blender/sp_hotel_monster.py (블렌더)\n')
@@ -261,12 +335,13 @@ print('EXPORT', out, os.path.getsize(out))
 
 # ================= 블렌더 물체 (미리보기·FBX) =================
 B = lambda q: V((q.x, -q.z, q.y))
-def build_objects(pose, posed=True):
+def build_objects(pose, posed=True, rope=None):
     for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
     mat = bpy.data.materials.new('SP_HotelMonster'); mat.use_nodes = True; nt = mat.node_tree; bs = nt.nodes.get('Principled BSDF')
     vc = nt.nodes.new('ShaderNodeVertexColor'); vc.layer_name = 'Col'; nt.links.new(vc.outputs['Color'], bs.inputs['Base Color']); bs.inputs['Roughness'].default_value = .9
     WMx = world_mats(pose); obs = {}
-    for nm in ORDER:
+    if rope: rope_mats(WMx, *rope)
+    for nm in (ORDER if rope else SOLID):
         p = PARTS[nm]; Rw, tw = WMx[nm]; me = bpy.data.meshes.new(nm)
         vs = [B(Rw @ (q - p.pivot) + tw) for q in p.v] if posed else [B(q - p.pivot) for q in p.v]
         me.from_pydata(vs, [], p.t)
@@ -279,8 +354,8 @@ def build_objects(pose, posed=True):
 
 if PREVIEW:
     sc = bpy.context.scene
-    def shot(name, pose, cams):
-        build_objects(pose)
+    def shot(name, pose, cams, rope=None):
+        build_objects(pose, rope=rope)
         # 문틀(객실 문 0.92 × 2.08)과 소희 키(1.45m) 막대 — 크기 비교용
         for (x0, x1, y0, y1, z) in ((-.5, -.46, 0, 2.12, -.5), (.46, .5, 0, 2.12, -.5), (-.5, .5, 2.08, 2.12, -.5), (.95, 1.0, 0, 1.45, 0)):
             bpy.ops.mesh.primitive_cube_add(size=1, location=B(V(((x0 + x1) / 2, (y0 + y1) / 2, z)))); bpy.context.object.scale = (x1 - x0, .04, y1 - y0)
@@ -296,7 +371,12 @@ if PREVIEW:
             cam.location = B(V(p)); cam.rotation_euler = (B(V(t)) - B(V(p))).to_track_quat('-Z', 'Y').to_euler(); cam.data.angle = math.radians(fov)
             sc.render.filepath = os.path.join(PREVIEW, 'monster_%s_%s.png' % (name, cn)); bpy.ops.render.render(write_still=True)
     os.makedirs(PREVIEW, exist_ok=True)
-    shot('base', BASE, {'front': ((1.2, 1.3, 3.4), (0, 1.05, 0), 36), 'back': ((-1.4, 1.4, -3.3), (0, 1.05, 0), 36), 'side': ((3.5, 1.2, .3), (0, 1.05, 0), 36), 'face': ((.25, 1.9, 1.0), (0, 1.85, .1), 40)})
+    hw_ = WM['head']; hc = hw_[0] @ (C - PARTS['head'].pivot) + hw_[1]; fz = hw_[0] @ V((0, 0, 1)); fx = hw_[0] @ V((1, 0, 0))   # 기본 자세의 머리 가운데·앞·옆
+    shot('base', BASE, {'front': ((1.2, 1.3, 3.4), (0, 1.05, 0), 36), 'back': ((-1.4, 1.4, -3.3), (0, 1.05, 0), 36), 'side': ((3.5, 1.2, .3), (0, 1.05, 0), 36),
+                        'face': (tuple(hc + fz * .62), tuple(hc), 32), 'face34': (tuple(hc + fz * .5 + fx * .36), tuple(hc), 32), 'faceside': (tuple(hc + fx * .62 + fz * .08), tuple(hc), 32)})
+    lean = dict(BASE); lean['chest'] = [1.05, 0, 0]; lean['neck'] = [.45, 0, 0]
+    shot('longneck', lean, {'side': ((7.5, 1.6, 2.2), (0, 1.3, 2.2), 44), 'front': ((1.3, 1.5, 6.2), (0, 1.25, 3.2), 30)},
+         rope=([[.12, .05], [.1, -.12], [.05, -.14], [-.08, .1], [-.12, .16], [-.05, .12], [.1, -.1], [.14, -.14]], [-1.35, .25, .1]))
     shot('neutral', {}, {'front': ((.6, 1.2, 3.6), (0, 1.05, 0), 36)})
     print('PREVIEW', PREVIEW)
 
@@ -305,7 +385,7 @@ if '--fbx' in ARGV:
     #   유니티 재질은 조명 없는 꼭짓점 색(Liminal/RoomUnlit)이라, 위·앞에서 비추는 빛의 밝기를 색에 미리 칠해 둔다. 색 값은 화면에 보일 값 그대로.
     for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
     Lg = V((.28, .8, .53)).normalized(); mat = bpy.data.materials.new('monster')
-    for nm in ORDER:
+    for nm in SOLID:                                                             # 긴 목 마디는 유니티에 아직 안 넣음 (목업 전용)
         q = PARTS[nm]
         if not q.v: continue
         N = normals(q); me = bpy.data.meshes.new(nm); me.from_pydata([B(x) for x in q.v], [], q.t)
@@ -316,5 +396,5 @@ if '--fbx' in ARGV:
     bpy.ops.export_scene.fbx(filepath=os.path.join(dst, 'SP_HotelMonster.fbx'), object_types={'MESH'}, apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True,
                              colors_type='LINEAR', mesh_smooth_type='OFF', bake_anim=False, path_mode='STRIP')
     with open(os.path.join(dst, 'SP_HotelMonster.json'), 'w', encoding='utf-8') as f:
-        json.dump({'height': meta['height'], 'drop': meta['drop'], 'parts': meta['parts'], 'base': [{'n': k, 'r': v} for k, v in BASE.items()]}, f, ensure_ascii=False, indent=1)
+        json.dump({'height': meta['height'], 'drop': meta['drop'], 'parts': [q for q in meta['parts'] if q['n'] in SOLID], 'base': [{'n': k, 'r': v} for k, v in BASE.items()]}, f, ensure_ascii=False, indent=1)
     print('FBX', os.path.join(dst, 'SP_HotelMonster.fbx'))

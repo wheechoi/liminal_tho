@@ -526,7 +526,9 @@ namespace Liminal.Editor
                     for (int i = 0; i * 10 < hL - .5f; i++)
                     {
                         float za = -i * 10;
-                        Zone($"흑백 호텔 · 복도 {i + 1}", "흑백 호텔 복도", -hx, hx, za, Mathf.Max(za - 10, -hL), new[] { hcx, 2.3f, Mathf.Min(za + 2.4f, -.3f) }, new[] { -.3f, 1.1f, za - 6 }, 68);
+                        var cc = meta["corCams"] is JArray ca && i < ca.Count ? ca[i] : null;   // 2026-12-31: 사용자가 목업에서 잡은 복도 카메라 (모델 json에 적혀 있음). 없으면 전처럼 계산
+                        if (cc != null) Zone($"흑백 호텔 · 복도 {i + 1}", "흑백 호텔 복도", -hx, hx, za, Mathf.Max(za - 10, -hL), new[] { F(cc["p"][0]), F(cc["p"][1]), F(cc["p"][2]) }, new[] { F(cc["t"][0]), F(cc["t"][1]), F(cc["t"][2]) }, F(cc["fov"]));
+                        else Zone($"흑백 호텔 · 복도 {i + 1}", "흑백 호텔 복도", -hx, hx, za, Mathf.Max(za - 10, -hL), new[] { hcx, 2.3f, Mathf.Min(za + 2.4f, -.3f) }, new[] { -.3f, 1.1f, za - 6 }, 68);
                         RoomLight(ox, 2.3f, oz + za - 5, 9, .8f);
                     }
                     string[] organ = { "심장", "눈", "간" };

@@ -10,7 +10,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sp_room_common import Room
 import sp_furniture as F
 import numpy as np
-import math, sp_organs
+import math, random, sp_organs
+from mathutils import Vector
 
 W, H = 4.5, 2.7                   # 2026-12-31 사용자 요청: 복도 폭 3.2 → 4.5 (1.4배), 객실 깊이 4.2 → 5.5 (1.3배). 괴물이 다니고 그 옆으로 비켜 갈 자리
 BAY, NB = 5.0, 8                  # 객실 한 칸 길이, 칸 수 (2026-12-31 사용자 요청: 10칸 50m → 5칸 25m → 다시 1.5배 남짓 = 8칸 40m)
@@ -22,6 +23,15 @@ DOOR_HW = .69                     # 열린 객실 문구멍의 반 폭 (2026-12-
 # 들어갈 수 있는 객실 (칸 번호, 어느 쪽 벽) → 그 방의 장기 ('' = 장기 없는 빈 객실). 2026-12-31 사용자 요청: 셋 → 일곱. 나머지 셋은 잠긴 문
 OPEN = {(0, 1): '', (1, -1): 'heart', (2, 1): '', (3, -1): '', (4, 1): 'eye', (5, -1): '', (7, -1): 'liver'}
 ROOM_KO = {'heart': '심장 방', 'eye': '눈 방', 'liver': '간 방'}
+# 카메라 (2026-12-31 사용자가 목업에서 잡은 구도를 확정. 방 모듈 좌표 = 목업 좌표에서 x-120, z+1)
+#   객실: 방 번호 순서. 방 안쪽 구석 높은 데서 문 쪽을 돌아본다 (2번 방만 반대쪽 구석)
+ROOM_CAMS = [{'p': [8.06, 2.13, -4.51], 't': [5.47, -.97, -1.58], 'fov': 76}, {'p': [-7.99, 2.13, -5.37], 't': [-5.45, -1.05, -8.27], 'fov': 76},
+             {'p': [7.89, 2.39, -14.54], 't': [5.65, -1.05, -11.7], 'fov': 76}, {'p': [-8.05, 2.3, -19.54], 't': [-4.87, -.98, -17.51], 'fov': 76},
+             {'p': [7.81, 2.05, -24.68], 't': [5.58, -.96, -21.37], 'fov': 76}, {'p': [-8.01, 2.01, -29.53], 't': [-5.02, -1.1, -27.0], 'fov': 76},
+             {'p': [-7.87, 2.3, -39.74], 't': [-5.08, -.96, -37.18], 'fov': 76}]
+#   복도: 10m 구역마다 (목업·유니티가 meta.corCams[i]를 씀. 없는 구역은 전처럼 계산)
+COR_CAMS = [{'p': [.17, 2.3, -.29], 't': [.05, .29, -4.86], 'fov': 92}, {'p': [.08, 2.3, -9.58], 't': [.02, .95, -14.4], 'fov': 77},
+            {'p': [-.01, 2.47, -19.01], 't': [.02, .61, -23.66], 'fov': 68}, {'p': [-.01, 2.3, -27.52], 't': [-.18, 1.48, -32.45], 'fov': 68}]
 DOORS = []                        # 객실 문 전부 (목업·유니티에서 [E] 문 열기): kind = 'heart'|'eye'|'liver'|'' (들어갈 수 있음) / None (잠김)
 def box_arrays(boxes):
     """각진 상자들 [(x0,y0,z0,x1,y1,z1,색)] → 꼭짓점·법선·세모·색"""
@@ -88,6 +98,22 @@ def cabinet(x, z, s, along='z', shade=1.0):
         for dx in (-.09, .09): R.rb('plain', x + dx - .014, .9, z + s * .55, x + dx + .014, 1.08, z + s * .585, .012, col=knob, shade=shade)
         for yy in (1.55, 1.63, 1.71): bx('plain', x - .4, yy, z + s * .55, x + .4, yy + .03, z + s * .558, col=line, shade=shade)
 
+def drawer(n, x, z, s, shade):
+    """문 근처 서랍장 (폭 .9·깊이 .45·높이 .8). (x, z) = 벽에 붙는 뒷면 가운데, s = 방 안쪽을 향하는 방향(z, ±1).
+    맨 위 서랍은 따로 떼어 낸 조각 hdraw_<n> (기준점 = 앞판 가운데 밑) — 목업·유니티가 [E] 서랍 열기에서 앞으로 미끄러뜨린다. → 조각 이름"""
+    body, top, front, knob = (.36, .35, .34), (.29, .28, .27), (.47, .46, .44), (.82, .81, .76)
+    R.rb('plain', x - .45, 0, z, x + .45, .8, z + s * .45, .02, col=body, shade=shade)
+    R.rb('plain', x - .47, .8, z, x + .47, .83, z + s * .47, .008, col=top, shade=shade)                                  # 상판
+    for (y0, y1) in ((.06, .28), (.3, .52)):                                                                             # 아래 서랍 둘 (붙박이)
+        bx('plain', x - .41, y0, z + s * .45, x + .41, y1, z + s * .462, col=front, shade=shade)
+        R.rb('plain', x - .08, (y0 + y1) / 2 - .012, z + s * .462, x + .08, (y0 + y1) / 2 + .012, z + s * .485, .008, col=knob, shade=shade)
+    g = shade; c = lambda k, m=1.0: tuple(v * g * m for v in k); zf = z + s * .45; name = 'hdraw_%d' % n
+    boxes = [(-.41, .54, 0, .41, .76, s * .014, c(front)), (-.08, .638, s * .014, .08, .662, s * .04, c(knob)),            # 앞판 + 손잡이
+             (-.39, .56, -s * .36, .39, .74, 0, c(body, .8)), (-.37, .7405, -s * .34, .37, .7415, -s * .02, c((.07, .07, .07), 1 / max(g, .01)))]   # 서랍 통 + 어두운 속 (빈 서랍)
+    V, N, T, C = box_arrays(boxes); R.material(name, None, kind='basic')
+    R.mesh(name, [(vx + x, vy, vz + zf) for (vx, vy, vz) in V], N, T, C, pivot=(x, 0, zf))
+    return name
+
 def door_leaf(xa, xb, z0, z1, h, sx, g):
     """객실 문짝 (x가 일정한 판): 굴린 문짝 + 도드라진 판 둘 + 둥근 손잡이. xa = 손잡이·판이 붙는 면, xb = 반대 면, sx = xa 면이 향하는 방향"""
     white = (.95, .94, .90)
@@ -106,7 +132,7 @@ def organ(kind, x, y, z, yaw):
 for (a, b) in segs(0, -L):                    # 바닥·천장
     g = glow((a + b) / 2)
     R.flat_y('floor', 0, -hw, hw, b, a, shade=g); R.flat_y('plain', H, -hw, hw, b, a, shade=g * .8, col=(.74, .73, .70))
-walks, zones, items, hides, solids = [[-hw + .25, -L + .4, hw - .25, -.4]], [], [], [], []
+walks, zones, items, hides, solids, drawers = [[-hw + .25, -L + .4, hw - .25, -.4]], [], [], [], [], []
 for i in range(NB):
     z0 = -i * BAY; zc = z0 - BAY / 2; a, b = zc + ALC_W / 2, zc - ALC_W / 2
     R.rb('plain', -.3, H - .06, zc - .3, .3, H, zc + .3, .02, col=(.5, .5, .48))                           # 천장 등 틀
@@ -155,11 +181,19 @@ for i in range(NB):
         R.rb('plain', tx - s * .24, .12, tz - .2, tx - s * .262, .46, tz + .2, .012, col=(.33, .32, .31), shade=rs)   # 서랍 앞판
         R.shape('plain', F.lathe([(.22, 0), (.26, .012), (.27, .03), (.25, .03), (.24, .018), (0, .018)], 16), (tx, .55, tz), col=(.95, .95, .92), sharp=40)    # 장기 밑의 흰 쟁반 (밝게)
         if kind: organ(kind, tx, .58, tz, math.atan2(-s * 3.5, -.75)); items.append({'id': kind, 'obj': 'item_' + kind, 'x': round(tx, 2), 'y': .58, 'z': round(tz, 2), 'r': 1.3})
-        # (2026-12-31 사용자 요청: 객실 안의 옷장(숨는 곳)은 전부 뺌 — 객실 자체가 안전지대라 숨을 필요가 없다. 숨는 곳은 복도 캐비닛만)
+        # 캐비닛(숨는 곳) + 문 근처 서랍장 (2026-12-31 사용자 요청: 열쇠 찾기 — 방마다 서랍 하나. 괴물이 팔·목을 방 안으로 넣으므로 캐비닛도 다시 둠).
+        #   둘 다 '카메라가 선 구석의 맞은편 옆벽'에 붙여 정면이 카메라를 향한다. 서랍장은 문 벽 가까이, 캐비닛은 2.5m 더 안쪽 (조사 범위가 안 겹치게)
+        nr = len(zones); cam = ROOM_CAMS[nr] if nr < len(ROOM_CAMS) else {'p': [round(xf - s * .2, 2), 2.2, round(zc - 2.0, 2)], 't': [round(xi + s * 2.6, 2), -1.0, round(zc + .9, 2)], 'fov': 76}
+        cw = 1 if cam['p'][2] < zc else -1; wz = zc + cw * (RM_W / 2 - .02)                                  # cw: 가구를 붙일 옆벽 (+1 = +z 쪽)
+        d0 = .3 if cw > 0 else .8                                                                          # 문짝이 -z 쪽으로 젖혀지므로, 그쪽 벽에 둘 때는 문짝이 도는 자리를 비움
+        dcx = xi + s * (d0 + .45); cabx = xi + s * (d0 + 2.5)
+        dn = drawer(nr + 1, dcx, wz, -cw, rs)
+        drawers.append({'x': round(dcx, 2), 'z': round(wz - cw * .85, 2), 'r': .9, 'obj': dn, 'slide': [0, 0, round(-cw * .26, 2)], 'room': nr + 1})
+        cabinet(cabx, wz, -cw, along='x', shade=rs); hides.append({'x': round(cabx, 2), 'z': round(wz - cw * .9, 2), 'r': 1.0, 'ix': round(cabx, 2), 'iz': round(wz - cw * .3, 2)})
         walks += [[min(s * (hw - .4), xi + s * .4), zc - (dh - .1), max(s * (hw - .4), xi + s * .4), zc + (dh - .1)], [lo + .25, zb + .25, hi - .25, za - .25]]
-        zones.append({'name': '객실 %d' % (len(zones) + 1), 'rect': [lo, zb, hi, za], 'cam': {'p': [round(xi + s * .4, 2), 2.3, round(zc - 2.0, 2)], 't': [round(xf - s * .9, 2), .5, round(zc + .4, 2)], 'fov': 76}})   # 문 옆 구석 높은 곳에서 침대·협탁(장기)을 한 화면에
+        zones.append({'name': '객실 %d' % (len(zones) + 1), 'rect': [lo, zb, hi, za], 'cam': cam, 'door': [round(xi, 2), round(zc, 2), s]})   # door = 문구멍 (방 쪽 벽면 x, 가운데 z, 방이 있는 쪽) — 괴물이 팔·목을 넣는 자리
         r4 = lambda x0, z0, x1, z1: [round(min(x0, x1), 2), round(min(z0, z1), 2), round(max(x0, x1), 2), round(max(z0, z1), 2)]
-        solids += [r4(xf, zc - .9, xf - s * 2.15, zc + .9), r4(tx - .4, tz - .4, tx + .4, tz + .4)]   # 침대·협탁은 못 지나감
+        solids += [r4(xf, zc - .9, xf - s * 2.15, zc + .9), r4(tx - .4, tz - .4, tx + .4, tz + .4), r4(cabx - .62, wz, cabx + .62, wz - cw * .68), r4(dcx - .55, wz, dcx + .55, wz - cw * .56)]   # 침대·협탁·캐비닛·서랍장은 못 지나감
     s = -1 if i % 2 else 1                                                                               # 칸 사이 벽의 액자 (좌우 번갈아. 그 벽에 복도 캐비닛이 있으면 맞은편으로)
     if any(ci == i and cs == s for (ci, cs, _) in HALL_CABS): s = -s
     zp = z0 - .55; x = s * hw; g = glow(zp) * 1.3
@@ -174,6 +208,59 @@ for (i, s, dz) in HALL_CABS:                                                    
 for (z, d) in ((0, -1), (-L, 1)):             # 양 끝벽 + 들어온 문 / 나가는 문
     R.wall_z('wall', z, -hw, -.55, 0, H, shade=.6); R.wall_z('wall', z, .55, hw, 0, H, shade=.6); R.wall_z('wall', z, -.55, .55, 2.15, H, shade=.6)
     R.door(z, d)
+
+# ---- 나가는 문을 덮은 살 조직 (2026-12-31 사용자 요청): 혈관·근육 같은 것이 문을 막고 있다. 색이 남는 것은 장기와 이것뿐 ----
+#   접시 셋이 다 차면 스르륵 오그라들어 사라지고 문이 드러난다. 조각 'tissue' 하나:
+#   법선 = 대롱의 중심선에서 바깥쪽, uv.y = 그 자리의 굵기 → (자리 - 법선×굵기) = 중심선. uv.x = 사라지는 때 (0~1, 작을수록 먼저)
+#   → 목업·유니티 셰이더가 진행도 K로 굵기를 0까지 줄인다 (끝부터 뿌리 쪽으로, 근육 띠는 가운데가 먼저 끊어져 양 끝으로)
+TIS = {'v': [], 'n': [], 't': [], 'c': [], 'uv': []}
+def tis_spline(pts, n=8):
+    P = [Vector(q) for q in pts]; P = [P[0]] + P + [P[-1]]; out = []
+    for i in range(1, len(P) - 2):
+        for k in range(n):
+            t = k / n; out.append(.5 * ((2 * P[i]) + (P[i + 1] - P[i - 1]) * t + (2 * P[i - 1] - 5 * P[i] + 4 * P[i + 1] - P[i + 2]) * t * t + (3 * P[i] - P[i - 1] - 3 * P[i + 1] + P[i + 2]) * t ** 3))
+    return out + [P[-2]]
+def tis_tube(pts, r0, r1, col, col2, k0, k1, seed, seg=7, mid=False):
+    """살 대롱. 굵기 r0(뿌리) → r1(끝), 색 col·줄무늬 col2. k0·k1 = 뿌리·끝이 사라지는 때. mid: 근육 띠 (가운데가 굵고, 가운데가 k1·양 끝이 k0)"""
+    path = tis_spline(pts); n = len(path); o = len(TIS['v']); Nn = None
+    for i, q in enumerate(path):
+        t = i / (n - 1); T = (path[min(i + 1, n - 1)] - path[max(i - 1, 0)]).normalized()
+        Nn = T.orthogonal().normalized() if Nn is None else (Nn - T * Nn.dot(T)).normalized(); B = T.cross(Nn)
+        if mid: r = r0 * (.5 + .5 * math.sin(math.pi * t)) * (1 + .14 * math.sin(t * 23 + seed)); kk = k0 + (k1 - k0) * (1 - abs(2 * t - 1))
+        else: r = (r0 + (r1 - r0) * t) * (1 + .22 * math.sin(t * 19 + seed) + .12 * math.sin(t * 43 + seed * 2.3)); kk = k0 + (k1 - k0) * t
+        for j in range(seg):
+            a = math.tau * j / seg; d = Nn * math.cos(a) + B * math.sin(a); st = .5 + .5 * math.sin(a * 3 + t * 9 + seed); sh = .6 + .4 * max(0.0, d.z)   # 복도 쪽(+z)을 보는 면이 밝다
+            TIS['v'].append(tuple(q + d * r)); TIS['n'].append(tuple(d)); TIS['c'].append(tuple((col[m] + (col2[m] - col[m]) * st) * sh for m in range(3))); TIS['uv'].append((kk, r))
+    for i in range(n - 1):
+        for j in range(seg):
+            a = o + i * seg + j; b = o + i * seg + (j + 1) % seg; TIS['t'] += [(a, b, b + seg), (a, b + seg, a + seg)]
+def tis_blob(c, r, col, k, seed, n=6, seg=9):
+    o = len(TIS['v']); c = Vector(c)
+    for i in range(n + 1):
+        ph = math.pi * i / n
+        for j in range(seg):
+            a = math.tau * j / seg; u = Vector((math.sin(ph) * math.cos(a), -math.cos(ph), math.sin(ph) * math.sin(a))); rr = r * (1 + .18 * math.sin(a * 3 + ph * 4 + seed))
+            TIS['v'].append(tuple(c + u * rr)); TIS['n'].append(tuple(u)); TIS['c'].append(tuple(x * (.62 + .38 * max(0.0, u.z)) for x in col)); TIS['uv'].append((k, rr))
+    for i in range(n):
+        for j in range(seg):
+            a = o + i * seg + j; b = o + i * seg + (j + 1) % seg; TIS['t'] += [(a, b, b + seg), (a, b + seg, a + seg)]
+TW_ = lambda x, y, d: (max(-hw + .06, min(hw - .06, x)), max(.03, min(H - .06, y)), -L + d)          # 끝벽 위의 자리 (d = 벽에서 튀어나온 거리)
+MUS, MUS2, VRED, VRED2, VBLU, VBLU2, LUMP = (.60, .06, .08), (.88, .20, .15), (.78, .06, .09), (.96, .2, .15), (.13, .24, .82), (.2, .42, 1.0), (.78, .16, .18)
+rnd = random.Random(31)
+for i in range(12):                                                                                  # 문을 가로지르는 근육 띠 (비스듬히 엇갈림, 문이 거의 안 보일 만큼 촘촘히)
+    yl = .12 + i * .19 + rnd.uniform(-.06, .06); yr = yl + rnd.uniform(-.5, .5); xl = -(.66 + rnd.uniform(0, .4)); xr = .66 + rnd.uniform(0, .4); dm = rnd.uniform(.11, .2)
+    tis_tube([TW_(xl, yl, .02), TW_(xl * .45, yl + (yr - yl) * .3, dm), TW_(xr * .45, yl + (yr - yl) * .7, dm), TW_(xr, yr, .02)], rnd.uniform(.085, .12), 0, MUS, MUS2, rnd.uniform(.9, 1.0), rnd.uniform(.45, .7), 3 + i * 1.7, seg=8, mid=True)
+for i, x0 in enumerate((-.5, -.25, .02, .28, .52)):                                                            # 위에서 바닥까지 늘어진 띠
+    tis_tube([TW_(x0 + rnd.uniform(-.1, .1), 2.4, .02), TW_(x0 + rnd.uniform(-.15, .15), 1.6, .2), TW_(x0 + rnd.uniform(-.15, .15), .7, .22), TW_(x0 + rnd.uniform(-.2, .2), .03, .05)], rnd.uniform(.075, .1), 0, MUS, MUS2, rnd.uniform(.92, 1.0), rnd.uniform(.5, .65), 40 + i * 3.1, seg=8, mid=True)
+for i in range(18):                                                                                  # 벽으로 뻗어 나간 혈관 (붉은 것·푸른 것)
+    x = rnd.uniform(-.6, .6); y = rnd.uniform(.25, 2.2); a = rnd.uniform(0, math.tau); ln = rnd.uniform(1.0, 1.7); pts = [TW_(x, y, .12)]
+    if abs(math.cos(a)) < .35: a += .6
+    for k in range(1, 5):
+        a += rnd.uniform(-.7, .7); x += math.cos(a) * ln / 4; y += math.sin(a) * ln / 4 * .8; pts.append(TW_(x, y, max(.025, .1 - k * .025)))
+    blue = i % 3 == 0
+    tis_tube(pts, rnd.uniform(.022, .036), .007, VBLU if blue else VRED, VBLU2 if blue else VRED2, rnd.uniform(.55, .75), rnd.uniform(.05, .25), 70 + i * 2.3, seg=6)
+for i in range(11): tis_blob(TW_(rnd.uniform(-.55, .55), rnd.uniform(.25, 2.15), rnd.uniform(.12, .2)), rnd.uniform(.08, .14), LUMP, rnd.uniform(.5, .8), i * 1.3)   # 띠가 엇갈리는 자리의 혹
+R.material('tissue', None, kind='basic'); R.mesh('tissue', TIS['v'], TIS['n'], TIS['t'], TIS['c'], uv=TIS['uv'])
 
 # ---- 나가는 문 옆(끝벽 왼쪽) 탁자 + 접시 셋: 되찾은 장기를 하나씩 올려놓는 곳 ----
 PX0, PX1, PZ, PTOP = -hw + .13, -.8, -L + .03, .8; plates = []
@@ -194,11 +281,15 @@ R.meta = {'size': [W, H, L], 'door': {'x': 0, 'z': 0, 'w': 1.1, 'h': 2.15, 'face
           'zones': zones,                                                     # 객실 안에서는 고정 카메라
           'items': items,                                                     # 장기 3개 (심장·눈·간): 가까이서 조사하면 줍는다. obj = 숨길 모델 조각 이름
           'plates': plates, 'tray': {'x': round((PX0 + PX1) / 2, 2), 'z': round(PZ + .95, 2), 'r': 1.3},   # 접시 셋 (장기를 올려놓을 자리) · 탁자 앞에 서는 자리 (조사 범위)
-          'hides': hides,                                                     # 숨는 곳 (복도 캐비닛뿐. 객실 옷장은 뺌): (x, z) 근처에서 조사하면 (ix, iz) 안으로 들어가 숨는다
+          'hides': hides,                                                     # 숨는 곳 (객실 캐비닛 7 + 복도 캐비닛 1): (x, z) 근처에서 조사하면 (ix, iz) 안으로 들어가 숨는다
+          'drawers': drawers,                                                 # 객실 서랍장 (열쇠 찾기): (x, z) = 서는 자리, obj = 맨 위 서랍 조각, slide = 열 때 미끄러지는 거리
+          'corCams': COR_CAMS,                                                # 복도 구역(10m씩)의 카메라 — 사용자가 잡은 구도
+          'tissue': {'obj': 'tissue', 'fade': 3.0},                           # 나가는 문을 덮은 살 조직: 접시 셋이 차면 fade초에 걸쳐 사라짐
           'fog': {'color': '#000000', 'near': 5, 'far': 34}, 'background': '#000000',
           'follow': {'p': [.9, 2.25, 4.2], 't': [-.2, 1.2, -4], 'fov': 66},
           'cams': [{'p': [0, 1.5, -.8], 't': [0, 1.4, -30], 'fov': 66}],
           'tone': {'sat': 0, 'keep': 1, 'levels': 4, 'dither': .5, 'grain': .035, 'ink': .5, 'vig': .5}}   # 흑백 4단계 + 약한 점묘·입자. keep = 1: 아주 진한 색(장기)만 색이 남음
-R.export('sp_room_mono_hotel.js', '흑백 호텔 복도: 폭 4.5m·높이 2.7m·길이 50m, 객실 10칸(열린 객실 3개에 심장·눈·간), 숨는 캐비닛 5개, 나가는 문 옆 접시 셋. 들어온 문 = (0,0,0), 나가는 문 = (0,0,-50). 화면 톤(meta.tone)으로 흑백, 장기만 색')
+R.export('sp_room_mono_hotel.js', '흑백 호텔 복도: 폭 4.5m·높이 2.7m·길이 40m, 문 16개 중 들어갈 수 있는 객실 7개(셋에 심장·눈·간, 방마다 캐비닛·서랍장), 복도 캐비닛 1, 나가는 문을 덮은 살 조직과 그 옆 접시 셋. 들어온 문 = (0,0,0), 나가는 문 = (0,0,-40). 화면 톤(meta.tone)으로 흑백, 장기만 색')
 R.export_fbx('SP_Room_MonoHotel', floor=.72)   # 유니티용 (Assets/_Project/Meshes/SP/Environment)
-R.preview({'1_front': ((0, 1.5, -.8), (0, 1.4, -30), 66), '2_game': ((.9, 2.25, -4), (-.2, 1.2, -12), 66), '3_room': ((-3.12, 2.3, -9.5), (-7.32, .5, -7.1), 76), '4_door': ((.9, 1.5, -1.2), (-2.4, 1.0, -2.5), 60), '5_exit': ((1.0, 2.2, -44.5), (-.6, .9, -50), 62)}, fog=(5, 34), res=(960, 720))
+cv = lambda c: (tuple(c['p']), tuple(c['t']), c['fov'])
+R.preview({'1_cor1': cv(COR_CAMS[0]), '2_cor4': cv(COR_CAMS[3]), '3_room1': cv(ROOM_CAMS[0]), '4_room2': cv(ROOM_CAMS[1]), '5_room7': cv(ROOM_CAMS[6]), '6_exit': ((.3, 1.7, -L + 4.2), (0, 1.15, -L), 60)}, fog=(5, 34), res=(960, 720))
