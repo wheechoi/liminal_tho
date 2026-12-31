@@ -69,9 +69,12 @@ namespace Liminal.Demo
         public static readonly string[] hotelTissue = { "|접시 세 개가 다 찼다.", "|문을 덮고 있던 것들이 스르륵 오그라들어 벽 속으로 사라진다." };
         public static readonly string[] hotelNeedKey = { "|잠겨 있다. 손잡이 밑에 열쇠 구멍이 있다.", "소희|…열쇠. 객실 어딘가에 있을 거야." };
         public static readonly string[] hotelNeedKey2 = { "|잠겨 있다. 열쇠가 필요하다." };
+        public static readonly string[] hotelNeedKey3 = { "|객실 열쇠를 넣어 본다. …맞지 않는다. 이 문의 열쇠는 따로 있다." };
+        public static readonly string[] hotelWrongKey = { "|객실 열쇠를 넣어 본다. …이 방의 열쇠가 아니다." };
         public static readonly string[] hotelDrawerIdle = { "|낡은 서랍장이다." };
         public static readonly string[] hotelDrawerEmpty = { "|…비어 있다." };
-        public static readonly string[] hotelKey = { "|서랍 바닥에 작은 열쇠가 놓여 있다.", "소희|…찾았다." };
+        public static readonly string[] hotelRoomKey = { "|서랍 바닥에 열쇠가 놓여 있다. 객실 열쇠다 — 복도 끝 문에 맞는 열쇠는 아니다.", "|열쇠고리에 흐릿한 글씨. 「눈이 있던 방의 옆방」.", "소희|…잠겨 있던 방이야." };
+        public static readonly string[] hotelKey = { "|서랍 바닥에 열쇠가 하나 더 있다. 이번에는 크고 무겁다 — 복도 끝 문의 열쇠다.", "소희|…찾았다." };
         public static readonly string[] hotelTray = { "|흰 접시가 세 개. 떼인 것을 찾아 하나씩 올려놓자." };
         public static readonly string[] hotelFull = { "|접시 세 개가 다 찼다." };
         public static readonly string[] hotelHands = { "|두 손이 꽉 찼다. 이것부터 접시에 올려놓아야 한다." };
