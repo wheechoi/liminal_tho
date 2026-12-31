@@ -574,6 +574,7 @@ namespace Liminal.Demo
             Front = FrontStage.Backrooms;
             SetEmpty(true);
             DoorSet("bedroom", 0, true);
+            DoorSet("study", 0, true);   // 2026-12-31: 텅 빈 집이 될 때 서재 문도 닫는다 (열어 둔 채면 "여는 순간 암전"이 안 나옴)
             PutSR(2.9f, 0, 1.1f, -Mathf.PI / 2); rig.Refresh();
             yield return Wait(0.5f);
             yield return Fade(1, 0, 1.0f);
@@ -604,6 +605,7 @@ namespace Liminal.Demo
             Busy = true; SetGoal("");
             yield return Fade(0, 1, 0.35f);
             Put(19.0f, Y1, FDZ, -Mathf.PI / 2); rig.Refresh();
+            DoorSet("study", 0, true);   // 텅 빈 집을 둘러보다 열어 둔 서재 문도 닫힌 채로
             DoorSet("front", 0, true); Unlock("front");   // 2026-12-31: 돌아온 뒤에도 잠기지 않는다 — 헤매는 동안 몇 번이고 그리드로 나갔다 올 수 있음
             rig.GetComponent<UnityEngine.Camera>().backgroundColor = skyEmpty;
             yield return Wait(0.3f);

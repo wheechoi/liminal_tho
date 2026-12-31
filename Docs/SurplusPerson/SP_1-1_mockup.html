@@ -3568,7 +3568,7 @@ function stLocked(){cs([{say:LINES.locked},{run:()=>{setStage('chase');STORY.mon
     {run:()=>{override=null;tpSnap=true;mon.state='chase';mon.grace=.6;mon.cp={x:17,z:FDZ+.6,fy:Y1,a:-Math.PI/2};}}],()=>goal('도망쳐! 2층 내 방으로!'));}
 function stBackrooms(){STORY.monPersist=false;
   cs([{d:.35,f:k=>setFade(k)},{run:()=>{snd.slam();snd.beep(0);STORY.mon=false;monHome();familyHide();STORY.wall=0;voidSet(false);brApply(true);eyeHide();livingGlass(false);FX.warp=0;FX.tint=0;STORY.garble=.05;   // 창밖을 보던 가족도 이때 사라진다
-      Object.assign(P,{y:0,fy:0},srP(2.9,1.1,-Math.PI/2));D_BED.target=0;D_BED.open=0;setStage('backrooms');tpSnap=true;}},{d:.5},{d:1.0,f:k=>setFade(1-k)},{d:.4},{say:LINES.bedroom}],
+      Object.assign(P,{y:0,fy:0},srP(2.9,1.1,-Math.PI/2));D_BED.target=0;D_BED.open=0;D_STUDY.target=0;D_STUDY.open=0;setStage('backrooms');tpSnap=true;}}   /* 2026-12-31 사용자 요청: 텅 빈 집이 될 때 서재 문도 닫는다 (아빠를 보러 열어 둔 문이 그대로 남아 "여는 순간 암전"이 안 나오던 것) */,{d:.5},{d:1.0,f:k=>setFade(1-k)},{d:.4},{say:LINES.bedroom}],
     ()=>{D_FRONT.locked=false;D_FRONT.lines=[];goal('집을 둘러보고 현관으로 나가자');});}
 // 그리드 세계에 있는 동안 멀리 떨어진 방(살덩이 방·연구소, x 55~)을 숨김 — 그리드 끝에 벽처럼 보이던 것. 배경·안개도 순수 검정
 function farRooms(vis){for(const o of OBJS)if(o.g.position.x>55)o.g.visible=vis&&!o.removed;fleshG.visible=hotelG.visible=vis;fogBase=vis?DARK:BLACK;S.fog.color.copy(fogBase);}
@@ -3594,7 +3594,7 @@ function stFlesh(){goal('');cs([{run:()=>{snd.door();setFade(1);}},{d:.35},   //
 // ---- 데모 뒷부분 (2026-12-14): 소희 혼자 — 집 → 살덩이 방 → 벽돌 복도 → 흑백 호텔(장기 3개) → 어둠 속 계단 → 떨어짐 → 인큐베이터에서 눈뜸 ----
 const warpTo=(x,z,a)=>{Object.assign(P,{x,y:0,fy:0,z,a});tpSnap=true;};
 function stAlone(){goal('');const first=!STORY.gridBack++;   // 2026-12-31 사용자 요청: 돌아온 뒤에도 현관문은 잠기지 않는다 — 헤매는 동안 몇 번이고 그리드로 나갔다 올 수 있음 (대사는 처음 한 번만)
-  cs([{d:.35,f:k=>setFade(k)},{run:()=>{Object.assign(P,{x:19.0,z:FDZ,a:-Math.PI/2});tpSnap=true;farRooms(true);D_FRONT.target=0;D_FRONT.open=0;D_FRONT.locked=false;D_FRONT.lines=[];}},
+  cs([{d:.35,f:k=>setFade(k)},{run:()=>{Object.assign(P,{x:19.0,z:FDZ,a:-Math.PI/2});tpSnap=true;farRooms(true);D_FRONT.target=0;D_FRONT.open=0;D_FRONT.locked=false;D_FRONT.lines=[];D_STUDY.target=0;D_STUDY.open=0;}},   /* 서재 문도 닫힌 채로 (텅 빈 집을 둘러보다 열어 둔 경우) */
     {d:.3},{d:.6,f:k=>setFade(1-k)},{d:.3},{run:()=>snd.slam()},...(first?[{say:LINES.back},{d:.4},{say:LINES.search}]:[]),{run:()=>{D_A.locked=false;D_A.lines=[];}}], // 그리드에서 돌아오면 거실, 문은 닫힘. 아무도 없음
     ()=>{setStage('search');goal('문을 열어 보자 — 엄마 아빠를 찾자');});}
 function stRoom(stage,x,z,lines,then){goal('');cs([{d:.6,f:k=>setFade(k)},{run:()=>{setStage(stage);farRooms(true);warpTo(x,z,Math.PI);snd.beep(0);}},{d:.4},{d:.9,f:k=>setFade(1-k)},{d:.5},{say:lines}],then);} // 암전 → 다음 방
@@ -3756,6 +3756,7 @@ function storyGoto(i){if(!started)start();if(seq)skipSeq();dlg=null;$('#dlg').hi
   if(i>=ix('avoid')&&i<=ix('chase')){livingGlass(true);eyeShow(...LIVING_EYE);eyeRed(1);}      // 거실 창밖의 눈
   if(i>=ix('eye'))snd.birds(0);else if(AC)snd.birds(.45);                                      // 경고음이 울린 뒤로는 새소리 없음
   if(i>=ix('backrooms')){brApply(true);STORY.garble=.05;D_BED.target=D_BED.open=1;}             // 집은 백룸
+  if(i>=ix('backrooms')&&i<=ix('search')){D_STUDY.target=D_STUDY.open=0;}                       // 텅 빈 집: 서재 문은 닫혀 있음 (여는 순간 암전 → 살덩이 방)
   if(i===ix('backrooms')||i===ix('grid')){D_FRONT.locked=false;D_FRONT.lines=[];}
   if(i>=ix('search')){D_FRONT.locked=false;D_FRONT.lines=[];D_A.locked=false;D_A.lines=[];STORY.gridOut=STORY.gridBack=1;}   // 헤매는 단계: 현관문은 열려 있음 (다시 그리드로 나갈 수 있음)
   switch(n){
