@@ -368,7 +368,7 @@ namespace Liminal.Editor
 
             // 언니 방의 밧줄과 의자 (마지막 장면에서만 보임) — 목업의 ROPE와 같은 자리 (8.3, 5.0)
             Material ropeM = SPScene11Builder.Col(0x6b5a3c), wood = SPScene11Builder.Col(0x4a2f25);
-            var rope = new GameObject("Rope").transform; rope.SetParent(h.root.transform, false);
+            var rope = new GameObject("Rope").transform; rope.SetParent(h.root.transform, false); rope.localPosition = new Vector3(2, 0, 3.3f);   // 아래 숫자는 언니 방의 처음 자리 기준 — 방을 옮긴 만큼(목업 +2, -3.3) 묶음째 옮김
             SPScene11Builder.Cyl("Line", ropeM, new Vector3(8.3f, 2.72f, -5.0f), .012f, .96f, rope);
             for (int i = 0; i < 12; i++) { float a = i / 12f * Mathf.PI * 2; SPScene11Builder.Cyl("Loop", ropeM, new Vector3(8.3f + Mathf.Cos(a) * .08f, 2.13f + Mathf.Sin(a) * .11f, -5.0f + Mathf.Cos(a) * .075f), .013f, .06f, rope); }
             SPScene11Builder.Box("Seat", wood, new Vector3(8.08f, .4f, -5.22f), new Vector3(8.52f, .45f, -4.78f), rope);

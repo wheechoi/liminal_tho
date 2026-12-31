@@ -71,17 +71,17 @@ public static class SPDemoAutoPlay {
         if(goal.Contains("가족들에게")){ if(goal.Contains("(0/2)") || !goal.Contains("(1/2)") || !dadDone){ dadDone = true; Talk("dad", 0, -0.3f); } else Talk("mihee", 0.3f, 0); }
         else if(goal.Contains("아빠에게 아침 인사를 하자 — 서재")) Talk("dad", 0, -0.3f);
         else if(goal.Contains("냉장고")){ if(p.z > -0.2f || p.x < 13.5f){ Log("→ 다이닝룸 (치워진 식탁)"); At(16.5f, -3.6f, -2.2f); } else Talk("fridge", 0.3f, 0.3f); }
-        else if(goal.Contains("과일을 언니에게")){ Log("→ 거실 (액자가 바뀜)"); At(12, -3.6f, 6); }
+        else if(goal.Contains("과일을 언니에게")){ Log("→ 거실 (액자가 바뀜)"); At(15, -3.6f, 6); }
         break;
       case FrontStage.Frames:
-        if(!flickDone){ flickDone = true; Log("→ 2층 로비 (깜빡임)"); At(14, 0, -1); }
+        if(!flickDone){ flickDone = true; Log("→ 2층 로비 (깜빡임)"); At(16, 0, -1); }
         else Talk("mihee", 0.3f, 0);
         break;
       case FrontStage.Odd:
         if(goal.Contains("옷장")) Talk("ward", 0.3f, 0.2f);
-        else { Log("→ 복도 (혼잣말)"); At(8, 0, -1); }
+        else { Log("→ 복도 (혼잣말)"); At(10, 0, 2.3f); }
         break;
-      case FrontStage.Dizzy: Log("→ 내 방"); At(2.9f, 0, -1.1f); break;
+      case FrontStage.Dizzy: Log("→ 내 방"); At(10.95f, 0, 4.9f); break;
       case FrontStage.Eye: Talk("window", 0.3f, -0.3f); break;
       case FrontStage.Walls:
         if(goal.Contains("언니 방부터")) Talk("mihee", 0.1f, 0.1f);
@@ -92,24 +92,24 @@ public static class SPDemoAutoPlay {
       case FrontStage.Avoid: Talk("door_front", -0.4f, 0); break;
       case FrontStage.Chase:
         if(!caughtOnce){ if(!g.monster.gameObject.activeSelf) Log("괴물 꺼짐?"); if(Vector3.Distance(p, g.monster.transform.position) < 1.2f) { caughtOnce = true; Log("잡힐 거리 mon=" + g.monster.transform.position); next = now + 5; } else if(step++ % 6 == 0) Log("  mon " + g.monster.transform.position + " sohee " + p); }
-        else Talk("door_bedroom", 0.5f, 0);
+        else Talk("door_bedroom", 0, -0.5f);
         break;
       case FrontStage.Backrooms:
-        if(!brDone){ brDone = true; Talk("door_bedroom", -0.5f, 0); }                               // 텅 빈 방: 망설이는 혼잣말 → 문이 열림
+        if(!brDone){ brDone = true; Talk("door_bedroom", 0, 0.5f); }                               // 텅 빈 방: 망설이는 혼잣말 → 문이 열림
         else { Log("텅 빈 집: 현관 밖으로 frontLocked=" + g.world.Door("front").locked); At(20.6f, -3.6f, 10.7f); }
         break;
       case FrontStage.Grid: next = now + 3; if(p.x > 23) { Log("그리드 세계 zone=" + (g.rig.Zone != null ? g.rig.Zone.name : "-")); At(22.5f, -3.6f, 10.7f); } else At(20.9f, -3.6f, 10.7f); break;
       case FrontStage.Search:
-        if(!loopDone){ loopDone = true; Log("복도 문 A 너머로"); At(6.5f, 0, -2.6f); }
+        if(!loopDone){ loopDone = true; Log("복도 문 A 너머로"); At(8.5f, 0, 0.7f); }
         else if(!doorBDone){ doorBDone = true; Talk("door_hallB", 0, 0.5f); next = now + 6; }
-        else Talk("door_dining", 0, -0.5f);
+        else Talk("door_study", 0.5f, 0);
         break;
       case FrontStage.Again:
         if(goal.Contains("1층으로")) Talk("mom", 0.8f, -0.3f);
         else { Log("→ 다이닝룸 (깨진 음식)"); At(16.6f, -3.6f, 0.1f); }
         break;
       case FrontStage.Glitch:
-        if(goal.Contains("거실로")){ Log("→ 거실 (깨진 집)"); At(12, -3.6f, 7); }
+        if(goal.Contains("거실로")){ Log("→ 거실 (깨진 집)"); At(15, -3.6f, 7); }
         else Talk("mom", 0.8f, -0.3f);
         break;
       case FrontStage.Rope: Talk("door_hallA", 0, 0.3f); break;

@@ -48,6 +48,10 @@ namespace Liminal.Demo
         const float FDZ = -10.7f, STXC = 19, EYEZ = -8.1f;    // 현관문 가운데 z · 계단 가운데 x · 거실 창밖의 눈 z (목업 값)
         static Vector3 M(float x, float y, float z) => new Vector3(x, y, -z);
         static float Yaw(float a) => 180 - a * Mathf.Rad2Deg;
+        // 방 안 좌표 (목업의 sr…/hw…와 같음, 2026-12-31): 2층 방들은 처음 지은 자리의 숫자로 적고 여기서 지금 자리로 옮긴다 — 방을 또 옮기면 이 셋만 고치면 됨
+        static Vector3 SR(float x, float y, float z) => M(-z + 12.05f, y, x - 7.45f);   // 소희 방: 90° 돌려 서재·벽난로 자리 위로
+        static float SRYaw(float a) => Yaw(a - Mathf.PI / 2);
+        static Vector3 HW(float x, float y, float z) => M(x + 2, y, z - 3.3f);           // 복도·언니 방: (+2, -3.3)
         static readonly int AmbientId = Shader.PropertyToID("_LiminalAmbient"), BaseColorId = Shader.PropertyToID("_BaseColor"), BaseMapId = Shader.PropertyToID("_BaseMap");
         static readonly string[] PicNames = { "거실/가족사진", "거실/풍경화1", "거실/풍경화2", "거실/풍경화3" }, PicKeys = { "fam", "p1", "p2", "p3" };
 
@@ -139,9 +143,9 @@ namespace Liminal.Demo
 
         void FrontInit()
         {
-            spMom = Story("mom", 10.4f, Y1, -9.6f, 1.3f, "[E] 말 걸기"); spDad = Story("dad", 3, Y1, -9.6f, 1.6f, "[E] 말 걸기");
-            spMihee = Story("mihee", 7.35f, 0, 4.7f, 1.5f, "[E] 말 걸기"); spTable = Story("table", 17.9f, Y1, 0.8f, 1.3f, "[E] 앉아서 먹기");
-            spFridge = Story("fridge", 15.78f, Y1, 3.3f, 1.3f, "[E] 과일 꺼내기"); spWard = Story("ward", 5.45f, 0, 4.2f, 1.1f, "[E] 옷장 열기");
+            spMom = Story("mom", 15, Y1, -9.4f, 1.3f, "[E] 말 걸기"); spDad = Story("dad", 9.2f, Y1, -9.6f, 1.6f, "[E] 말 걸기");
+            spMihee = Story("mihee", 9.35f, 0, 1.4f, 1.5f, "[E] 말 걸기"); spTable = Story("table", 17.9f, Y1, 0.8f, 1.3f, "[E] 앉아서 먹기");
+            spFridge = Story("fridge", 15.78f, Y1, 3.3f, 1.3f, "[E] 과일 꺼내기"); spWard = Story("ward", 7.45f, 0, 0.9f, 1.1f, "[E] 옷장 열기");
             spLwin = Story("lwin", 19.0f, Y1, EYEZ, 1.3f, "[E] 창밖 보기");
             // 액자: 그림 가운데에서 그림이 보는 쪽으로 한 걸음 앞
             spPics = new Spot[PicNames.Length];
@@ -179,17 +183,17 @@ namespace Liminal.Demo
             Lock("front", "|현관문. 지금은 나갈 일이 없다."); Lock("hallA", "|언니 방이다."); Lock("hallB", "|잠겨 있다."); Unlock("bedroom");
         }
 
-        void MomPlace() { if (!mom) return; mom.Place(M(10.4f, Y1, -9.6f), M(STXC, Y1, -6.8f)); spMom.pos = M(10.4f, Y1, -9.6f); spMom.radius = 1.3f; spMom.on = true; }
-        void MiheePlace() { if (mihee) mihee.Place(M(7.5f, 0, 5.0f), M(6.5f, 0, 2.2f)); }
+        void MomPlace() { if (!mom) return; mom.Place(M(15, Y1, -9.4f), M(STXC, Y1, -6.8f)); spMom.pos = M(15, Y1, -9.4f); spMom.radius = 1.3f; spMom.on = true; }
+        void MiheePlace() { if (mihee) mihee.Place(HW(7.5f, 0, 5.0f), HW(6.5f, 0, 2.2f)); }
         // 아빠: 서재 책상 뒤 의자에 앉아 있음 (쉬는 자세가 앉은 자세로 뽑혀 있다). stand = 서 있는 자세로
         float dadHip, dadKnee; bool dadPoseRead;
         void DadPose(bool sit) { if (!dad) return; if (!dadPoseRead) { dadPoseRead = true; dadHip = dad.restHip; dadKnee = dad.restKnee; } dad.restHip = sit ? dadHip : 0; dad.restKnee = sit ? dadKnee : 0; dad.Apply(0, 0); }
         void DadPlace()
         {
             if (!dad) return;
-            DadPose(true); dad.Place(M(3, Y1, -10.88f), M(3, Y1, -9));
+            DadPose(true); dad.Place(M(9.2f, Y1, -10.88f), M(9.2f, Y1, -9));
             if (dad.hips.Length > 0 && dad.hips[0]) dad.transform.position += Vector3.up * (Y1 + 0.5f - dad.hips[0].position.y);   // 엉덩이를 의자 높이에
-            spDad.pos = M(3, Y1, -9.58f); spDad.radius = 1.6f; spDad.on = true;
+            spDad.pos = M(9.2f, Y1, -9.58f); spDad.radius = 1.6f; spDad.on = true;
         }
         void FamilyHide() { if (mom) mom.Hide(); if (mihee) mihee.Hide(); if (dad) dad.Hide(); spMom.on = spDad.on = spMihee.on = spTable.on = spFridge.on = false; FeastShow(false); Lock("hallA", "|잠겨 있다."); DoorSet("hallA", 0); }
         void FeastShow(bool on) => ShowParts(n => n == "다이닝룸/진수성찬", on);
@@ -235,7 +239,7 @@ namespace Liminal.Demo
         }
         void LivingEye(bool on) => ShowEye(on, true, M(29.5f, Y1 + 2.7f, EYEZ), 1.5f);
 
-        bool InLiving(Vector3 p) => p.y < -3 && p.x >= 6 && p.x <= 20.2f && -p.z >= -12 && -p.z <= -0.9f;
+        bool InLiving(Vector3 p) => p.y < -3 && -p.z >= -12 && -p.z <= -0.9f && (p.x >= 12.2f ? p.x <= 20.2f : p.x >= 6 && -p.z >= -5.85f);   // 거실 = 큰 칸 + 벽난로 자리 (남서쪽은 서재)
         string ZoneName => rig.Zone != null ? rig.Zone.name : "";
 
         string FamGoal()
@@ -276,7 +280,7 @@ namespace Liminal.Demo
             if (kb != null && free) { if (kb.digit6Key.wasPressedThisFrame) { StartCoroutine(StAgain(false)); return; } if (kb.digit7Key.wasPressedThisFrame) { StartCoroutine(HallCutTest()); return; } }
 
             // 창밖의 눈이 보고 있는 동안 (거실 동쪽): 두통이 심해짐
-            bool gazed = eye && eye.gameObject.activeSelf && p.y < -3 && p.x > 11 && p.x < 20.2f && mz > -12 && mz < -1;
+            bool gazed = eye && eye.gameObject.activeSelf && p.y < -3 && p.x > 12.2f && p.x < 20.2f && mz > -12 && mz < -1;
             gaze += ((gazed ? 1 : 0) - gaze) * Mathf.Min(1, Time.deltaTime * 1.5f);
             if (eye && eye.gameObject.activeSelf) eye.LookAt(p + Vector3.up * 1.2f);
             if (tone && (Front == FrontStage.Avoid || Front == FrontStage.Chase))
@@ -306,10 +310,10 @@ namespace Liminal.Demo
                     if (!flick && p.y > -0.05f && mz > -0.7f && p.x > 11.5f) StartCoroutine(StFlicker());   // 2층에 올라서면 잠깐 텅 빈 집으로 깜빡
                     break;
                 case FrontStage.Odd:
-                    if (ward == 2 && p.y > -0.5f && p.x > 4.3f && p.x < 12 && mz > 0 && mz < 1.85f) StartCoroutine(StHall());
+                    if (ward == 2 && p.y > -0.5f && zone == "2층 복도" && mz < -1.45f) StartCoroutine(StHall());
                     break;
                 case FrontStage.Dizzy:
-                    if (!dz && p.y > -0.5f && p.x < 3.3f && p.x > -4 && mz > 0 && mz < 6) StartCoroutine(StDizzy());
+                    if (!dz && p.y > -0.5f && zone.StartsWith("소희의 방") && mz < -4.15f) StartCoroutine(StDizzy());
                     break;
                 case FrontStage.Walls:
                     if (!wM && p.y < -0.3f && p.y > Y1 + 0.1f) { Put(STXC, 0, -0.5f, 0); rig.Refresh(); Say(Lines.sisFirst); }   // 언니부터 보고 내려감
@@ -325,10 +329,8 @@ namespace Liminal.Demo
                     break;
                 case FrontStage.Search:
                     if (monster && monster.Caught(p)) { StartCoroutine(CaughtAndBack()); break; }
-                    if (p.y > -0.5f && p.x > 5.9f && p.x < 7.1f && mz > 2.3f) StartCoroutine(EvLoopA());
-                    else if (zone.StartsWith("식당") && mz > -18.2f && mz < -12.3f) StartCoroutine(StFlesh());   // 문이 이미 열려 있어 그냥 들어온 경우
-                    else if (zone.StartsWith("서재") && !seenStudy) { seenStudy = true; Say(Lines.study); }
-                    else if (zone.StartsWith("손님방") && !seenGuest) { seenGuest = true; Say(Lines.guest); }
+                    if (p.y > -0.5f && p.x > 7.9f && p.x < 9.1f && mz > -1.0f && mz < -0.4f) StartCoroutine(EvLoopA());
+                    else if (zone.StartsWith("서재")) StartCoroutine(StFlesh());   // 문이 이미 열려 있어 그냥 들어온 경우 (2026-12-31: 살덩이 방으로 가는 문 = 서재 문. 식당·손님방은 없앰)
                     break;
                 case FrontStage.Again:
                     if (!glFood && (din || (zone == "응접실" && p.x > 12.2f))) StartCoroutine(StGlitchFood());   // 밥을 먹으러 가 보니 음식이 깨져 있다
@@ -382,8 +384,8 @@ namespace Liminal.Demo
                     if (Front == FrontStage.Backrooms && !brDoor && world.Door("bedroom").target <= 0) { brDoor = true; StartCoroutine(SayThen(Lines.brDoor, () => { DoorSet("bedroom", 1); if (sfx) sfx.Door(); })); return true; }   // 텅 빈 방에서 나가기 전: 망설이는 혼잣말
                     if (Front == FrontStage.Chase) { StartCoroutine(StBackrooms()); return true; }   // 쫓기다 방문을 여는 순간 암전 → 텅 빈 방
                     return false;
-                case "door_dining":
-                    if (Front == FrontStage.Search) { StartCoroutine(StFlesh()); return true; }       // 식당 문을 여는 순간 암전 → 살덩이 방
+                case "door_study":
+                    if (Front == FrontStage.Search) { StartCoroutine(StFlesh()); return true; }       // (텅 빈 집에서) 서재 문을 여는 순간 암전 → 살덩이 방
                     return false;
             }
             return false;
@@ -400,6 +402,9 @@ namespace Liminal.Demo
         void Cam(float px, float py, float pz, float tx, float ty, float tz, float fov) => rig.SetOverride(M(px, py, pz), M(tx, ty, tz), fov);
         void CamBack() { rig.ClearOverride(); rig.Refresh(); }
         void Put(float x, float y, float z, float a) { player.Warp(M(x, y, z), Yaw(a)); }
+        void PutSR(float x, float y, float z, float a) { player.Warp(SR(x, y, z), SRYaw(a)); }
+        void PutHW(float x, float y, float z, float a) { player.Warp(HW(x, y, z), Yaw(a)); }
+        void CamSR(float px, float py, float pz, float tx, float ty, float tz, float fov) => rig.SetOverride(SR(px, py, pz), SR(tx, ty, tz), fov);
 
         // ---------------- 아침 (목업 단계 1~5) ----------------
 
@@ -468,9 +473,9 @@ namespace Liminal.Demo
         void WallFamily()
         {
             wall = true;
-            if (mom) { mom.Place(M(6.55f, Y1, -7.55f), M(0, Y1, -7.55f)); spMom.pos = M(7.25f, Y1, -7.55f); spMom.radius = 1.2f; spMom.on = true; }       // 엄마: 거실 서쪽 벽
-            if (mihee) { mihee.Place(M(5.1f, 0, 2.8f), M(5.1f, 0, -5)); spMihee.pos = M(5.3f, 0, 3.35f); spMihee.radius = 1.2f; spMihee.on = true; }     // 언니: 방문 옆 남쪽 벽
-            if (dad) { DadPose(false); dad.Place(M(5.4f, Y1, -11.05f), M(12, Y1, -11.05f)); spDad.pos = M(4.85f, Y1, -10.95f); spDad.radius = 1.3f; spDad.on = true; }   // 아빠: 서재 남동쪽 구석
+            if (mom) { mom.Place(M(12.75f, Y1, -7.2f), M(0, Y1, -7.2f)); spMom.pos = M(13.45f, Y1, -7.2f); spMom.radius = 1.2f; spMom.on = true; }       // 엄마: 거실 서쪽 벽
+            if (mihee) { mihee.Place(HW(5.1f, 0, 2.8f), HW(5.1f, 0, -5)); spMihee.pos = HW(5.3f, 0, 3.35f); spMihee.radius = 1.2f; spMihee.on = true; }     // 언니: 방문 옆 남쪽 벽
+            if (dad) { DadPose(false); dad.Place(M(11.6f, Y1, -11.05f), M(18, Y1, -11.05f)); spDad.pos = M(11.05f, Y1, -10.95f); spDad.radius = 1.3f; spDad.on = true; }   // 아빠: 서재 남동쪽 구석
         }
 
         // 내 방에 들어서면: 비틀거림 → 낯선 방 → 경고음 (창밖이 검어지고 가족이 벽을 보고 선다)
@@ -478,12 +483,12 @@ namespace Liminal.Demo
         {
             Busy = true; dz = true; SetGoal(""); DoorSet("bedroom", 0);
             float t0 = Time.time;
-            var walk = StartCoroutine(SoheeWalk(0.7f, M(2.6f, 0, 1.5f), M(2.1f, 0, 2.2f), M(2.4f, 0, 2.9f)));
+            var walk = StartCoroutine(SoheeWalk(0.7f, SR(2.6f, 0, 1.5f), SR(2.1f, 0, 2.2f), SR(2.4f, 0, 2.9f)));
             while (Time.time - t0 < 2.4f) { tone.warp = 0.5f * Mathf.Sin((Time.time - t0) / 2.4f * Mathf.PI); yield return null; }
             yield return walk;
             tone.warp = 0.06f;
             yield return SayAndWait(Lines.dizzy);
-            for (float t = 0; t < 2.4f; t += Time.deltaTime) { player.transform.rotation = Quaternion.Euler(0, Yaw(-2.2f + Mathf.Sin(t / 2.4f * Mathf.PI * 2) * 1.3f), 0); yield return null; }   // 두리번
+            for (float t = 0; t < 2.4f; t += Time.deltaTime) { player.transform.rotation = Quaternion.Euler(0, SRYaw(-2.2f + Mathf.Sin(t / 2.4f * Mathf.PI * 2) * 1.3f), 0); yield return null; }   // 두리번
             yield return SayAndWait(Lines.strange);
             if (sfx) { sfx.Beep(0.35f); sfx.Birds(0); }
             VoidSet(true); ShowParts(n => n == "소희방/커튼", false); WallFamily();
@@ -497,14 +502,14 @@ namespace Liminal.Demo
         IEnumerator StRoomEye()
         {
             Busy = true; SetGoal("");
-            Put(-2.05f, 0, 5.35f, 0); Cam(1.2f, 1.9f, 3.2f, -2.6f, 1.3f, 6.0f, 52);
+            PutSR(-2.05f, 0, 5.35f, 0); CamSR(1.2f, 1.9f, 3.2f, -2.6f, 1.3f, 6.0f, 52);
             yield return Wait(0.6f);
-            ShowEye(true, false, M(-2.75f, 1.7f, 13), 1.1f); Cam(-2.6f, 1.6f, 4.5f, -2.72f, 1.66f, 8, 50);
+            ShowEye(true, false, SR(-2.75f, 1.7f, 13), 1.1f); CamSR(-2.6f, 1.6f, 4.5f, -2.72f, 1.66f, 8, 50);
             yield return Wait(1.8f);
             yield return SayAndWait(Lines.roomEye);
-            Cam(1.2f, 1.9f, 3.2f, -2.6f, 1.3f, 6.0f, 52);
-            yield return SoheeWalk(2.4f, M(-1.3f, 0, 5.0f), M(0.5f, 0, 3.6f));
-            player.Face(M(-2.7f, 0, 6));
+            CamSR(1.2f, 1.9f, 3.2f, -2.6f, 1.3f, 6.0f, 52);
+            yield return SoheeWalk(2.4f, SR(-1.3f, 0, 5.0f), SR(0.5f, 0, 3.6f));
+            player.Face(SR(-2.7f, 0, 6));
             yield return Wait(0.5f);
             yield return SayAndWait(Lines.callFam);
             ShowEye(false); CamBack(); Unlock("bedroom");
@@ -530,7 +535,7 @@ namespace Liminal.Demo
             Front = FrontStage.Chase;
             DoorSet("bedroom", 0);
             if (sfx) { sfx.Roar(); sfx.Birds(0); }
-            monster.Appear(M(13, Y1, -6.6f), player.transform.position);          // 거실 한가운데에서 나옴 (현관 → 계단으로 달아나는 길은 안 막게)
+            monster.Appear(M(15.3f, Y1, -6.2f), player.transform.position);          // 거실 한가운데에서 나옴 (현관 → 계단으로 달아나는 길은 안 막게)
             monster.checkpoint = M(17, Y1, FDZ + 0.6f); monster.checkpointYaw = Yaw(-Mathf.PI / 2); monster.persist = true;
             Cam(19.6f, Y1 + 3.9f, -2.8f, 15.4f, Y1 + 0.6f, -9.6f, 60);            // 계단 위쪽에서 내려다봄
             player.Face(monster.transform.position);
@@ -568,7 +573,7 @@ namespace Liminal.Demo
             Front = FrontStage.Backrooms;
             SetEmpty(true);
             DoorSet("bedroom", 0, true);
-            Put(2.9f, 0, 1.1f, -Mathf.PI / 2); rig.Refresh();
+            PutSR(2.9f, 0, 1.1f, -Mathf.PI / 2); rig.Refresh();
             yield return Wait(0.5f);
             yield return Fade(1, 0, 1.0f);
             yield return Wait(0.4f);
@@ -619,7 +624,7 @@ namespace Liminal.Demo
             Busy = true;
             yield return Fade(0, 1, 0.3f);
             DoorSet("hallA", 0, true); if (sfx) sfx.Slam();
-            Put(4.7f, 0, 1.0f, Mathf.PI / 2); rig.Refresh();
+            PutHW(4.7f, 0, 1.0f, Mathf.PI / 2); rig.Refresh();
             yield return Wait(0.3f);
             yield return Fade(1, 0, 0.5f);
             if (loopCount++ == 0) yield return SayAndWait(Lines.loopA);
@@ -631,11 +636,11 @@ namespace Liminal.Demo
         {
             Busy = true; doneB = true;
             DoorSet("hallB", 1); if (sfx) sfx.Door();
-            Put(9.5f, 0, 0.8f, 0);
+            PutHW(9.5f, 0, 0.8f, 0);
             yield return Wait(0.7f);
-            monster.Appear(M(9.5f, 0, 2.5f), player.transform.position);
+            monster.Appear(HW(9.5f, 0, 2.5f), player.transform.position);
             if (sfx) sfx.Roar();
-            monster.checkpoint = M(4.9f, 0, 1); monster.checkpointYaw = Yaw(Mathf.PI / 2); monster.persist = false; monster.lose = 9;
+            monster.checkpoint = HW(4.9f, 0, 1); monster.checkpointYaw = Yaw(Mathf.PI / 2); monster.persist = false; monster.lose = 9;
             yield return SayAndWait(Lines.doorB);
             DoorSet("hallB", 0); Lock("hallB", "|닫혀서 열리지 않는다.");
             monster.Chase(1.1f);
@@ -646,7 +651,7 @@ namespace Liminal.Demo
         IEnumerator StFlesh()
         {
             Busy = true; SetGoal("");
-            DoorSet("dining", 1); if (sfx) sfx.Door();
+            DoorSet("study", 1); if (sfx) sfx.Door();
             yield return Fade(0, 1, 0.5f);
             Begin(DemoStage.Flesh);
         }
@@ -724,13 +729,13 @@ namespace Liminal.Demo
             GlitchActor(mom, false); mom.Face(player.transform.position);
             yield return Wait(0.6f);
             yield return SayAndWait(Lines.famMom);
-            var sd = world.Door("study"); float dx = sd != null ? (sd.x0 + sd.x1) / 2 : 5.925f, dzm = sd != null ? -(sd.z0 + sd.z1) / 2 : -9;   // 서재 문 가운데 (목업 좌표)
+            var sd = world.Door("study"); float dx = sd != null ? (sd.x0 + sd.x1) / 2 : 12.125f, dzm = sd != null ? -(sd.z0 + sd.z1) / 2 : -9;   // 서재 문 가운데 (목업 좌표)
             GlitchParts(GlStudy, true); spDad.on = false;
             if (dad) { DadPose(false); dad.Place(M(dx - 1.4f, Y1, dzm), M(dx + 2, Y1, dzm)); }
             DoorSet("study", 1); if (sfx) sfx.Door();
-            Cam(13.5f, Y1 + 2.3f, -11.2f, 8.4f, Y1 + 0.9f, -8.6f, 56);
+            Cam(17.8f, Y1 + 2.3f, -11.3f, 12.4f, Y1 + 0.9f, -8.8f, 56);
             yield return Wait(0.5f);
-            if (dad) { dad.Walk(2.4f, M(dx + 1.2f, Y1, dzm + 0.2f), M(8.6f, Y1, -8.9f)); while (dad.Walking) yield return null; dad.Face(player.transform.position); mom.Face(dad.transform.position); }
+            if (dad) { dad.Walk(2.4f, M(dx + 1.2f, Y1, dzm + 0.2f), M(dx + 2.6f, Y1, dzm + 0.1f)); while (dad.Walking) yield return null; dad.Face(player.transform.position); mom.Face(dad.transform.position); }
             yield return SayAndWait(Lines.famDad);
             yield return Fade(0, 1, 0.6f);
             CamBack(); HallCut();
@@ -764,9 +769,9 @@ namespace Liminal.Demo
             DoorSet("hallA", 1); if (sfx) sfx.Door();
             yield return Fade(0, 1, 0.45f);
             GlitchParts(GlMihee, true); if (rope) rope.SetActive(true);
-            if (mihee) { mihee.Place(M(8.3f, 0.45f, 5.0f), M(x, 0.45f, z)); }
-            Put(x, 0, z, 0); player.Face(M(8.3f, 0, 5.0f)); rig.Refresh();
-            if (mom) mom.Place(M(x - 0.9f, 0, z - 0.2f), M(8.3f, 0, 5.0f)); if (dad) dad.Place(M(x + 0.9f, 0, z - 0.3f), M(8.3f, 0, 5.0f));
+            if (mihee) { mihee.Place(HW(8.3f, 0.45f, 5.0f), M(x, 0.45f, z)); }
+            Put(x, 0, z, 0); player.Face(HW(8.3f, 0, 5.0f)); rig.Refresh();
+            if (mom) mom.Place(M(x - 0.9f, 0, z - 0.2f), HW(8.3f, 0, 5.0f)); if (dad) dad.Place(M(x + 0.9f, 0, z - 0.3f), HW(8.3f, 0, 5.0f));
             statBase = 0.14f;
             yield return Wait(0.4f);
             yield return Fade(1, 0, 0.8f);
