@@ -3702,10 +3702,16 @@ $('#restart').addEventListener('click',()=>{if(!started){start();return;}restart
 function start(){if(started)return;started=true;$('#title').hidden=true;audioInit();if(AC&&AC.state==='suspended')AC.resume();opening();}
 function restart(){seq=null;dlg=null;$('#dlg').hidden=true;snd.reset();for(const s of spots)s.seen=0;for(const d of DOORS)d.open=d.target=0;FLAG.trueEndClock=false;setClock('10:34');updateDev();setView(1);monHome();$('#over').hidden=true;storyReset();opening();}
 
-// 화면 기준 이동: 평소엔 지금 카메라 방향을 그대로 따른다 (W를 누른 채 A/D로 바로 방향 전환).
-// 단, 카메라가 '컷'으로 바뀌는 순간 키를 누르고 있었다면 컷 직전 방향을 잠깐 유지한다
-// (고정 카메라 전환 때 방향이 갑자기 뒤집히지 않게). 누르는 키 조합이 바뀌거나 손을 떼면 다시 현재 카메라 기준.
-const basis={f:new THREE.Vector3(),r:new THREE.Vector3(),frozen:false,combo:'',cut:0};
+// 화면 기준 이동: 방향키는 늘 지금 구역 카메라의 방향을 따른다 — 위 = 카메라가 보는 쪽(바닥에 눕힌 방향), 오른쪽 = 화면 오른쪽. 카메라가 북쪽에서 15° 틀어져 있으면 위 키도 15° 틀어진 그 방향으로 곧게 간다.
+// 2026-12-31 사용자 요청: 구역이 바뀌어 카메라가 컷되면, 키를 누른 채여도 바로 새 카메라 기준으로 바꾼다 (전에는 같은 키를 누르고 있는 동안 컷 직전 방향을 유지해서, 새 화면에서 위 키가 딴 방향으로 갔다).
+// 단 하나 예외: 새 카메라 기준으로 가면 방금 나온 구역으로 되돌아가게 될 때(문을 지나 반대쪽을 보는 방에 들어선 경우 등)는 직전 방향을 유지한다 — 안 그러면 문턱에서 왔다 갔다 함. 누르는 키가 바뀌거나 손을 떼면 풀림.
+const basis={f:new THREE.Vector3(),r:new THREE.Vector3(),frozen:false,combo:'',cut:0,zone:null};
+function basisNow(){cam.getWorldDirection(basis.f);basis.f.y=0;basis.f.normalize();basis.r.setFromMatrixColumn(cam.matrixWorld,0);basis.r.y=0;basis.r.normalize();}
+function backInto(prev,mx,my){if(!prev||prev===zoneNow)return true;   // 구역은 그대로인데 구도만 바뀐 경우(연출 등)는 전처럼 직전 방향 유지
+  const f=new THREE.Vector3(),r=new THREE.Vector3();cam.getWorldDirection(f);f.y=0;f.normalize();r.setFromMatrixColumn(cam.matrixWorld,0);r.y=0;r.normalize();
+  const dx=f.x*my+r.x*mx,dz=f.z*my+r.z*mx,l=Math.hypot(dx,dz)||1;
+  for(let s=.3;s<=1.51;s+=.3)if(zoneAt(P.x+dx/l*s,P.z+dz/l*s,P.fy)===prev)return true;   // 새 방향으로 1.5m 안에 직전 구역이 다시 나오면 되돌아가는 것
+  return false;}
 // 이 위치의 바닥 높이: 지금 높이 y에서 한 계단(0.45) 위 ~ 0.7 아래 사이의 바닥 중 가장 높은 것
 // (난간 너머 1층으로 떨어지거나 계단 옆으로 새지 않고, 계단 밑에서는 계단을 밟고 올라가게)
 function floorAt(x,z,y){let best=null;for(const w of WALK)if(x>=w.x0&&x<=w.x1&&z>=w.z0&&z<=w.z1){const h=w.h(x,z);if(h-y<=.45&&y-h<=.7&&(best===null||h>best))best=h;}return best;}
@@ -3719,12 +3725,12 @@ function free(x,z,y=P.fy,noDoor){const rr=.22,c=floorAt(x,z,y);if(c===null)retur
 function move(dt){
   const mx=(K.right?1:0)-(K.left?1:0),my=(K.up?1:0)-(K.down?1:0);
   const combo=mx+','+my;
-  if(!mx&&!my){basis.frozen=false;basis.combo='';basis.cut=camCut;return 0;}
+  if(!mx&&!my){basis.frozen=false;basis.combo='';basis.cut=camCut;basis.zone=zoneNow;return 0;}
   goPath=null;   // 키를 누르면 마우스로 가던 길은 그만둠
-  if(combo!==basis.combo){basis.frozen=false;basis.combo=combo;}        // 키 조합이 바뀌면 잠금 해제
-  else if(basis.cut!==camCut)basis.frozen=true;                          // 같은 키를 누른 채 컷이 바뀌면 잠금
-  basis.cut=camCut;
-  if(!basis.frozen){cam.getWorldDirection(basis.f);basis.f.y=0;basis.f.normalize();basis.r.setFromMatrixColumn(cam.matrixWorld,0);basis.r.y=0;basis.r.normalize();}
+  if(combo!==basis.combo){basis.frozen=false;basis.combo=combo;}        // 키 조합이 바뀌면 지금 카메라 기준
+  else if(basis.cut!==camCut)basis.frozen=backInto(basis.zone,mx,my);    // 같은 키를 누른 채 컷이 바뀜: 새 카메라 기준으로 (되돌아가게 될 때만 직전 방향 유지)
+  basis.cut=camCut;basis.zone=zoneNow;
+  if(!basis.frozen)basisNow();
   const dx=basis.f.x*my+basis.r.x*mx,dz=basis.f.z*my+basis.r.z*mx,l=Math.hypot(dx,dz)||1;
   const ux=dx/l,uz=dz/l;
   // 몸을 이동 방향으로 부드럽게 돌림
