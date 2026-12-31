@@ -120,8 +120,9 @@ kbd{font-family:var(--f-text);font-size:12px;color:var(--ink);border:1px solid v
 .prompt{text-shadow:.2cqw .2cqw 0 #000}
 .prompt{border:.3cqw solid #efe3cf;box-shadow:inset 0 0 0 .25cqw #1a1313,inset 0 0 0 .45cqw #8d7a5c,.5cqw .5cqw 0 rgba(0,0,0,.7)}
 /* 구역 이름·목표 (2026-12-31 사용자 요청: 옛 비디오테이프 화면의 자막처럼) — 판·테두리 없이 글자만. 굵은 픽셀 글자 + 짙은 남색 외곽선 + 푸른 번짐, 목표는 고정폭 픽셀 글자 + 빨강·하늘색 어긋남. 밝은 방(흑백 호텔)에서도 읽히게 외곽선은 진하게 */
-.zone{position:absolute;left:2.8cqw;top:2.8cqh;font-size:var(--zone-size,2.4cqw);font-weight:400;letter-spacing:.06em;color:var(--zone-col,#fff);white-space:nowrap;line-height:1.3;filter:blur(.035cqw);   /* 크기·글자색·외곽선 색은 편집 모드 '화면 글' 도구에서 고름 (HUDFX → --zone-*·--goal-*). 그림자는 글자 크기에 비례(em) */
-  text-shadow:.0625em 0 0 var(--zone-edge,#1c1578),-.0625em 0 0 var(--zone-edge,#1c1578),0 .0625em 0 var(--zone-edge,#1c1578),0 -.0625em 0 var(--zone-edge,#1c1578),.0625em .0625em 0 var(--zone-edge,#1c1578),-.0625em .0625em 0 var(--zone-edge,#1c1578),.0625em -.0625em 0 var(--zone-edge,#1c1578),-.0625em -.0625em 0 var(--zone-edge,#1c1578),
+.zone{position:absolute;left:2.8cqw;top:2.8cqh;font-size:var(--zone-size,2.4cqw);font-weight:400;letter-spacing:.06em;color:var(--zone-col,#fff);white-space:nowrap;line-height:1.3;filter:blur(.05cqw);   /* 크기·글자색·외곽선 색은 편집 모드 '화면 글' 도구에서 고름 (HUDFX → --zone-*·--goal-*). 그림자는 글자 크기에 비례(em) */
+  text-shadow:-.09em 0 0 rgba(255,48,60,.72),.09em .015em 0 rgba(40,215,255,.72),   /* 2026-12-31 사용자 요청: 너무 선명하다 → 빨강·하늘색이 살짝 어긋난 번짐 (움직이지는 않음) */
+    .0625em 0 0 var(--zone-edge,#1c1578),-.0625em 0 0 var(--zone-edge,#1c1578),0 .0625em 0 var(--zone-edge,#1c1578),0 -.0625em 0 var(--zone-edge,#1c1578),.0625em .0625em 0 var(--zone-edge,#1c1578),-.0625em .0625em 0 var(--zone-edge,#1c1578),.0625em -.0625em 0 var(--zone-edge,#1c1578),-.0625em -.0625em 0 var(--zone-edge,#1c1578),
     0 0 .19em var(--zone-edge2,#120d4e),0 0 .375em var(--zone-glow,rgba(84,62,255,.9)),0 0 .75em var(--zone-glow2,rgba(60,40,200,.55))} /* 소희가 서 있는 구역 이름 (화면 왼쪽 위). 목표 글은 그 아래 */
 .zone.pop{animation:zonePop .32s steps(4) both}
 /* 마우스로 이동: 누른 자리에 잠깐 뜨는 표시 */
@@ -129,8 +130,8 @@ kbd{font-family:var(--f-text);font-size:12px;color:var(--ink);border:1px solid v
 .gomark.no{border-color:#b8574f}
 @keyframes goMark{from{transform:rotate(45deg) scale(1.6);opacity:1}to{transform:rotate(45deg) scale(.5);opacity:0}}
 @keyframes zonePop{from{transform:translateX(-2cqw);opacity:0}to{transform:none;opacity:1}}
-.goal{position:absolute;left:2.9cqw;top:calc(4.2cqh + var(--zone-size,2.4cqw)*1.3);font-family:"GalmuriMono11",var(--f-pixel);font-size:var(--goal-size,1.85cqw);letter-spacing:.04em;color:var(--goal-col,#f6f0c2);max-width:62cqw;line-height:1.55;filter:blur(.03cqw);
-  text-shadow:-.054em 0 0 rgba(255,58,48,.75),.054em 0 0 rgba(40,205,255,.75),
+.goal{position:absolute;left:2.9cqw;top:calc(4.2cqh + var(--zone-size,2.4cqw)*1.3);font-family:"GalmuriMono11",var(--f-pixel);font-size:var(--goal-size,1.85cqw);letter-spacing:.04em;color:var(--goal-col,#f6f0c2);max-width:62cqw;line-height:1.55;filter:blur(.045cqw);
+  text-shadow:-.1em 0 0 rgba(255,48,60,.75),.1em .015em 0 rgba(40,215,255,.75),
     .07em 0 0 var(--goal-edge,#0c0a1e),-.07em 0 0 var(--goal-edge,#0c0a1e),0 .07em 0 var(--goal-edge,#0c0a1e),0 -.07em 0 var(--goal-edge,#0c0a1e),.07em .07em 0 var(--goal-edge,#0c0a1e),-.07em .07em 0 var(--goal-edge,#0c0a1e),.07em -.07em 0 var(--goal-edge,#0c0a1e),-.07em -.07em 0 var(--goal-edge,#0c0a1e),
     0 0 .32em rgba(0,0,0,.95),0 0 .76em rgba(0,0,0,.65)}
 .goal::before{content:'▶';display:inline-block;margin-right:1cqw;font-size:.8em;color:#f6e7bd}   /* 2026-12-31 사용자 요청: ▶ 깜빡임 없앰 */
