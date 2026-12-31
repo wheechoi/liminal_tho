@@ -657,6 +657,7 @@ namespace Liminal.Editor
 
             // 촉수: 부풂이 가닥을 따라 흘러감 / 바깥 껍질: 흐르는 구름 (안개 없음)
             var waves = (meta["tentacles"] ?? new JArray()).ToDictionary(t => (string)t["n"], t => new Vector4(F(t["speed"]), F(t["amp"]), F(t["wave"]), 0));
+            foreach (var v in meta["vines"] ?? new JArray()) waves[(string)v["n"]] = new Vector4(F(v["speed"]), 0.012f, F(v["wave"]), 0);   // 안쪽 벽의 덩굴 촉수 (2026-12-31): 유니티에서는 아직 부풂만 — 벽을 타고 뻗었다 움츠리는 움직임은 목업의 vineMat을 RoomFx 셰이더로 옮겨야 함
             foreach (var r in room.GetComponentsInChildren<MeshRenderer>())
             {
                 string nm = r.sharedMaterial != null ? r.sharedMaterial.name.Replace("M_SP_Room_BrickCorridor_", "") : r.name;

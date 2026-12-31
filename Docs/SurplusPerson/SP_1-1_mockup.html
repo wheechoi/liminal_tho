@@ -1471,6 +1471,12 @@ function tentMat(t){const m=new THREE.MeshBasicMaterial({vertexColors:true,side:
   m.onBeforeCompile=sh=>{sh.uniforms.tT=TENT_T;sh.uniforms.tP={value:new THREE.Vector3(t.speed,t.amp,t.wave)};
     sh.vertexShader='uniform float tT;uniform vec3 tP;\n'+sh.vertexShader.replace('#include <color_vertex>','float tw=sin(6.2832*(uv.x-tP.x*tT)/tP.z);\n#include <color_vertex>\nvColor.rgb*=1.+.35*tw;')
       .replace('#include <begin_vertex>','vec3 transformed=position+normal*tP.y*tw;');};return m;}   // 부풂이 가닥을 따라 흘러감 (살이 꿈틀거림)
+// 안쪽 벽을 타는 덩굴 촉수 (vine_*, 2026-12-31 사용자 요청): 끝이 벽을 타고 뻗었다 움츠렸다 하고(uv.x = 뿌리에서의 길이), 부풂이 흘러가며, 살짝 좌우로 꿈틀거린다. uv.y = 굵기, 법선 = 바깥쪽
+function vineMat(v){const m=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
+  m.onBeforeCompile=sh=>{sh.uniforms.tT=TENT_T;sh.uniforms.vP={value:new THREE.Vector4(v.len,v.period,v.phase,v.min)};sh.uniforms.vQ={value:new THREE.Vector3(v.speed,v.amp,v.wave)};
+    sh.vertexShader='uniform float tT;uniform vec4 vP;uniform vec3 vQ;\n'+sh.vertexShader
+      .replace('#include <color_vertex>','float vg=.5-.5*cos(6.2832*(tT/vP.y+vP.z));float tip=vP.x*(vP.w+(1.-vP.w)*vg);float vk=1.-smoothstep(tip-.8,tip,uv.x);float tw=sin(6.2832*(uv.x-vQ.x*tT)/vQ.z);\n#include <color_vertex>\nvColor.rgb*=(1.+.3*tw)*(.6+.4*vk);')
+      .replace('#include <begin_vertex>','float wig=sin(uv.x*2.3-tT*1.7+vP.z*6.2832)*.05*smoothstep(.8,3.,uv.x)*vk;vec3 transformed=position-normal*uv.y*(1.-vk*(1.+vQ.y*tw))+vec3(0.,wig,wig*.6);');};return m;}
 const skyMat=new THREE.ShaderMaterial({uniforms:{time:TENT_T,cen:{value:new THREE.Vector3()}},side:THREE.DoubleSide,fog:false,
   vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
   fragmentShader:`uniform float time;uniform vec3 cen;varying vec3 vW;
@@ -1485,8 +1491,8 @@ void main(){vec3 p=(vW-cen)*.05,fl=vec3(.12,.3,1.)*time*1.1;                // �
   c*=.7+.5*clamp((vW.y-cen.y)/22.,-1.,1.);gl_FragColor=vec4(c,1.);}`});
 {const Mb=window.SP_MODELS&&SP_MODELS.brickCorridor,Lb=Mb?Mb.meta.size[2]:39,bz=[],tp={};
   for(let z0=0;z0>-Lb+.5;z0-=9)bz.push({x0:-2.3,x1:2.3,z0,z1:Math.max(z0-9,-Lb),p:[1.2,3.2,Math.min(z0+2.2,-.3)],t:[-.3,1.2,z0-6],fov:66});        // 벽돌 복도: 9m씩 구역
-  if(Mb)for(const t of Mb.meta.tentacles||[])tp[t.n]=t;
-  const Rb=roomAttach('brickCorridor',BRICK_OX,-1,'벽돌 복도',bz,[[0,3,-8,26],[0,3,-20,26],[0,3,-32,26]],o=>tp[o.n]?tentMat(tp[o.n]):o.n==='outside'?skyMat:null);
+  const vp={};if(Mb){for(const t of Mb.meta.tentacles||[])tp[t.n]=t;for(const v of Mb.meta.vines||[])vp[v.n]=v;}
+  const Rb=roomAttach('brickCorridor',BRICK_OX,-1,'벽돌 복도',bz,[[0,3,-8,26],[0,3,-20,26],[0,3,-32,26]],o=>tp[o.n]?tentMat(tp[o.n]):vp[o.n]?vineMat(vp[o.n]):o.n==='outside'?skyMat:null);
   if(Rb){const m=Rb.meta,eyes=(m.eyes||[]).map(e=>Rb.obj[e.n]).filter(Boolean);if(m.outside)skyMat.uniforms.cen.value.set(BRICK_OX+m.outside.c[0],m.outside.c[1],-1+m.outside.c[2]);
     SPACE_FX.push(dt=>{TENT_T.value=T0;for(const e of eyes)e.lookAt(P.x,P.y+1.2,P.z);brickFrame(dt);});}
 

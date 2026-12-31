@@ -282,6 +282,47 @@ for g in range(2):
         r = random.uniform(.07, .14); parts.append((hoop(random.uniform(-L + 2, -2), random.choice((-1, 1)) * random.uniform(3.5, 8), random.choice((1, 1, 2)), r, lift=random.uniform(0, .25), ds=.22), r, 7))
     strand('tent_%d' % len(TENT), parts, (.55, -.7)[g], .018, 1.1, kind='vine')
 
+# ---- 안쪽 벽을 타는 덩굴 촉수 (2026-12-31 사용자 요청: 벽을 타고 꿈틀꿈틀 기어다니는 것이 복도 안에서 보이게, 덩굴처럼) ----
+#   창 구멍으로 기어 들어와 안쪽 벽면을 덩굴처럼 타고 뻗는다. 줄기 하나 + 곁가지 여럿(끝이 돌돌 말림). 조각 이름 vine_<n>, 목록은 meta.vines.
+#   uv: u = 뿌리(창 밖)에서부터의 길이 (곁가지는 갈라진 자리의 u에서 이어짐), v = 그 자리의 굵기(반지름).
+#   → 목업·유니티 셰이더가 u로 '끝이 뻗었다 움츠렸다'(벽을 타고 기어감)를, v로 굵기를 0까지 줄였다 키운다. 법선 = 대롱의 바깥쪽이라 (자리 - 법선×v) = 중심선.
+VINES = []
+XI = hw - .015                                                      # 안쪽 벽면
+def wall_pt(side, z, y, r): return Vector((side * (XI - r * .5), y, z))
+def vine(side, bay, row, seed):
+    rnd = random.Random(seed); r0 = rnd.uniform(.06, .1); z0 = wz(bay); y0, y1 = WIN_ROWS[row]
+    ye = (y1 - .1) if rnd.random() < .5 else (y0 + .1); edge = z0 + rnd.choice((-1, 1)) * (WIN_W / 2 - .1)       # 창 구멍의 모서리로 넘어옴
+    d = rnd.choice((-1, 1)); z, y = edge, ye; band = rnd.choice((MID, H - .75, .3, MID)); pts = []
+    for i in range(rnd.randint(6, 10)):                                                                            # 창 줄 사이의 띠·창 위·창 아래를 물결치며 가로로 뻗다가 가끔 다른 띠로 옮겨 감
+        z = max(-L + .5, min(-.5, z + d * rnd.uniform(1.0, 1.6))); y += (band + .26 * math.sin(i * 1.7 + seed) - y) * .6 + rnd.uniform(-.1, .1); pts.append((z, y))
+        if rnd.random() < .25: band = rnd.choice((MID, H - .75, .3, MID))
+    flat = spline([(edge, ye, 0)] + [(z, y, 0) for z, y in pts], 12)
+    stem = resample([Vector((side * (XB + .45), ye + rnd.uniform(-.3, .3), edge + rnd.uniform(-.5, .5))), Vector((side * (hw + REVEAL * .5), ye, edge))] + [wall_pt(side, p.x, p.y, r0) for p in flat], .1)
+    s = [0.0]
+    for i in range(1, len(stem)): s.append(s[-1] + (stem[i] - stem[i - 1]).length)
+    parts = [(stem, r0, 9, 0.0, 1.0)]; u = 1.6 + rnd.uniform(0, .8)
+    while u < s[-1] - .6:                                                                                           # 곁가지: 위나 아래로 뻗다가 끝이 소용돌이로 말림
+        i = min(range(len(s)), key=lambda k: abs(s[k] - u)); p = stem[i]; up = rnd.choice((-1, 1)); fz = rnd.choice((-1, 1)); ln = rnd.uniform(.35, .9); rb = r0 * rnd.uniform(.38, .55); br = []
+        for k in range(9): t = k / 8; br.append(wall_pt(side, p.z + fz * .25 * ln * t * t, p.y + up * ln * t, rb))
+        rad = rnd.uniform(.1, .17); c = br[-1]
+        for k in range(1, 19): a = k / 18 * math.tau * 1.4; rr = rad * (1 - .75 * k / 18); br.append(wall_pt(side, c.z + fz * rr * math.sin(a), c.y + up * (rad - rr * math.cos(a)) - up * 0, rb))
+        parts.append((resample(br, .05), rb, 6, u, .3)); u += rnd.uniform(1.0, 1.9)
+    Vs, Us, Ts, sd, seam = [], [], [], [], []; off = 0
+    for k, (path, R0, seg, u0, tp) in enumerate(parts):
+        V, UV, T, _ = tube(path, R0, seg, seed * 1.7 + k, taper=tp, wob=.14)
+        for i in range(len(path)): rr = float(np.linalg.norm(V[i * (seg + 1)] - np.array(path[i]))); UV[i * (seg + 1):(i + 1) * (seg + 1), 1] = rr
+        UV[:, 0] += u0; seam.append((off, len(path), seg)); Vs.append(V); Us.append(UV); Ts += [tuple(i + off for i in t) for t in T]; sd += [seed + k] * len(V); off += len(V)
+    V = np.vstack(Vs); UV = np.vstack(Us); N = normals(V, Ts)
+    for (o, n, seg) in seam:
+        Nr = N[o:o + n * (seg + 1)].reshape(n, seg + 1, 3); a = Nr[:, 0] + Nr[:, seg]; a /= np.maximum(np.linalg.norm(a, axis=1, keepdims=True), 1e-9); Nr[:, 0] = a; Nr[:, seg] = a
+    name = 'vine_%d' % len(VINES)
+    cols = [flesh(tuple(V[i]), tuple(N[i]), UV[i][0], sd[i], 'vine', 0.0, 0.0) for i in range(len(V))]
+    R.material(name, None, kind='basic'); R.mesh(name, [tuple(p) for p in V], [tuple(p) for p in N], Ts, cols, uv=[tuple(p) for p in UV])
+    VINES.append({'n': name, 'len': round(s[-1], 2), 'period': round(rnd.uniform(9, 16), 1), 'phase': round(rnd.random(), 3), 'min': round(rnd.uniform(.12, .3), 2),      # 뻗었다 움츠리는 주기(초)·어긋남·가장 움츠렸을 때의 길이 비율
+                  'speed': round(rnd.choice((-1, 1)) * rnd.uniform(.35, .6), 2), 'amp': .28, 'wave': round(rnd.uniform(.7, 1.1), 2)})                                 # 부풂이 흘러가는 속도·세기·간격
+for k, (side, bay, row) in enumerate(((-1, 0, 0), (1, 1, 1), (-1, 2, 1), (1, 3, 0), (-1, 4, 0), (1, 5, 1), (-1, 6, 1), (1, 7, 0), (-1, 8, 0), (1, 9, 1), (-1, 10, 1), (1, 11, 0), (-1, 12, 0), (1, 12, 1))):
+    vine(side, bay, row, 40 + k * 7)
+
 # ---- 멀리 있는 거대한 촉수: 복도와 바깥 껍질 사이의 허공을 가로지름 (붉은 구름 앞의 검은 그림자. 양 끝은 껍질 밖) ----
 OUT_R = (26.0, 22.0); OUT_C = (0.0, 3.4, -L / 2); OUT_HZ = L / 2 + 22       # 바깥 껍질: 누운 타원 대롱 (반지름 x·y, 반 길이 z)
 parts = []
@@ -320,6 +361,7 @@ R.meta = {'size': [W, H, L], 'door': {'x': 0, 'z': 0, 'w': DOOR_W, 'h': DOOR_H, 
           'cams': [{'p': [0, 1.7, -1.2], 't': [0, 1.6, -L], 'fov': 62}],  # 1점 투시 (참고 이미지 구도)
           'windows': windows,                                            # 창 구멍 (s = 어느 쪽 벽, x = 벽 안쪽 면, z = 창 가운데, y0~y1 = 높이, w = 폭) — 목업의 '창으로 들어오는 촉수'가 고름
           'holes': holes,                                                # 천장 구멍 (x0~x1, z0~z1, y = 천장 높이)
+          'vines': VINES,                                                # 안쪽 벽을 타는 덩굴 촉수: len = 줄기 길이, period·phase·min = 뻗었다 움츠리는 주기·어긋남·최소 길이 비율, speed·amp·wave = 부풂
           'tentacles': TENT,                                             # 촉수 조각: speed = 부풂이 길이 방향으로 흘러가는 속도(m/s, 부호 = 방향), amp = 부푸는 크기(m), wave = 파장(m)
           'eyes': EYES,                                                  # 눈알 조각 (중심 자리·반지름) — 소희 쪽으로 돌린다
           'outside': {'n': 'outside', 'c': list(OUT_C), 'h': [OUT_R[0], OUT_R[1], OUT_HZ], 'shape': 'tube'},   # 바깥 껍질: 중심, 반 크기 (타원 대롱의 반지름 x·y, 반 길이 z). 안개 없이 그릴 것
