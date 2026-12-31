@@ -12,7 +12,7 @@ namespace Liminal.Demo
     /// <summary>
     /// 집의 이야기 (목업 SP_1-1_mockup.html의 지금 흐름을 그대로 옮김 — 2026-12-31):
     ///   기상 → 엄마(밥 먹으렴) → 다이닝룸의 진수성찬 → 가족 인사(아빠·언니) → 과일 심부름 → 바뀐 액자 → 2층이 잠깐 텅 빈 집으로 → 언니의 옷장 → 복도 혼잣말(창밖이 검어짐)
-    ///   → 내 방에서 어지러움·경고음 → 창밖의 눈 → 벽을 보는 가족 → 거실 창의 눈 → 잠긴 현관과 괴물 → 방문을 여는 순간 텅 빈 집 → 현관 밖 격자 세계 → 혼자 문을 열며 헤매기 → 식당 문 = 살덩이 방
+    ///   → 내 방에서 어지러움·경고음 → 창밖의 눈 → 창밖을 보는 가족 → 거실 창의 눈 → 잠긴 현관과 괴물 → 방문을 여는 순간 텅 빈 집 → 현관 밖 격자 세계 → 혼자 문을 열며 헤매기 → 식당 문 = 살덩이 방
     ///   (뒷부분: 벽돌 복도 → 흑백 호텔 = DemoGame.cs) → 다시 소희 방 → 깨진 음식·집·엄마 → 깨달음 → 가족이 기억을 되찾음 → 언니 방의 미희 → 데모 끝
     /// 좌표는 목업 숫자를 그대로 쓰려고 M(x, y, z)·Yaw(a)로 바꿔 넣는다 (목업 z → 유니티 -z, 목업 각 a → 180° - a). 글은 DemoGame.Lines.cs (목업에서 자동으로 옮긴 것).
     /// 목업과 다르게 한 것: 먹는 동작·옷장 열린 모습·아빠의 타자 동작은 없음 (글과 암전으로 넘어감), 마우스로 이동 없음.
@@ -146,7 +146,7 @@ namespace Liminal.Demo
             spMom = Story("mom", 15, Y1, -9.4f, 1.3f, "[E] 말 걸기"); spDad = Story("dad", 9.2f, Y1, -9.6f, 1.6f, "[E] 말 걸기");
             spMihee = Story("mihee", 9.35f, 0, 1.4f, 1.5f, "[E] 말 걸기"); spTable = Story("table", 17.9f, Y1, 0.8f, 1.3f, "[E] 앉아서 먹기");
             spFridge = Story("fridge", 15.78f, Y1, 3.3f, 1.3f, "[E] 과일 꺼내기"); spWard = Story("ward", 7.45f, 0, 0.9f, 1.1f, "[E] 옷장 열기");
-            spLwin = Story("lwin", 19.0f, Y1, EYEZ, 1.3f, "[E] 창밖 보기");
+            spLwin = Story("lwin", 19.0f, Y1, -7.3f, 1.3f, "[E] 창밖 보기");
             // 액자: 그림 가운데에서 그림이 보는 쪽으로 한 걸음 앞
             spPics = new Spot[PicNames.Length];
             for (int k = 0; k < PicNames.Length; k++)
@@ -469,16 +469,16 @@ namespace Liminal.Demo
             SetGoal("내 방에 가서 좀 쉬자"); Busy = false;
         }
 
-        // 가족이 벽을 보고 선다 (경고음이 울린 순간부터). 말을 걸어도 돌아보지 않는다
+        // 가족이 창밖을 보고 선다 (경고음이 울린 순간부터). 말을 걸어도 돌아보지 않는다
         void WallFamily()
         {
             wall = true;
-            if (mom) { mom.Place(M(12.75f, Y1, -7.2f), M(0, Y1, -7.2f)); spMom.pos = M(13.45f, Y1, -7.2f); spMom.radius = 1.2f; spMom.on = true; }       // 엄마: 거실 서쪽 벽
-            if (mihee) { mihee.Place(HW(5.1f, 0, 2.8f), HW(5.1f, 0, -5)); spMihee.pos = HW(5.3f, 0, 3.35f); spMihee.radius = 1.2f; spMihee.on = true; }     // 언니: 방문 옆 남쪽 벽
-            if (dad) { DadPose(false); dad.Place(M(11.6f, Y1, -11.05f), M(18, Y1, -11.05f)); spDad.pos = M(11.05f, Y1, -10.95f); spDad.radius = 1.3f; spDad.on = true; }   // 아빠: 서재 남동쪽 구석
+            if (mom) { mom.Place(M(19.2f, Y1, -8.9f), M(26, Y1, -8.9f)); spMom.pos = M(18.5f, Y1, -8.9f); spMom.radius = 1.2f; spMom.on = true; }       // 엄마: 거실 큰 창 앞
+            if (mihee) { mihee.Place(HW(7.95f, 0, 7.6f), HW(7.95f, 0, 12)); spMihee.pos = HW(7.9f, 0, 6.9f); spMihee.radius = 1.2f; spMihee.on = true; }     // 언니: 자기 방 북쪽 창 앞
+            if (dad) { DadPose(false); dad.Place(M(10.45f, Y1, -11.15f), M(9.2f, Y1, -12.2f)); spDad.pos = M(10.6f, Y1, -10.6f); spDad.radius = 1.3f; spDad.on = true; }   // 아빠: 서재 남쪽 창 앞
         }
 
-        // 내 방에 들어서면: 비틀거림 → 낯선 방 → 경고음 (창밖이 검어지고 가족이 벽을 보고 선다)
+        // 내 방에 들어서면: 비틀거림 → 낯선 방 → 경고음 (창밖이 검어지고 가족이 창밖을 보고 선다)
         IEnumerator StDizzy()
         {
             Busy = true; dz = true; SetGoal(""); DoorSet("bedroom", 0);
@@ -562,7 +562,7 @@ namespace Liminal.Demo
             Busy = false;
         }
 
-        // 쫓기다 방문을 여는 순간: 암전 → 텅 빈 방 (벽을 보던 가족도 이때 사라진다)
+        // 쫓기다 방문을 여는 순간: 암전 → 텅 빈 방 (창밖을 보던 가족도 이때 사라진다)
         IEnumerator StBackrooms()
         {
             Busy = true; SetGoal("");

@@ -6,7 +6,7 @@
 #   C:\Users\ADmiN\Tools\Blender-5.2.4\blender.exe -b --factory-startup --python Tools\Blender\sp_flesh_room.py -- [--preview <폴더>] [--blend <파일.blend>]
 #   → Docs/SurplusPerson/models/sp_flesh_room.js 를 새로 씀 (목업이 이 파일을 읽음)
 #
-# 좌표: 목업(three.js) 기준으로 짠다. y가 위, 얼굴 벽 = z 0, 입구 = z -35, 바닥 = y 0, 방 가운데 = x 0.
+# 좌표: 목업(three.js) 기준으로 짠다. y가 위, 얼굴 벽 = z 0, 입구 = z -L (지금 -17.5), 바닥 = y 0, 방 가운데 = x 0.
 #       목업에서는 이 모델 전체를 (67, 0, -1)에 놓는다. 블렌더 안에서는 (x, -z, y)로 바꿔 넣는다.
 import bpy, bmesh, math, random, sys, os, base64, json, struct
 from mathutils import Vector, noise, Matrix
@@ -17,7 +17,9 @@ argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 opt = lambda k: argv[argv.index(k) + 1] if k in argv else None
 PREVIEW, BLEND = opt('--preview'), opt('--blend')
 
-L = 35.0          # 방 길이 (z -35 ~ 0)
+L = 17.5          # 방 길이 (z -17.5 ~ 0). 2026-12-31 사용자 요청으로 35m → 절반
+L0 = 35.0         # 처음 지었을 때의 길이 — 굴 안 장식(갈비뼈·창자·힘줄…)의 z는 이 길이 기준으로 적혀 있고, ZS()가 지금 길이에 맞춰 당겨 놓는다
+def ZS(z): return z if z > -3.5 else -3.5 + (z + 3.5) * (L - 3.5) / (L0 - 3.5)   # 얼굴 앞 3.5m는 그대로, 그 뒤만 줄임
 HW0 = 3.5         # 바닥 폭의 절반
 WALK = 2.5        # 걸어 다니는 폭의 절반 (벽·창자가 이 안으로 안 들어옴)
 MOUTH_C = (0.0, 1.43)                       # 입 가운데 — 사람이 "아" 하고 크게 벌린 입. 아랫입술이 바닥 위로 보이게 띄움
@@ -199,7 +201,7 @@ def bone_col(x, y, z, t):
     return mix(c, C_DEEP, sstep(.2, .5, n3(x, y, z, .8)) * .5 + (1 - sstep(0, .6, y)) * .6)
 
 def build_ribs():
-    for k, z in enumerate([-31.5, -27.0, -22.5, -18.0, -13.5, -9.0]):
+    for k, z in enumerate([ZS(z) for z in (-31.5, -22.5, -13.5)]):   # 길이를 줄이며 여섯 → 셋 (간격은 전과 비슷)
         hw, h = HW(z) - .28, H(z) - .3
         pts, rad = [], []
         for j in range(41):
@@ -220,6 +222,7 @@ def gut_col(x, y, z, t):
 
 def build_guts():
     for k, (side, za, zb, yb) in enumerate([(-1, -33.5, -21, .55), (-1, -19, -6, .7), (1, -34, -23, .65), (1, -21, -7.5, .5)]):
+        za, zb = ZS(za), ZS(zb)
         pts, rad = [], []
         N = int((zb - za) * 4)
         for i in range(N + 1):
@@ -237,8 +240,8 @@ def build_strands():
     def add(vv, ff, cc):
         o = len(verts); verts.extend(vv); cols.extend(cc); faces.extend([tuple(i + o for i in f) for f in ff])
     C_STR = (0.30, 0.07, 0.10)
-    for i in range(22):
-        x = random.uniform(-2.3, 2.3); z = random.uniform(-33.5, -3.5)
+    for i in range(11):
+        x = random.uniform(-2.3, 2.3); z = random.uniform(ZS(-33.5), -3.5)
         top = H(z) - .1; ln = random.uniform(.5, 1.6); bot = max(top - ln, 2.5)
         r = random.uniform(.012, .028)
         ph = random.uniform(0, 6)
@@ -255,9 +258,9 @@ def build_strands():
 
 # ---------------- 숨 쉬는 혹 (목업에서 부풀었다 줄어듦) ----------------
 def build_pulses():
-    for k in range(8):
+    for k in range(4):
         side = -1 if k % 2 else 1
-        z = -32 + k * 3.9 + random.uniform(-.8, .8); y = random.uniform(2.3, 3.4)
+        z = ZS(-32) + k * 3.9 + random.uniform(-.8, .8); y = random.uniform(2.3, 3.4)
         x = side * (HW(z) - .15); s = random.uniform(.45, .8)
         bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=18, v_segments=12, radius=1)
         vv, cc = [], []
@@ -646,9 +649,9 @@ def merged(name, items, key, colfn, ring=6):
 def build_sinew():
     """벽 밑에서 뿌리처럼 솟아 천장으로 퍼지는 힘줄 다발 + 다발 사이를 잇는 가는 힘줄 (그물)"""
     items = []
-    for k in range(14):
+    for k in range(7):
         side = 1 if k % 2 else -1
-        z = -33 + k * 2.35 + random.uniform(-.6, .6)
+        z = ZS(-33) + k * 2.35 + random.uniform(-.6, .6)
         if z > -3.5: continue
         xb = side * random.uniform(2.78, 3.0)
         strands = []
@@ -687,7 +690,7 @@ def build_wall_veins():
 def build_gut_piles():
     """벽 밑에 똬리를 튼 창자 더미"""
     items = []
-    for k, z in enumerate([-30.5, -25.2, -19.6, -15.8, -10.4, -6.2]):
+    for k, z in enumerate([ZS(z) for z in (-30.5, -19.6, -10.4, -6.2)]):
         side = -1 if k % 2 else 1; cx = side * 3.02; pts = []
         for i in range(70):
             t = i / 69; r = .42 * (1 - t) ** .7 + .06; a = t * 15 + k
@@ -773,7 +776,7 @@ def export_js():
     os.makedirs(os.path.dirname(OUT_JS), exist_ok=True)
     with open(OUT_JS, 'w', encoding='utf-8') as f:
         f.write('// 자동 생성 파일 — 손으로 고치지 말 것. 만든 곳: Tools/Blender/sp_flesh_room.py (블렌더)\n')
-        f.write('// 살덩이 방: 길이 35m 내장 굴 + 얼굴 문(입·이빨·눈알 두 개) + 입구 문. 목업에서 (67,0,-1)에 놓음\n')
+        f.write('// 살덩이 방: 길이 17.5m 내장 굴 + 얼굴 문(입·이빨·눈알 두 개) + 입구 문. 목업에서 (67,0,-1)에 놓음\n')
         f.write('window.SP_MODELS=window.SP_MODELS||{};SP_MODELS.fleshRoom=' + json.dumps({'objs': objs, 'tex': TEX}, separators=(',', ':')) + ';\n')
     print('EXPORT', OUT_JS, 'objects', len(objs), 'tris', tris, 'bytes', os.path.getsize(OUT_JS))
 export_js()
@@ -794,7 +797,7 @@ def export_fbx(name='SP_Room_Flesh'):
     if img: img.filepath_raw = os.path.join(tex_dir, 'T_%s_meat.png' % name); img.file_format = 'PNG'; img.save()
     with open(os.path.join(mesh_dir, name + '.json'), 'w', encoding='utf-8') as f:
         json.dump({'key': 'fleshRoom', 'title': '살덩이 방', 'mats': [{'name': k, 'tex': 'meat' if k in ('flesh', 'floor') else '', 'kind': 'phong'} for k in sorted(keys)],
-                   'fogNear': 38, 'fogFar': 65, 'fogColor': '#1a1414', 'metaJson': json.dumps({'size': [7, 5.6, 35], 'walk': [-2.5, -34.3, 2.5, -1.35], 'eyes': [list(e) for e in EYES]})}, f, ensure_ascii=False, indent=1)
+                   'fogNear': 38, 'fogFar': 65, 'fogColor': '#1a1414', 'metaJson': json.dumps({'size': [7, 5.6, L], 'walk': [-2.5, -(L - .7), 2.5, -1.35], 'eyes': [list(e) for e in EYES]})}, f, ensure_ascii=False, indent=1)
     print('FBX', name)
 export_fbx()
 

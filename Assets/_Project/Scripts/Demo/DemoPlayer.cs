@@ -5,9 +5,8 @@ using UnityEngine.InputSystem;
 namespace Liminal.Demo
 {
     /// <summary>
-    /// 데모의 소희 조작 — 목업과 같은 "화면 기준 이동": 누른 방향이 지금 구역 카메라 화면의 방향 그대로.
-    /// 구역이 바뀌어 카메라가 컷되면 키를 누른 채여도 바로 새 카메라 기준으로 바꾼다 (2026-12-31 사용자 요청).
-    /// 단, 새 카메라 기준으로 가면 방금 나온 구역으로 되돌아가게 될 때만 컷 직전 방향을 유지한다 (문턱에서 왔다 갔다 하지 않게).
+    /// 데모의 소희 조작 — 목업과 같은 "화면 기준 이동": 누른 방향이 지금 카메라 화면의 방향 그대로.
+    /// 카메라가 컷으로 바뀌는 순간 키를 누르고 있었다면 컷 직전 방향을 유지한다 (방향이 갑자기 뒤집히지 않게).
     /// 벽·가구 판정은 콜라이더 대신 DemoWorld의 네모들로 한다.
     /// </summary>
     public class DemoPlayer : MonoBehaviour
@@ -26,7 +25,6 @@ namespace Liminal.Demo
 
         Vector3 basisF = Vector3.forward, basisR = Vector3.right;
         bool frozen; Vector2Int combo; int cut;
-        [System.NonSerialized] CamZone zone;   // 직전 프레임의 카메라 구역
 
         void OnEnable()
         {
@@ -47,11 +45,10 @@ namespace Liminal.Demo
             Vector2 m = move != null ? move.action.ReadValue<Vector2>() : Vector2.zero;
             var c = new Vector2Int(m.x > 0.3f ? 1 : m.x < -0.3f ? -1 : 0, m.y > 0.3f ? 1 : m.y < -0.3f ? -1 : 0);
             int camCut = rig ? rig.Cut : 0;
-            CamZone zoneNow = rig ? rig.Zone : null;
-            if (c == Vector2Int.zero) { frozen = false; combo = c; cut = camCut; zone = zoneNow; return 0; }
-            if (c != combo) { frozen = false; combo = c; }                  // 키 조합이 바뀌면 지금 카메라 기준
-            else if (cut != camCut) frozen = BackInto(zone, zoneNow, c);   // 같은 키를 누른 채 컷이 바뀜: 새 카메라 기준으로 (되돌아가게 될 때만 직전 방향 유지)
-            cut = camCut; zone = zoneNow;
+            if (c == Vector2Int.zero) { frozen = false; combo = c; cut = camCut; return 0; }
+            if (c != combo) { frozen = false; combo = c; }   // 키 조합이 바뀌면 잠금 해제
+            else if (cut != camCut) frozen = true;            // 같은 키를 누른 채 컷이 바뀌면 잠금
+            cut = camCut;
             if (!frozen && rig)
             {
                 var t = rig.transform;
@@ -76,16 +73,6 @@ namespace Liminal.Demo
             if (y != null) { p.z = nz; p.y = y.Value; moved = true; }
             transform.position = p;
             return moved ? sp : 0;
-        }
-
-        // 새 카메라 기준으로 이 키를 누르면 1.5m 안에 직전 구역으로 되돌아가나. 구역은 그대로인데 구도만 바뀐 경우(연출 등)는 전처럼 직전 방향 유지
-        bool BackInto(CamZone prev, CamZone now, Vector2Int c)
-        {
-            if (prev == null || prev == now || !rig || !world) return true;
-            var t = rig.transform;
-            Vector3 d = (Vector3.ProjectOnPlane(t.forward, Vector3.up).normalized * c.y + Vector3.ProjectOnPlane(t.right, Vector3.up).normalized * c.x).normalized;
-            for (float s = 0.3f; s <= 1.51f; s += 0.3f) if (world.ZoneAt(transform.position + d * s) == prev) return true;
-            return false;
         }
 
         /// <summary>순간 이동. yaw = 바라보는 방향(도, 0 = +z).</summary>

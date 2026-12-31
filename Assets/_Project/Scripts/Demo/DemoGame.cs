@@ -104,7 +104,7 @@ namespace Liminal.Demo
             switch (s)
             {
                 case DemoStage.House: BeginHouse(); break;
-                case DemoStage.Flesh: StartCoroutine(Room(s, new Vector3(67, 0, 32.8f), 180, LFlesh, "mouth", "저 입으로 가자")); break;
+                case DemoStage.Flesh: StartCoroutine(Room(s, new Vector3(67, 0, 15.3f), 180, LFlesh, "mouth", "저 입으로 가자")); break;
                 case DemoStage.Brick: StartCoroutine(Room(s, new Vector3(230, 0, 3.2f), 0, LBrick, "brick_exit", "복도 끝까지 가자")); break;
                 case DemoStage.Hotel: StartCoroutine(Room(s, new Vector3(120, 0, 3.5f), 0, LHotel, "hotel_exit", "떼인 것들을 되찾자 (0/3)")); break;
                 case DemoStage.Stairs: StartCoroutine(Room(s, new Vector3(160, 0, 2.6f), 0, LStairs, null, "올라가자")); break;

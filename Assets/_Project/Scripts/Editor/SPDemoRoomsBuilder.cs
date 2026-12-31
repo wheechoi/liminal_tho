@@ -67,7 +67,7 @@ namespace Liminal.Editor
             var player = girl.AddComponent<DemoPlayer>();
             player.world = world; player.anim = girl.GetComponent<GirlAnimator>(); player.anim.enabled = true; player.visual = girl.transform.Find("Pose").gameObject;
             player.move = SPScene11Builder.Action("Move"); player.run = SPScene11Builder.Action("Run");
-            girl.transform.SetPositionAndRotation(new Vector3(67, 0, 32.8f), Quaternion.Euler(0, 180, 0));
+            girl.transform.SetPositionAndRotation(new Vector3(67, 0, 15.3f), Quaternion.Euler(0, 180, 0));
 
             // 살덩이 방: 소희를 따라 구르는 눈알, 숨 쉬는 혹
             var fleshT = root.Find("SP_Room_Flesh");
@@ -512,9 +512,9 @@ namespace Liminal.Editor
             switch (file)
             {
                 case "SP_Room_Flesh":   // 목업과 같은 세 구도 (입구 문을 돌아봄 / 가운데 / 얼굴)
-                    Zone("살덩이 방 · 입구", "살덩이 방", -3.6f, 3.6f, -24, -35.1f, new[] { -1.4f, 2.7f, -24.5f }, new[] { .3f, 1.1f, -35 }, 62);
-                    Zone("살덩이 방 · 가운데", "살덩이 방", -3.6f, 3.6f, -12, -24, new[] { -1.8f, 3.2f, -26 }, new[] { .8f, .9f, -15 }, 68);
-                    Zone("살덩이 방 · 얼굴", "살덩이 방", -3.6f, 3.6f, .1f, -12, new[] { 1.6f, 2.2f, -11.5f }, new[] { 0, 2.6f, 0 }, 62);
+                    Zone("살덩이 방 · 입구", "살덩이 방", -3.6f, 3.6f, -12.5f, -17.6f, new[] { -1.4f, 2.7f, -9.5f }, new[] { .3f, 1.1f, -17.5f }, 62);   // 2026-12-31: 방 길이 35m → 17.5m
+                    Zone("살덩이 방 · 가운데", "살덩이 방", -3.6f, 3.6f, -7.5f, -12.5f, new[] { -1.8f, 3.2f, -15.5f }, new[] { .8f, .9f, -6 }, 68);
+                    Zone("살덩이 방 · 얼굴", "살덩이 방", -3.6f, 3.6f, .1f, -7.5f, new[] { 1.6f, 2.2f, -9.5f }, new[] { 0, 2.6f, 0 }, 62);
                     w.spots.Add(new Spot { id = "mouth", kind = SpotKind.Door, pos = new Vector3(67, 0, 2.6f), radius = 1.5f, prompt = "[E] 입 안으로" });
                     break;
                 case "SP_Room_MonoHotel":   // 복도는 10m씩 구역 5개 (뒤에서 앞을 내려다봄) + 열린 객실 3개는 방마다 고정 카메라
@@ -590,7 +590,7 @@ namespace Liminal.Editor
                 l.type = LightType.Point; l.range = range; l.intensity = intensity; l.shadows = LightShadows.None;
                 l.color = new Color32((byte)(hex >> 16), (byte)(hex >> 8), (byte)hex, 255);
             }
-            L(67, 3.4f, -29.5f, 11, 0xff9a8a, .7f); L(67, 3.6f, -20, 11, 0xff8a7a, .7f); L(67, 3.6f, -10, 10, 0xff9a86, .8f); L(67, 1.9f, -6, 9, 0xffc0a8, 1f);   // 살덩이 방
+            L(67, 3.4f, -15.5f, 11, 0xff9a8a, .7f); L(67, 3.6f, -10.5f, 10, 0xff9a86, .8f); L(67, 1.9f, -6, 9, 0xffc0a8, 1f);   // 살덩이 방
             for (int k = 0; k < 8; k += 2) L(161.5f, k * 2.88f + 3, -1 - 3 - k * 5.98f, 15, 0xffffff, .8f);                                                // 계단
             L(161.5f, 8 * 2.88f + 2, -1 - 3 - 8 * 5.98f, 15, 0xffffff, .8f);
         }
