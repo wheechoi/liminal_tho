@@ -59,7 +59,7 @@ namespace Liminal.Demo
 
         // 목업 LINES (이름|대사, 이름이 없으면 지문)
         static readonly string[] LFlesh = { "소희|으…", "|벽이 숨을 쉰다. 천장에서 무언가가 뚝, 뚝 떨어진다. 벽의 눈이 소희를 따라 구른다.", "소희|…저 입. 저기밖에 길이 없어." };
-        static readonly string[] LBrick = { "|벽돌. 창. 벽돌. 창. 똑같은 것이 끝없이 반복된다.", "|창밖은 검붉다. 구름이 미친 듯이 흘러가고, 무언가 거대한 것이 벽을 감싸고 꿈틀거린다.", "소희|…바닥에 그림자가 지면, 피해야 해." };
+        static readonly string[] LBrick = { "|벽돌. 창. 벽돌. 창. 똑같은 것이 끝없이 반복된다.", "|창밖은 검붉다. 구름이 미친 듯이 흘러가고, 무언가 거대한 것이 벽을 감싸고 꿈틀거린다." };   // 촉수 규칙은 말 대신 보여 준다 (Room의 BrickShow)
         static readonly string[] LBrickCaught = { "|<shake>…무언가가 몸을 휘감았다.</shake> 정신을 차리니 다시 복도 입구다." };
         static readonly string[] LHotel = { "|색이 없다. 전부 흑백이다.", "소희|…배가 이상해. 텅 빈 것 같아.", "|무언가를 잃어버렸다. 되찾아야 한다." };
         static readonly string[] LHotelLocked = { "|잠겨 있다. 문 옆 탁자에 빈 접시가 놓여 있다.", "|떼인 것들을 전부 저기에 올려놓아야 열릴 것 같다." };
@@ -216,6 +216,12 @@ namespace Liminal.Demo
             yield return Fade(1, 0, 0.9f);
             yield return new WaitForSeconds(0.5f);
             yield return SayAndWait(say);
+            if (s == DemoStage.Brick && brick)   // 벽돌 복도: 촉수 규칙을 말 대신 두 번 보여 준다 — 저 앞 바닥에 그림자가 지고 촉수가 내리꽂힘 (먼 곳 → 조금 가까운 곳. 목업 stBrick)
+            {
+                yield return new WaitForSeconds(0.4f); brick.Show(0.5f, 12.6f, 1.3f);
+                yield return new WaitForSeconds(2.4f); brick.Show(-0.4f, 7.1f, 1.3f);
+                yield return new WaitForSeconds(2.5f);
+            }
             if (doorId != null) { var d = world.spots.Find(x => x.id == doorId); if (d != null) d.on = true; }
             SetGoal(goalText);
             Busy = false;

@@ -79,10 +79,13 @@ namespace Liminal.Demo
             }
         }
 
-        void Begin(Vector3 p)
+        /// <summary>자리를 정해 한 번 내리친다 (들어올 때 규칙을 보여 주는 용): dx = 복도 가운데에서 옆으로, ahead = 걷는 범위의 입구 쪽 끝에서 안쪽으로 몇 m, warn = 예고 시간</summary>
+        public void Show(float dx, float ahead, float warn) { if (player) Begin(player.transform.position, new Vector2((x0 + x1) / 2 + dx, zEntrance + ahead), warn); }
+
+        void Begin(Vector3 p, Vector2? fix = null, float fwarn = 0)
         {
             Vector3 v = player.transform.forward * player.CurrentSpeed;
-            float tx = Mathf.Clamp(p.x + v.x * 0.62f + (Random.value - 0.5f) * 0.5f, x0 + 0.2f, x1 - 0.2f), tz = Mathf.Clamp(p.z + v.z * 0.62f + (Random.value - 0.5f) * 0.5f, zEntrance + 0.5f, zExit - 0.5f);
+            float tx = fix.HasValue ? fix.Value.x : Mathf.Clamp(p.x + v.x * 0.62f + (Random.value - 0.5f) * 0.5f, x0 + 0.2f, x1 - 0.2f), tz = fix.HasValue ? fix.Value.y : Mathf.Clamp(p.z + v.z * 0.62f + (Random.value - 0.5f) * 0.5f, zEntrance + 0.5f, zExit - 0.5f);
             Vector3 B = new Vector3(tx, 0.05f, tz), A, C, from;
             int hole = -1; for (int i = 0; i < holes.Length; i++) if (Mathf.Abs(tz - holes[i].y) < holes[i].z + 0.6f) hole = i;
             if (hole >= 0 && Random.value < 0.3f)   // 천장 구멍에서 곧장
@@ -96,7 +99,7 @@ namespace Liminal.Demo
                 A = new Vector3(w.x + w.y * 1.6f, 1.9f, w.z); C = new Vector3(w.x - w.y * 0.9f, 2.5f, w.z * 0.6f + tz * 0.4f); from = new Vector3(w.x - w.y * 0.15f, 0, w.z);
             }
             const int n = 23, sg = 8;
-            var k = new Strike { warn = first ? 1.15f : 0.72f, pts = new Vector3[n], from = from, to = new Vector3(tx, 0, tz) }; first = false;
+            var k = new Strike { warn = fwarn > 0 ? fwarn : first ? 1.15f : 0.72f, pts = new Vector3[n], from = from, to = new Vector3(tx, 0, tz) }; if (fwarn <= 0) first = false;
             for (int i = 0; i < n; i++) { float u = i / (float)(n - 1); k.pts[i] = (1 - u) * (1 - u) * A + 2 * u * (1 - u) * C + u * u * B; }
             k.len = Vector3.Distance(k.from, k.to);
 

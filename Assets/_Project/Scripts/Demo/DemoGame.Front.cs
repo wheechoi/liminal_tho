@@ -647,13 +647,15 @@ namespace Liminal.Demo
             Busy = false;
         }
 
-        // 식당 문을 여는 순간 암전 → 살덩이 방 (뒷부분으로 넘어감)
+        // 서재 문을 여는 순간 암전 → 벽돌 복도 (뒷부분으로 넘어감).
+        //   2026-12-31 (밤): 살덩이 방은 흐름에서 뺌 (너무 갑작스럽다 — 이 자리는 나중에 다른 것으로 바꿀 예정). 방 모델·DemoStage.Flesh는 남겨 둠. 문이 열리는 모습 없이 바로 암전 (목업 stLeave)
         IEnumerator StFlesh()
         {
             Busy = true; SetGoal("");
-            DoorSet("study", 1); if (sfx) sfx.Door();
-            yield return Fade(0, 1, 0.5f);
-            Begin(DemoStage.Flesh);
+            if (sfx) sfx.Door(); SetFade(1);
+            yield return Wait(0.35f);
+            DoorSet("study", 0, true);
+            Begin(DemoStage.Brick);
         }
 
         // ---------------- 새 결말 (목업 단계 18~20): 다시 아침 → 깨진 집 → 가족 → 미희 ----------------

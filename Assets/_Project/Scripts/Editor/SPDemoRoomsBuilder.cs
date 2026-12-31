@@ -563,11 +563,11 @@ namespace Liminal.Editor
                     var tray = meta["tray"];
                     w.spots.Add(new Spot { id = "hotel_tray", kind = SpotKind.Tray, pos = new Vector3(ox + F(tray["x"]), 0, -(oz + F(tray["z"]))), radius = F(tray["r"]), prompt = "[E] 접시에 올려놓기" });
                     break;
-                case "SP_Room_BrickCorridor":   // 9m씩 구역 (길이는 모델에서 읽음 — 39m)
+                case "SP_Room_BrickCorridor":   // 9m씩 구역 (길이는 모델에서 읽음 — 60m)
                     float bL = F(meta["size"][2]); int bi = 0;
                     for (float z0 = 0; z0 > -bL + .5f; z0 -= 9)
                         Zone($"벽돌 복도 {++bi}", "벽돌 복도", -2.3f, 2.3f, z0, Mathf.Max(z0 - 9, -bL), new[] { 1.2f, 3.2f, Mathf.Min(z0 + 2.2f, -.3f) }, new[] { -.3f, 1.2f, z0 - 6 }, 66);
-                    foreach (float lz in new[] { -8f, -20f, -32f }) RoomLight(ox, 3, oz + lz, 26, .8f);
+                    for (float lz = -8; lz > -bL; lz -= 12) RoomLight(ox, 3, oz + lz, 26, .8f);   // 12m마다 (목업과 같음)
                     w.spots.Add(new Spot { id = "brick_exit", kind = SpotKind.Door, pos = new Vector3(ox, 0, bL - .6f), radius = 1.4f, prompt = "[E] 문 열기" });
                     break;
                 case "SP_Room_DarkStairs":   // 층계참 + 층마다 구역 (계단 밖 허공에서 봄)

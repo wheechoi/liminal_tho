@@ -62,7 +62,7 @@ namespace Liminal.Demo
         public static readonly string[] redEye = { "|창밖의 눈이 이글거리며 붉어진다." };
         public static readonly string[] dad = { "소희|아빠, 뭐 해?", "아빠|…응? 소희구나.", "아빠|아빠 지금 일하는 중이야. 급한 메일이 좀 와서.", "소희|…알았어. 이따 봐." };
         public static readonly string[] search = { "소희|…엄마? 아빠? 언니…?", "|대답이 없다. 집 안이 너무 조용하다.", "소희|…문을 다 열어 보자. 어딘가엔 있을 거야." };
-        public static readonly string[] brick = { "|벽돌. 창. 벽돌. 창. 똑같은 것이 끝없이 반복된다.", "|창밖은 검붉다. 구름이 미친 듯이 흘러가고, 무언가 거대한 것이 벽을 감싸고 꿈틀거린다.", "소희|…바닥에 그림자가 지면, 피해야 해." };
+        public static readonly string[] brick = { "|벽돌. 창. 벽돌. 창. 똑같은 것이 끝없이 반복된다.", "|창밖은 검붉다. 구름이 미친 듯이 흘러가고, 무언가 거대한 것이 벽을 감싸고 꿈틀거린다." };
         public static readonly string[] brickCaught = { "|…무언가가 몸을 휘감았다. 정신을 차리니 다시 복도 입구다." };
         public static readonly string[] hotel = { "|색이 없다. 전부 흑백이다.", "소희|…배가 이상해. 텅 빈 것 같아.", "|무언가를 잃어버렸다. 되찾아야 한다." };
         public static readonly string[] hotelLocked = { "|문이 살덩이 같은 것으로 뒤덮여 있다. 혈관이 뛰고, 근육이 꿈틀거린다.", "|문 옆 탁자에 빈 접시가 세 개. 떼인 것들을 전부 저기에 올려놓아야 할 것 같다." };
