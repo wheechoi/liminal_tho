@@ -42,7 +42,9 @@ def door_leaves(i, s, xo, zc, dh, g):
         V, N, T, C = box_arrays(boxes); name = 'hdoor_%d%s%s' % (i, 'L' if s < 0 else 'R', 'a' if k < 0 else 'b')
         R.material(name, None, kind='basic'); R.mesh(name, [(x + xo, y, z + hz) for (x, y, z) in V], N, T, C, pivot=(xo, 0, hz)); names.append(name); rots.append(round(-s * k * math.pi, 4))   # 180°: 활짝 열려 방 안쪽 벽에 붙음 (90°만 열면 방 카메라 앞을 가림)
     return names, rots
-HALL_CABS = [(6, 1)]                                 # 복도 캐비닛 (칸 번호, 어느 쪽 벽) — 칸 사이 벽에 붙음
+HALL_CABS = [(7, -1, 1.1)]                           # 복도 캐비닛 (칸 번호, 어느 쪽 벽, 칸 경계에서 입구 쪽으로 비킨 거리) — 칸 사이 벽에 붙음.
+#   2026-12-31 사용자 요청: 오른쪽 벽 → 왼쪽 벽. 복도 카메라가 오른쪽 벽 가까이(x = 1.35)에 있어, 오른쪽 벽에 두면 튀어나온 캐비닛이 그 뒤의 객실 문을 가렸다.
+#   왼쪽 벽에서도 앞 객실 문 바로 다음(다음 문에서 가장 먼 자리)에 두고, 그 칸의 액자는 맞은편 벽으로 보낸다 (캐비닛에 가리므로)
 
 R = Room('monoHotel', '흑백 호텔 복도')
 n = 32; Y, X = np.mgrid[0:n, 0:n]; rng = np.random.default_rng(4)
@@ -153,13 +155,14 @@ for i in range(NB):
         zones.append({'name': '객실 %d' % (len(zones) + 1), 'rect': [lo, zb, hi, za], 'cam': {'p': [round(xi + s * .4, 2), 2.3, round(zc - 2.0, 2)], 't': [round(xf - s * .9, 2), .5, round(zc + .4, 2)], 'fov': 76}})   # 문 옆 구석 높은 곳에서 침대·협탁(장기)·옷장을 한 화면에
         r4 = lambda x0, z0, x1, z1: [round(min(x0, x1), 2), round(min(z0, z1), 2), round(max(x0, x1), 2), round(max(z0, z1), 2)]
         solids += [r4(xf, zc - .9, xf - s * 2.15, zc + .9), r4(tx - .4, tz - .4, tx + .4, tz + .4), r4(cx - .65, cz, cx + .65, cz - .7)]   # 침대·협탁·옷장은 못 지나감
-    s = -1 if i % 2 else 1; zp = z0 - .55; x = s * hw; g = glow(zp) * 1.3                                 # 칸 사이 벽의 액자 (좌우 번갈아)
+    s = -1 if i % 2 else 1                                                                               # 칸 사이 벽의 액자 (좌우 번갈아. 그 벽에 복도 캐비닛이 있으면 맞은편으로)
+    if any(ci == i and cs == s for (ci, cs, _) in HALL_CABS): s = -s
+    zp = z0 - .55; x = s * hw; g = glow(zp) * 1.3
     R.rb('plain', x - s * .05, 1.15, zp - .32, x, 2.0, zp + .32, .018, col=(.22, .21, .2), shade=g)
     R.wall_x('plain', x - s * .052, zp - .26, zp + .26, 1.21, 1.94, col=(.86, .85, .8), shade=g)
     R.wall_x('plain', x - s * .054, zp - .14, zp + .1, 1.4, 1.75, col=(.4, .4, .38), shade=g)
-for (i, s) in HALL_CABS:                                                                                  # 복도 캐비닛 (숨는 곳): 칸 사이 벽, 액자 맞은편
-    z = -i * BAY - .55; cs = -s if (i % 2 == 0) == (s > 0) else s; cs = s
-    if (-1 if i % 2 else 1) == s: z = -i * BAY - 1.3                                                       # 액자와 같은 벽이면 옆으로 비켜 놓음
+for (i, s, dz) in HALL_CABS:                                                                              # 복도 캐비닛 (숨는 곳): 칸 사이 벽, 액자 맞은편
+    z = -i * BAY + dz
     solids.append([round(min(s * hw, s * (hw - .7)), 2), round(z - .65, 2), round(max(s * hw, s * (hw - .7)), 2), round(z + .65, 2)])
     cabinet(s * hw, z, -s, along='z', shade=glow(z)); hides.append({'x': round(s * (hw - .95), 2), 'z': round(z, 2), 'r': 1.1, 'ix': round(s * (hw - .3), 2), 'iz': round(z, 2)})
 
