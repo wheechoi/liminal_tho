@@ -1385,9 +1385,10 @@ const FLESH_L=17.5;   // 살덩이 방 길이 (2026-12-31 사용자 요청: 35m 
 // ---- 흑백 호텔 복도 (x 113.7~126.3, z -51~-1): 색이 빠진 호텔 복도에서 떼인 장기(심장·눈·간)를 되찾는 방 (2026-12-13 방 모듈을 붙임) ----
 //   모델: Tools/Blender/sp_room_mono_hotel.py (+ sp_organs.py) → models/sp_room_mono_hotel.js. 걷는 범위·가구·장기·숨는 곳 자리는 모델 파일의 meta에서 읽음
 //   숫자키 = 로 이동. 들어갈 수 있는 객실 7개 (셋에 장기 하나씩), 숨는 곳 = 복도 캐비닛 하나 (객실은 그 자체로 안전지대), 나가는 문 옆 접시 셋. 괴물 = 아래 '연구원' (설계: SP_1-1_NOTES.md "흑백 호텔 복도")
-const hotelG=new THREE.Group();S.add(hotelG);const HOTEL={ox:120,oz:-1,obj:{},spots:[],placed:[],carry:[],hid:null,phase:'organs',tK:{value:0},tT:{value:0},tisT:null,drawers:[],rooms:[],opened:0,key:false,cp:null,inRoom:null};
+const hotelG=new THREE.Group();S.add(hotelG);const HOTEL={ox:120,oz:-1,obj:{},spots:[],placed:[],carry:[],hid:null,phase:'organs',tK:{value:0},tT:{value:0},tisT:null,drawers:[],rooms:[],opened:0,roomKey:false,key:false,cp:null,inRoom:null};
 //   placed: 접시에 올린 장기들 · carry: 지금 들고 있는 장기들 (2026-12-31: 셋까지 한꺼번에) · phase: 'organs' 장기 모으기 → 'door' 문이 드러남 → 'key' 열쇠 찾기
-//   tK: 문을 덮은 살 조직이 사라진 정도 (0 = 다 있음, 1.2 = 다 사라짐) · drawers: 객실 서랍 · opened: 연 서랍 수 · key: 열쇠를 찾음 · cp: 마지막 체크포인트 (붙잡히면 여기로)
+//   tK: 문을 덮은 살 조직이 사라진 정도 (0 = 다 있음, 1.2 = 다 사라짐) · drawers: 객실 서랍 · opened: 연 서랍 수 · cp: 마지막 체크포인트 (붙잡히면 여기로)
+//   열쇠는 두 단계 (2026-12-31 사용자 요청): roomKey = 객실 열쇠 (열려 있는 객실의 서랍 하나에 — 모델의 drawers[].has==='room') → 그 열쇠로 잠겨 있던 8호실(문 kind 'key')을 열고 → 그 방 서랍에서 key = 복도 문 열쇠 (has==='exit')
 // 문을 덮은 살 조직의 재질: uv.x = 사라지는 때, uv.y = 굵기, 법선 = 중심선에서 바깥쪽 → tK가 오르면 끝부터 오그라들어 없어진다. 맥박처럼 굵기가 뜀
 function tissueMat(){const m=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
   m.onBeforeCompile=sh=>{sh.uniforms.tK=HOTEL.tK;sh.uniforms.tT=HOTEL.tT;
@@ -1469,10 +1470,10 @@ function hmSeg(){const oz=HOTEL.oz,Lh=SP_MODELS.monoHotel.meta.size[2];let a=nul
   const z1=a?a.z1:oz-Math.floor(clamp((oz-P.z)/10,0,Lh/10-.01))*10,z0=a?a.z0:z1-10;return[Math.min(z1-1,oz-2),Math.max(z0+1,oz-Lh+2)];}
 // 체크포인트 (2026-12-31 사용자 요청: 괴물에 닿으면 게임오버 → 직전으로): 단계 시작·객실에 들어선 순간·장기 집기/올리기·서랍 열기 때 찍어 둔다
 function hotelSnap(){const H=HOTEL;return{x:P.x,z:P.z,a:P.a,placed:H.placed.slice(),carry:H.carry.slice(),items:H.spots.filter(s=>s.item).map(s=>s.on),doors:H.doors.map(D=>D.open),drawers:H.drawers.map(D=>D.open),
-  opened:H.opened,key:H.key,phase:H.phase,woke:H.woke,tk:H.tisT!=null||H.tK.value>=1.1};}
+  opened:H.opened,roomKey:H.roomKey,key:H.key,phase:H.phase,woke:H.woke,tk:H.tisT!=null||H.tK.value>=1.1};}
 function hotelCp(){if(STORY.stage==='hotel')HOTEL.cp=hotelSnap();}
 function hotelRestore(c){const H=HOTEL,ox=H.ox,oz=H.oz;
-  if(c){H.placed=c.placed.slice();H.carry=c.carry.slice();H.opened=c.opened;H.key=c.key;H.phase=c.phase;H.woke=c.woke;
+  if(c){H.placed=c.placed.slice();H.carry=c.carry.slice();H.opened=c.opened;H.roomKey=c.roomKey;H.key=c.key;H.phase=c.phase;H.woke=c.woke;
     H.spots.filter(s=>s.item).forEach((s,i)=>{s.on=c.items[i];if(s.on)hotelPut(s,null);});H.placed.forEach((s,i)=>{const pl=H.plates[i];hotelPut(s,[pl.x+ox,pl.y,pl.z+oz]);});
     H.doors.forEach((D,i)=>{const o=c.doors[i];if(o===D.open)return;D.open=o;D.t=o?1:0;if(D.sol){const k=solids.indexOf(D.sol);if(o&&k>=0)solids.splice(k,1);if(!o&&k<0)solids.push(D.sol);}if(D.spot)D.spot.on=!o;(D.d.leaves||[]).forEach((n,j)=>{const m=H.obj[n];if(m)m.rotation.y=o?D.d.rot[j]:0;});});rebuildSol();
     H.drawers.forEach((D,i)=>{D.open=c.drawers[i];if(D.spot)D.spot.on=!D.open;});H.tisT=null;H.tK.value=c.tk?1.2:0;if(H.obj.tissue)H.obj.tissue.visible=!c.tk;
@@ -1517,8 +1518,8 @@ function hmFrame(dt){if(!HM.g)return;const ox=HOTEL.ox,oz=HOTEL.oz,sz=SP_MODELS.
 SPACE_FX.push(hmFrame);
 // 장기 조각을 옮긴다: at = [x, y, z] (세계 좌표, 장기 밑바닥 가운데) / at이 없으면 원래 놓여 있던 객실 협탁 위로
 function hotelPut(s,at){const it=s.item,m=HOTEL.obj[it.obj];if(!m)return;m.visible=true;if(at)m.position.set(at[0]-it.x,at[1]-it.y,at[2]-it.z);else m.position.set(HOTEL.ox,0,HOTEL.oz);}
-function hotelGoal(){if(STORY.stage!=='hotel')return;const H=HOTEL,n=H.placed.length,c=H.carry.length;
-  goal(H.key?'열쇠로 복도 끝의 문을 열자':H.phase==='key'?'열쇠를 찾자 — 객실의 서랍 ('+H.opened+'/'+H.drawers.length+')':n>=3?'복도 끝의 문으로 가자':c&&n+c>=3?'접시에 올려놓자 — 복도 끝 문 옆 ('+n+'/3)':'떼인 것들을 되찾자 ('+(n+c)+'/3)');}
+function hotelGoal(){if(STORY.stage!=='hotel')return;const H=HOTEL,n=H.placed.length,c=H.carry.length,d8=H.doors.find(D=>D.d.kind==='key');
+  goal(H.key?'열쇠로 복도 끝의 문을 열자':H.roomKey?(d8&&d8.open?'복도 문 열쇠를 찾자 — 이 방의 서랍':'객실 열쇠로 잠긴 방을 열자 — 눈이 있던 방의 옆방'):H.phase==='key'?'열쇠를 찾자 — 객실의 서랍':n>=3?'복도 끝의 문으로 가자':c&&n+c>=3?'접시에 올려놓자 — 복도 끝 문 옆 ('+n+'/3)':'떼인 것들을 되찾자 ('+(n+c)+'/3)');}
 // ---- 데모의 나머지 방 모듈: 벽돌 복도 (x 228~232, z -40~-1) · 어둠 속 계단 (x 159~161, z -53~-1, 위로 23m) (2026-12-14 붙임) ----
 //   모델: Tools/Blender/sp_room_*.py → models/sp_room_*.js. 걷는 범위·바닥 높이·안개·톤은 모델 파일의 meta에서 읽음. 이야기 단계 13(벽돌 복도)·15(계단)에서 감
 const ROOMS={};
@@ -1904,7 +1905,7 @@ for(const z of ZONES)z.camDef=z.cam?jcopy(z.cam):null;
 const ZONES_DEF=ZONES.map(zoneSer);zonesDefReady=true; // 처음 구역들 (원래대로용, 방을 옮기면 같이 옮겨짐)
 const GOAL_LIST=['방을 둘러보고 1층으로 내려가자','엄마에게 말을 걸자','다이닝룸에서 아침을 먹자','가족들에게 아침 인사를 하자 (#/#)','언니에게 줄 과일을 가져오자 — 다이닝룸 냉장고 · 아빠에게도 인사하자','언니에게 줄 과일을 가져오자 — 다이닝룸 냉장고',
   '아빠에게 아침 인사를 하자 — 서재','과일을 언니에게 갖다주자','언니 옷장을 열어 보자','내 방에 가서 좀 쉬자','창밖을 살펴보자','가족을 부르자 — 언니 방부터','1층을 살펴보자 — 엄마 · 아빠 · 거실 창 (#/#)','눈을 피해 밖으로 나가자 — 현관문','도망쳐! 2층 내 방으로!',
-  '집을 둘러보고 현관으로 나가자','문 안으로 돌아가자','문을 열어 보자 — 엄마 아빠를 찾자','이빨 입 안으로 들어가자','복도 끝까지 가자','떼인 것들을 되찾자 (#/#)','접시에 올려놓자 — 복도 끝 문 옆 (#/#)','열쇠를 찾자 — 객실의 서랍 (#/#)','열쇠로 복도 끝의 문을 열자','복도 끝의 문으로 가자','올라가자','1층으로 내려가자','거실로 돌아가자','엄마에게 계속 말을 걸자','언니 방 문을 열자'];
+  '집을 둘러보고 현관으로 나가자','문 안으로 돌아가자','문을 열어 보자 — 엄마 아빠를 찾자','이빨 입 안으로 들어가자','복도 끝까지 가자','떼인 것들을 되찾자 (#/#)','접시에 올려놓자 — 복도 끝 문 옆 (#/#)','열쇠를 찾자 — 객실의 서랍','객실 열쇠로 잠긴 방을 열자 — 눈이 있던 방의 옆방','복도 문 열쇠를 찾자 — 이 방의 서랍','열쇠로 복도 끝의 문을 열자','복도 끝의 문으로 가자','올라가자','1층으로 내려가자','거실로 돌아가자','엄마에게 계속 말을 걸자','언니 방 문을 열자'];
 const zoneLabel0=z=>{const d=!z.user&&ZONES_DEF.find(x=>x.name===z.name);return d?(d.label||d.name):z.name;};   // 고치기 전의 표시 이름
 const ceSel=$('#ceSel'),ceIn={};
 function rebuildCams(){const keep=CAMS[sel]&&CAMS[sel].name;CAMS.length=0;
@@ -3217,7 +3218,10 @@ Object.assign(LINES,{
  hotelLocked:[Ln('문이 살덩이 같은 것으로 뒤덮여 있다. 혈관이 뛰고, 근육이 꿈틀거린다.'),Ln('문 옆 탁자에 빈 접시가 세 개. 떼인 것들을 전부 저기에 올려놓아야 할 것 같다.')],
  hotelTissue:[Ln('접시 세 개가 다 찼다.'),Ln('문을 덮고 있던 것들이 스르륵 오그라들어 벽 속으로 사라진다.')],
  hotelNeedKey:[Ln('잠겨 있다. 손잡이 밑에 열쇠 구멍이 있다.'),Lw('소희','…열쇠. 객실 어딘가에 있을 거야.')],hotelNeedKey2:[Ln('잠겨 있다. 열쇠가 필요하다.')],
- hotelDrawerIdle:[Ln('낡은 서랍장이다.')],hotelDrawerEmpty:[Ln('…비어 있다.')],hotelKey:[Ln('서랍 바닥에 작은 열쇠가 놓여 있다.'),Lw('소희','…찾았다.')],
+ hotelNeedKey3:[Ln('객실 열쇠를 넣어 본다. …맞지 않는다. 이 문의 열쇠는 따로 있다.')],hotelWrongKey:[Ln('객실 열쇠를 넣어 본다. …이 방의 열쇠가 아니다.')],
+ hotelDrawerIdle:[Ln('낡은 서랍장이다.')],hotelDrawerEmpty:[Ln('…비어 있다.')],
+ hotelRoomKey:[Ln('서랍 바닥에 열쇠가 놓여 있다. 객실 열쇠다 — 복도 끝 문에 맞는 열쇠는 아니다.'),Ln('열쇠고리에 흐릿한 글씨. 「눈이 있던 방의 옆방」.'),Lw('소희','…잠겨 있던 방이야.')],
+ hotelKey:[Ln('서랍 바닥에 열쇠가 하나 더 있다. 이번에는 크고 무겁다 — 복도 끝 문의 열쇠다.'),Lw('소희','…찾았다.')],
  hotelTray:[Ln('흰 접시가 세 개. 떼인 것을 찾아 하나씩 올려놓자.')],hotelFull:[Ln('접시 세 개가 다 찼다.')],
  hotelHands:[Ln('두 손이 꽉 찼다. 이것부터 접시에 올려놓아야 한다.')],hotelCaught:[Ln('…붙잡혔다. 정신을 차리니 다시 복도 입구다.')],
  hotelOpen:[Ln('열쇠가 돌아간다. 문이 숨을 쉬듯 열린다.')],
@@ -3439,16 +3443,19 @@ const SP_WARD=linkSpot(storySpot('ward',...hwV(5.45,0,4.2),1.1,'[E] 옷장 열�
   for(const it of M.meta.items){const s=storySpot('organ_'+it.id,it.x+ox,0,it.z+oz,it.r,'[E] '+nm[it.id]+' 되찾기');s.on=true;s.item=it;s.nm=nm[it.id];SPOT_NAMES[s.id]=nm[it.id]+' (흑백 호텔)';HOTEL.spots.push(s);}
   M.meta.hides.forEach((h,i)=>{const s=storySpot('hide_'+i,h.x+ox,0,h.z+oz,h.r,'[E] 숨기');s.on=true;s.hide=h;SPOT_NAMES[s.id]='숨는 곳 '+(i+1)+' (흑백 호텔)';HOTEL.spots.push(s);});
   (HOTEL.doors||[]).forEach((D,i)=>{const s=storySpot('hotel_door_'+i,D.d.x+ox,0,D.d.z+oz,1.2,'[E] 문 열기');s.on=true;s.hdoor=D;D.spot=s;SPOT_NAMES[s.id]='객실 문 '+(i+1)+' (흑백 호텔)';});
-  HOTEL.drawers.forEach((D,i)=>{const s=storySpot('hotel_drawer_'+(i+1),D.d.x+ox,0,D.d.z+oz,D.d.r,'[E] 서랍 열기');s.on=true;s.drawer=D;D.spot=s;SPOT_NAMES[s.id]='서랍 (객실 '+D.d.room+')';HOTEL.spots.push(s);});   // 객실 서랍 (열쇠 찾기)
+  HOTEL.drawers.forEach((D,i)=>{const s=storySpot('hotel_drawer_'+(i+1),D.d.x+ox,0,D.d.z+oz,D.d.r,'[E] 서랍 열기');s.on=true;s.drawer=D;D.spot=s;SPOT_NAMES[s.id]='서랍 (객실 '+D.d.room+(D.d.has==='room'?' · 객실 열쇠':D.d.has==='exit'?' · 복도 문 열쇠':'')+')';HOTEL.spots.push(s);});   // 객실 서랍 (열쇠 찾기)
   {const t=M.meta.tray,s=storySpot('hotel_tray',t.x+ox,0,t.z+oz,t.r,'[E] 접시에 올려놓기');s.on=true;s.tray=M.meta.plates;SPOT_NAMES[s.id]='접시 셋 (흑백 호텔 출구 옆)';HOTEL.spots.push(s);}}}   // 나가는 문 옆 탁자: 장기를 하나씩 올려놓는 곳
 const SP_BRICK=storySpot('brick_exit',BRICK_OX,0,-1-(ROOMS.brickCorridor?ROOMS.brickCorridor.meta.size[2]:39)+.6,1.4,'[E] 문 열기'),SP_HOTELX=storySpot('hotel_exit',120,0,-(window.SP_MODELS&&SP_MODELS.monoHotel?SP_MODELS.monoHotel.meta.size[2]:50),1.4,'[E] 문 열기');SPOT_NAMES.brick_exit='나가는 문 (벽돌 복도)';SPOT_NAMES.hotel_exit='나가는 문 (흑백 호텔)';
-function hotelDoor(D){const d=D.d;if(d.kind==null){say([{t:'잠겨 있다.'}]);return;}if(D.open)return;D.open=true;D.t=0;D.spot.on=false;snd.door();const i=solids.indexOf(D.sol);if(i>=0)solids.splice(i,1);rebuildSol();}   // 객실 문 열기 (잠긴 방은 대사만)
+function hotelDoor(D){const d=D.d,H=HOTEL,d8=H.doors.find(q=>q.d.kind==='key');if(D.open)return;
+  if(d.kind==null){say(H.roomKey&&d8&&!d8.open?LINES.hotelWrongKey:[{t:'잠겨 있다.'}]);return;}                                // 잠긴 방: 객실 열쇠를 대 봐도 안 맞음
+  if(d.kind==='key'){if(!H.roomKey){say([{t:'잠겨 있다.'}]);return;}toast('객실 열쇠로 문을 열었다',1800);}                       // 8호실: 객실 열쇠가 있어야 열림
+  D.open=true;D.t=0;D.spot.on=false;snd.door();const i=solids.indexOf(D.sol);if(i>=0)solids.splice(i,1);rebuildSol();if(d.kind==='key'){hotelGoal();hotelCp();}}   // 객실 문 열기
 function hotelReset(){const H=HOTEL;for(const D of H.doors||[]){if(D.open&&D.sol)solids.push(D.sol);D.open=false;D.t=0;if(D.spot)D.spot.on=true;for(const n of D.d.leaves||[]){const m=H.obj[n];if(m)m.rotation.y=0;}}if(H.doors&&H.doors.length)rebuildSol();
-  H.placed=[];H.carry=[];H.hid=null;H.woke=false;H.phase='organs';H.opened=0;H.key=false;H.cp=null;H.inRoom=null;H.tisT=null;H.tK.value=0;if(H.obj.tissue)H.obj.tissue.visible=true;for(const D of H.drawers)D.open=false;
+  H.placed=[];H.carry=[];H.hid=null;H.woke=false;H.phase='organs';H.opened=0;H.roomKey=false;H.key=false;H.cp=null;H.inRoom=null;H.tisT=null;H.tK.value=0;if(H.obj.tissue)H.obj.tissue.visible=true;for(const D of H.drawers)D.open=false;
   for(const s of H.spots){s.on=true;if(s.item)hotelPut(s,null);if(s.hide)s.prompt='[E] 숨기';}if(HM.g)hmHome();}
 // 나가는 문: 살 조직이 덮고 있는 동안은 못 연다 → 조직이 사라지면 열쇠가 필요하다 (이때부터 열쇠 찾기 단계) → 열쇠가 있으면 열림
 function hotelExit(){const H=HOTEL;if(H.placed.length<3||H.tisT!=null||H.tK.value<1.1){say(LINES.hotelLocked);return;}
-  if(!H.key){const first=H.phase!=='key';H.phase='key';if(first)hotelCp();say(first?LINES.hotelNeedKey:LINES.hotelNeedKey2,hotelGoal);return;}stAgain();}
+  if(!H.key){const first=H.phase!=='key';H.phase='key';if(first)hotelCp();say(first?LINES.hotelNeedKey:H.roomKey?LINES.hotelNeedKey3:LINES.hotelNeedKey2,hotelGoal);return;}stAgain();}
 function hotelInspect(s){const H=HOTEL;
   // 장기는 셋까지 한꺼번에 들 수 있다 (2026-12-31 사용자 요청. 전: 한 번에 하나). 접시 앞에서는 든 것을 한꺼번에 올려놓는다
   if(s.hdoor){hotelDoor(s.hdoor);return true;}
@@ -3457,8 +3464,8 @@ function hotelInspect(s){const H=HOTEL;
     for(const c of H.carry){const pl=s.tray[H.placed.length];H.placed.push(c);hotelPut(c,[pl.x+H.ox,pl.y,pl.z+H.oz]);}const k=H.carry.length;H.carry=[];P.arms=null;play(buf.click,.7);toast((k>1?k+'개를':s.tray&&H.placed[H.placed.length-1].nm+'을')+' 접시에 올렸다 ('+H.placed.length+'/3)',1800);
     if(H.placed.length>=3&&H.phase==='organs'){H.phase='door';H.tisT=0;goal('');cs([{d:((SP_MODELS.monoHotel.meta.tissue||{}).fade||3)+.4},{say:LINES.hotelTissue}],()=>{hotelCp();hotelGoal();});}   // 셋이 다 차면: 문을 덮은 살 조직이 스르륵 사라짐
     else{hotelGoal();hotelCp();}return true;}
-  if(s.drawer){const D=s.drawer;if(H.phase!=='key'){say(LINES.hotelDrawerIdle);return true;}                                // 서랍: 열쇠 찾기 단계에서만 연다. 열쇠는 마지막으로 여는 서랍에 (모든 객실을 돌게)
-    D.open=true;s.on=false;H.opened++;play(buf.click,.6);if(H.opened>=H.drawers.length){H.key=true;say(LINES.hotelKey,hotelGoal);}else say(LINES.hotelDrawerEmpty,hotelGoal);hotelCp();return true;}
+  if(s.drawer){const D=s.drawer;if(H.phase!=='key'){say(LINES.hotelDrawerIdle);return true;}                                // 서랍: 열쇠 찾기 단계에서만 연다. 든 것은 모델이 정함 (has: 'room' 객실 열쇠 · 'exit' 복도 문 열쇠 · 없음)
+    D.open=true;s.on=false;H.opened++;play(buf.click,.6);if(D.d.has==='room'){H.roomKey=true;say(LINES.hotelRoomKey,hotelGoal);}else if(D.d.has==='exit'){H.key=true;say(LINES.hotelKey,hotelGoal);}else say(LINES.hotelDrawerEmpty,hotelGoal);hotelCp();return true;}
   if(s.hide){if(H.hid===s){H.hid=null;s.prompt='[E] 숨기';P.x=s.x;P.z=s.z;}else{H.hid=s;s.prompt='[E] 나오기';}return true;} // 숨기 ↔ 나오기
   return false;}
 
