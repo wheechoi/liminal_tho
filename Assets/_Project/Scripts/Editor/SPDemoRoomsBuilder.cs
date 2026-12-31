@@ -269,6 +269,10 @@ namespace Liminal.Editor
                 door.leaves = partN.Concat(partE).Where(kv => kv.Key.EndsWith($"_d{n}_1")).Select(kv => kv.Value).ToArray();
                 door.leaves2 = partN.Concat(partE).Where(kv => kv.Key.EndsWith($"_d{n}_2")).Select(kv => kv.Value).ToArray();
                 w.doors.Add(door); n++;
+                // 문 밑 걷기 구역: 문구멍 폭 × 문 앞뒤로 0.6m씩 (목업의 slowList와 같게)
+                bool thinX = door.x1 - door.x0 < door.z1 - door.z0; float dcx = (door.x0 + door.x1) / 2, dcz = (door.z0 + door.z1) / 2;
+                w.walkOnly.Add(thinX ? new WalkOnlyBox { x0 = dcx - 0.6f, x1 = dcx + 0.6f, z0 = door.z0, z1 = door.z1, y = door.y }
+                                     : new WalkOnlyBox { x0 = door.x0, x1 = door.x1, z0 = dcz - 0.6f, z1 = dcz + 0.6f, y = door.y });
             }
             foreach (var s in d["spots"])
             {
@@ -546,6 +550,11 @@ namespace Liminal.Editor
                     foreach (var h in meta["hides"])
                         w.spots.Add(new Spot { id = "hide_" + n++, kind = SpotKind.Hide, prompt = "[E] 숨기", radius = F(h["r"]),
                                                pos = new Vector3(ox + F(h["x"]), 0, -(oz + F(h["z"]))), inside = new Vector3(ox + F(h["ix"]), 0, -(oz + F(h["iz"]))) });
+                    foreach (var q in (JArray)(meta["doors"] ?? new JArray()))   // 들어갈 수 있는 객실 문 밑의 걷기 구역
+                    {
+                        var b = q["block"]; if (b == null || b.Type != JTokenType.Array) continue;
+                        w.walkOnly.Add(new WalkOnlyBox { x0 = ox + F(b[0]) - 0.25f, x1 = ox + F(b[2]) + 0.25f, z0 = -(oz + F(b[3])), z1 = -(oz + F(b[1])) });
+                    }
                     w.spots.Add(new Spot { id = "hotel_exit", kind = SpotKind.Door, pos = new Vector3(ox, 0, hL), radius = 1.4f, prompt = "[E] 문 열기" });
                     // 나가는 문 옆 탁자의 접시 셋: 장기를 하나씩 올려놓는 자리
                     w.plates = meta["plates"].Select(q => new Vector3(ox + F(q["x"]), F(q["y"]), -(oz + F(q["z"])))).ToArray();

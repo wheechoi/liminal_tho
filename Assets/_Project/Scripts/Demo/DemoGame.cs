@@ -162,7 +162,7 @@ namespace Liminal.Demo
             {
                 case SpotKind.Organ:   // 장기는 한 번에 하나만 들 수 있다 — 접시에 올려놓아야 다음 것을 주울 수 있음
                     if (carry != null) { Say(LHotelHands); break; }
-                    if (hotelMonster && !hotelMonster.isActiveAndEnabled) hotelMonster.Home();   // 첫 장기: 이때부터 괴물이 나타남
+                    if (hotelMonster && !hotelMonster.isActiveAndEnabled) hotelMonster.Spawn(player.transform.position);   // 첫 장기: 이때부터 괴물이 나타남 (이 구역의 먼 쪽 끝에서)
                     s.on = false; carry = s; if (sfx) sfx.Click();
                     Toast($"{s.label}을 집었다"); HotelGoal();
                     break;
@@ -245,7 +245,7 @@ namespace Liminal.Demo
             SetFade(1);
             if (carry != null) { carry.on = true; if (carry.obj) carry.obj.transform.position = organHome[carry]; carry = null; }
             if (hiding != null) { hiding.prompt = "[E] 숨기"; hiding = null; player.Show(true); }
-            player.Warp(new Vector3(120, 0, 3.5f), 0); rig.Refresh(); hotelMonster.Home(); if (tone) tone.stat = 0;
+            player.Warp(new Vector3(120, 0, 3.5f), 0); rig.Refresh(); hotelMonster.Home(); if (placed == 0) hotelMonster.Off(); if (tone) tone.stat = 0;   // 아직 하나도 못 올렸으면 괴물도 다시 없어짐
             yield return new WaitForSeconds(0.5f);
             yield return Fade(1, 0, 0.7f);
             yield return SayAndWait(LHotelCaught);

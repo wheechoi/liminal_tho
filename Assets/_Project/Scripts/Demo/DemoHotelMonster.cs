@@ -35,10 +35,24 @@ namespace Liminal.Demo
         public void Home()
         {
             gameObject.SetActive(true);
-            transform.position = new Vector3(centerX, 0, zEntrance + 38); transform.rotation = Quaternion.Euler(0, 180, 0);
+            transform.position = new Vector3(centerX, 0, zEntrance + (zExit - zEntrance) * 0.76f); transform.rotation = Quaternion.Euler(0, 180, 0);
             mode = Mode.Patrol; dir = -1; wait = 0; walk = 0; speed = 0;
         }
         public void Off() => gameObject.SetActive(false);
+
+        [Tooltip("복도 카메라 구역 하나의 길이 — 괴물은 소희가 있는 구역 안에서만 오간다 (2026-12-31)")] public float zoneLength = 10;
+        /// <summary>소희가 있는 복도 구역에서 괴물이 오가는 두 끝 (lo = 입구 쪽).</summary>
+        void Seg(float pz, out float lo, out float hi)
+        {
+            int k = Mathf.Clamp(Mathf.FloorToInt((pz - zEntrance) / zoneLength), 0, Mathf.Max(0, Mathf.CeilToInt((zExit - zEntrance) / zoneLength - 0.05f) - 1));
+            lo = Mathf.Max(zEntrance + k * zoneLength + 1, zEntrance + 2); hi = Mathf.Min(zEntrance + (k + 1) * zoneLength - 1, zExit - 2);
+        }
+        /// <summary>첫 장기를 집었을 때: 소희가 있는 구역의 먼 쪽 끝에 나타나 이쪽으로 오기 시작.</summary>
+        public void Spawn(Vector3 p)
+        {
+            Home(); Seg(p.z, out float lo, out float hi); bool nearLo = Mathf.Abs(p.z - lo) < Mathf.Abs(p.z - hi);
+            transform.position = new Vector3(centerX, 0, nearLo ? hi : lo); dir = nearLo ? -1 : 1; transform.rotation = Quaternion.Euler(0, nearLo ? 180 : 0, 0);
+        }
 
         /// <summary>소희와의 가까움 0~1 (10m 안쪽부터, 가까울수록 1) — 화면 지지직에 쓴다.</summary>
         public float Near(Vector3 p) => isActiveAndEnabled ? Mathf.Clamp01(1 - (Vector3.Distance(new Vector3(p.x, 0, p.z), new Vector3(transform.position.x, 0, transform.position.z)) - 1.5f) / 9) : 0;
@@ -64,12 +78,13 @@ namespace Liminal.Demo
                 else
                 {
                     var look = p - m; look.y = 0; if (look.sqrMagnitude > 0.01f) transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(look), 126 * dt);   // 문 앞에 서서 소희 쪽을 봄
-                    wait -= dt; if (wait <= 0) { mode = Mode.Patrol; wait = 0; dir = Mathf.Abs(m.z - zEntrance) < Mathf.Abs(m.z - zExit) ? 1 : -1; }   // 복도의 먼 쪽 끝으로 떠남 → 멀어지면서 지지직이 사라짐
+                    wait -= dt; if (wait <= 0) { Seg(p.z, out float lo, out float hi); mode = Mode.Patrol; wait = 0; dir = Mathf.Abs(m.z - lo) > Mathf.Abs(m.z - hi) ? -1 : 1; }   // 그 구역의 먼 쪽 끝으로 떠남 → 멀어지면서 지지직이 줄어듦
                 }
             }
             else
             {
-                tz = dir < 0 ? zEntrance + 4 : zExit - 5; tx = centerX + 0.6f * Mathf.Sin(m.z * 0.21f);   // 순찰: 복도 끝에서 끝으로 (살짝 갈지자)
+                Seg(p.z, out float lo, out float hi); if (m.z < lo - 0.5f) dir = 1; else if (m.z > hi + 0.5f) dir = -1;   // 순찰: 소희가 있는 구역의 끝에서 끝으로 (살짝 갈지자). 구역 밖이면 그 구역으로 걸어옴
+                tz = dir < 0 ? lo : hi; tx = centerX + 0.6f * Mathf.Sin(m.z * 0.21f);
                 if (Mathf.Abs(tz - m.z) < 0.5f) { wait += dt; if (wait > 1.6f) { wait = 0; dir = -dir; } } else go = v * 0.7f;
             }
             speed = 0;

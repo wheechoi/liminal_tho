@@ -37,8 +37,14 @@ def door_leaves(i, s, xo, zc, dh, g):
     """들어갈 수 있는 객실의 문 한 짝 (2026-12-31 사용자 요청: 양문 → 한 짝. 문구멍 폭 그대로 넓은 문) — 닫힌 채로 만든다 (기준점 = 경첩, 문구멍의 -z 쪽). 목업·유니티가 경첩을 축으로 방 안쪽으로 90° 돌려 연다 (rot = 돌릴 각도, 라디안)"""
     names, rots = [], []
     for k in (-1,):
-        hz = zc + k * dh; dw = dh * 2; w = (.95 * g, .94 * g, .90 * g); pn = (.86 * g, .85 * g, .81 * g); dk = (.2 * g, .2 * g, .2 * g)
-        boxes = [(-s * .05, 0, 0, 0, 2.06, -k * (dw - .004), w)] + [(-s * .062, y0, -k * .12, -s * .05, y1, -k * (dw - .12), pn) for (y0, y1) in ((.2, .95), (1.1, 1.88))] + [(-s * .1, .97, -k * (dw - .14), s * .05, 1.03, -k * (dw - .08), dk)]   # 문짝은 방 쪽 벽면(xo = 경첩)에 붙어 닫힘 → 180° 돌면 방 안쪽 벽에 납작하게 붙는다
+        hz = zc + k * dh; dw = dh * 2; w = (.86 * g, .85 * g, .82 * g); pn = (.72 * g, .71 * g, .68 * g); gr = (.40 * g, .39 * g, .38 * g); dk = (.2 * g, .2 * g, .2 * g)
+        boxes = [(-s * .05, 0, 0, 0, 2.06, -k * (dw - .004), w)]                                             # 문짝은 방 쪽 벽면(xo = 경첩)에 붙어 닫힘 → 180° 돌면 방 안쪽 벽에 납작하게 붙는다
+        # 2026-12-31 사용자 지적: 문이 무늬 없는 흰 판으로 보였다 — 이 문짝은 스스로 빛나는 재질(돌려 열어도 밝기가 안 변하게)이라 그늘이 안 지는데, 문짝·판 색이 둘 다 흰색으로 넘쳐 구별이 안 됐다.
+        #   → 밝기를 낮추고, 판 둘레에 어두운 홈을 두르고, 판은 한 단계 어둡게. 열면 안쪽 면이 보이므로 앞뒤 양쪽에 다 넣는다
+        for (xf, d) in ((-s * .05, -s), (0, s)):
+            for (y0, y1) in ((.2, .95), (1.1, 1.88)):
+                boxes += [(xf, y0 - .035, -k * .085, xf + d * .005, y1 + .035, -k * (dw - .085), gr), (xf, y0, -k * .12, xf + d * .012, y1, -k * (dw - .12), pn)]
+        boxes += [(-s * .1, .97, -k * (dw - .14), s * .05, 1.03, -k * (dw - .08), dk)]                           # 손잡이 (앞뒤로 튀어나옴)
         V, N, T, C = box_arrays(boxes); name = 'hdoor_%d%s%s' % (i, 'L' if s < 0 else 'R', 'a' if k < 0 else 'b')
         R.material(name, None, kind='basic'); R.mesh(name, [(x + xo, y, z + hz) for (x, y, z) in V], N, T, C, pivot=(xo, 0, hz)); names.append(name); rots.append(round(-s * k * math.pi, 4))   # 180°: 활짝 열려 방 안쪽 벽에 붙음 (90°만 열면 방 카메라 앞을 가림)
     return names, rots
@@ -136,7 +142,7 @@ for i in range(NB):
         R.flat_y('floor', 0, lo, hi, zb, za, shade=rs); R.flat_y('plain', RM_H, lo, hi, zb, za, shade=rs * .7, col=(.74, .73, .70))
         R.wall_x('wall', xi, zb, zc - dh, 0, RM_H, shade=rs * .8); R.wall_x('wall', xi, zc + dh, za, 0, RM_H, shade=rs * .8); R.wall_x('wall', xi, zc - dh, zc + dh, 2.08, RM_H, shade=rs * .8)
         R.wall_x('wall', xf, zb, za, 0, RM_H, shade=rs * .95); R.wall_z('wall', za, lo, hi, 0, RM_H, shade=rs * .7); R.wall_z('wall', zb, lo, hi, 0, RM_H, shade=rs * .85)
-        ln, lr = door_leaves(i, s, xi, zc, dh, g * 1.15)                                                 # 문 한 짝 (닫힌 채. [E]로 열면 방 안쪽으로 접힘)
+        ln, lr = door_leaves(i, s, xi, zc, dh, g)                                                 # 문 한 짝 (닫힌 채. [E]로 열면 방 안쪽으로 접힘)
         DOORS.append({'x': round(s * (hw - .35), 2), 'z': round(zc, 2), 'kind': kind, 'leaves': ln, 'rot': lr, 'block': [round(min(xo - s * .3, xi + s * .5), 2), round(zc - dh, 2), round(max(xo - s * .3, xi + s * .5), 2), round(zc + dh, 2)]})
         R.rb('plain', xf, 0, zc - .75, xf - s * 2.0, .32, zc + .75, .02, col=(.34, .33, .32), shade=rs)   # 침대: 틀
         R.rb('plain', xf - s * .05, .30, zc - .72, xf - s * 1.98, .52, zc + .72, .06, 3, col=(.9, .9, .87), shade=rs)   # 매트리스
@@ -149,12 +155,11 @@ for i in range(NB):
         R.rb('plain', tx - s * .24, .12, tz - .2, tx - s * .262, .46, tz + .2, .012, col=(.33, .32, .31), shade=rs)   # 서랍 앞판
         R.shape('plain', F.lathe([(.22, 0), (.26, .012), (.27, .03), (.25, .03), (.24, .018), (0, .018)], 16), (tx, .55, tz), col=(.95, .95, .92), sharp=40)    # 장기 밑의 흰 쟁반 (밝게)
         if kind: organ(kind, tx, .58, tz, math.atan2(-s * 3.5, -.75)); items.append({'id': kind, 'obj': 'item_' + kind, 'x': round(tx, 2), 'y': .58, 'z': round(tz, 2), 'r': 1.3})
-        cz = za - .02; cx = (xi + xf) / 2 - s * .6                                                        # 옷장 (숨는 곳): 방 옆벽에 붙음
-        cabinet(cx, cz, -1, along='x', shade=rs); hides.append({'x': round(cx, 2), 'z': round(cz - .9, 2), 'r': 1.1, 'ix': round(cx, 2), 'iz': round(cz - .3, 2)})
+        # (2026-12-31 사용자 요청: 객실 안의 옷장(숨는 곳)은 전부 뺌 — 객실 자체가 안전지대라 숨을 필요가 없다. 숨는 곳은 복도 캐비닛만)
         walks += [[min(s * (hw - .4), xi + s * .4), zc - (dh - .1), max(s * (hw - .4), xi + s * .4), zc + (dh - .1)], [lo + .25, zb + .25, hi - .25, za - .25]]
-        zones.append({'name': '객실 %d' % (len(zones) + 1), 'rect': [lo, zb, hi, za], 'cam': {'p': [round(xi + s * .4, 2), 2.3, round(zc - 2.0, 2)], 't': [round(xf - s * .9, 2), .5, round(zc + .4, 2)], 'fov': 76}})   # 문 옆 구석 높은 곳에서 침대·협탁(장기)·옷장을 한 화면에
+        zones.append({'name': '객실 %d' % (len(zones) + 1), 'rect': [lo, zb, hi, za], 'cam': {'p': [round(xi + s * .4, 2), 2.3, round(zc - 2.0, 2)], 't': [round(xf - s * .9, 2), .5, round(zc + .4, 2)], 'fov': 76}})   # 문 옆 구석 높은 곳에서 침대·협탁(장기)을 한 화면에
         r4 = lambda x0, z0, x1, z1: [round(min(x0, x1), 2), round(min(z0, z1), 2), round(max(x0, x1), 2), round(max(z0, z1), 2)]
-        solids += [r4(xf, zc - .9, xf - s * 2.15, zc + .9), r4(tx - .4, tz - .4, tx + .4, tz + .4), r4(cx - .65, cz, cx + .65, cz - .7)]   # 침대·협탁·옷장은 못 지나감
+        solids += [r4(xf, zc - .9, xf - s * 2.15, zc + .9), r4(tx - .4, tz - .4, tx + .4, tz + .4)]   # 침대·협탁은 못 지나감
     s = -1 if i % 2 else 1                                                                               # 칸 사이 벽의 액자 (좌우 번갈아. 그 벽에 복도 캐비닛이 있으면 맞은편으로)
     if any(ci == i and cs == s for (ci, cs, _) in HALL_CABS): s = -s
     zp = z0 - .55; x = s * hw; g = glow(zp) * 1.3
@@ -189,7 +194,7 @@ R.meta = {'size': [W, H, L], 'door': {'x': 0, 'z': 0, 'w': 1.1, 'h': 2.15, 'face
           'zones': zones,                                                     # 객실 안에서는 고정 카메라
           'items': items,                                                     # 장기 3개 (심장·눈·간): 가까이서 조사하면 줍는다. obj = 숨길 모델 조각 이름
           'plates': plates, 'tray': {'x': round((PX0 + PX1) / 2, 2), 'z': round(PZ + .95, 2), 'r': 1.3},   # 접시 셋 (장기를 올려놓을 자리) · 탁자 앞에 서는 자리 (조사 범위)
-          'hides': hides,                                                     # 숨는 곳 5개 (복도 캐비닛 2, 객실 옷장 3): (x, z) 근처에서 조사하면 (ix, iz) 안으로 들어가 숨는다
+          'hides': hides,                                                     # 숨는 곳 (복도 캐비닛뿐. 객실 옷장은 뺌): (x, z) 근처에서 조사하면 (ix, iz) 안으로 들어가 숨는다
           'fog': {'color': '#000000', 'near': 5, 'far': 34}, 'background': '#000000',
           'follow': {'p': [.9, 2.25, 4.2], 't': [-.2, 1.2, -4], 'fov': 66},
           'cams': [{'p': [0, 1.5, -.8], 't': [0, 1.4, -30], 'fov': 66}],

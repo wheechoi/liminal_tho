@@ -34,6 +34,10 @@ namespace Liminal.Demo
     [Serializable]
     public class SolidBox { public float x0, z0, x1, z1, y0 = -0.6f, y1 = 1.6f; [Tooltip("평소의 집에만 있는 것 (가구) — 텅 빈 집에서는 안 막힘")] public bool furniture; }
 
+    /// <summary>문 밑 걷기 구역 (2026-12-31): 이 네모 안에서는 달리기가 안 되고 걷기만 된다. 문마다 문턱 밑에 깔린다.</summary>
+    [Serializable]
+    public class WalkOnlyBox { public float x0, z0, x1, z1, y; }
+
     /// <summary>집 안의 여닫는 문. 닫혀 있으면 block 네모를 못 지나간다.</summary>
     [Serializable]
     public class HouseDoor
@@ -120,6 +124,7 @@ namespace Liminal.Demo
         public List<CamZone> zones = new List<CamZone>();
         public List<Spot> spots = new List<Spot>();
         public List<HouseDoor> doors = new List<HouseDoor>();
+        [Tooltip("문 밑 걷기 구역 — 이 안에서는 달리기가 안 됨")] public List<WalkOnlyBox> walkOnly = new List<WalkOnlyBox>();
         [Tooltip("흑백 호텔: 나가는 문 옆 접시 셋 (장기를 올려놓는 자리)")] public Vector3[] plates = new Vector3[0];
 
         [Header("집")]
@@ -185,6 +190,7 @@ namespace Liminal.Demo
         }
 
         public void ResetDoors() { foreach (var d in doors) d.open = d.target = 0; }
+        public bool WalkOnly(Vector3 p) { foreach (var b in walkOnly) if (p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1 && Mathf.Abs(p.y - b.y) < 1) return true; return false; }
         public HouseDoor Door(string name) => doors.Find(d => d.name == name);
 
         public CamZone ZoneAt(Vector3 p)

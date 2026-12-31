@@ -63,7 +63,7 @@ namespace Liminal.Demo
             float yaw = Mathf.MoveTowardsAngle(transform.eulerAngles.y, want, turnSpeed * Mathf.Rad2Deg * dt);
             transform.rotation = Quaternion.Euler(0, yaw, 0);
 
-            float sp = run != null && run.action.IsPressed() ? runSpeed : walkSpeed;
+            float sp = run != null && run.action.IsPressed() && !world.WalkOnly(transform.position) ? runSpeed : walkSpeed;   // 문 밑 걷기 구역에서는 달리기 안 됨
             Vector3 p = transform.position;
             float nx = p.x + dir.x * sp * dt, nz = p.z + dir.z * sp * dt;
             bool moved = false;
