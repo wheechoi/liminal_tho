@@ -39,9 +39,9 @@ namespace Liminal.Demo
         public static readonly string[] roomEye = { "|창밖은 온통 검다. 하늘도, 마당도 없다.", "|그 한가운데, 붉은 눈알 하나가 떠 있다.", "소희|……!", "소희|뭐야… 저게 뭐야…!" };
         public static readonly string[] callFam = { "소희|언니…! 엄마! 아빠!" };
         public static readonly string[] sisFirst = { "소희|언니 방이 바로 옆이야. 언니부터…!" };
-        public static readonly string[] wallMihee = { "|언니가 벽을 보고 서 있다. 무언가 중얼거리고 있다.", "소희|언니…? 언니, 창밖에…", "미희|늦잠꾸러기~ 좋은 아침. 늦잠꾸러기~ 좋은 아침. 늦잠꾸러기~ 좋은…", "소희|언니…?", "|돌아보지 않는다.", "소희|…엄마. 엄마한테 가자." };
-        public static readonly string[] wallMom = { "|엄마가 벽을 보고 서 있다. 무언가 중얼거리고 있다.", "소희|엄마! 창밖에 이상한 게…", "엄마|식기 전에 얼른 먹으렴. 식기 전에 얼른 먹으렴. 식기 전에 얼른…", "소희|엄마…?" };
-        public static readonly string[] wallDad = { "|아빠가 구석에서 벽을 보고 서 있다.", "소희|아빠…!", "아빠|급한 메일이 좀 와서. 급한 메일이 좀 와서. 급한 메일이…", "소희|아빠까지… 왜 이래…" };
+        public static readonly string[] wallMihee = { "|언니가 창밖을 보고 서 있다. 무언가 중얼거리고 있다.", "소희|언니…? 언니, 창밖에…", "미희|늦잠꾸러기~ 좋은 아침. 늦잠꾸러기~ 좋은 아침. 늦잠꾸러기~ 좋은…", "소희|언니…?", "|돌아보지 않는다.", "소희|…엄마. 엄마한테 가자." };
+        public static readonly string[] wallMom = { "|엄마가 창밖을 보고 서 있다. 무언가 중얼거리고 있다.", "소희|엄마! 창밖에 이상한 게…", "엄마|식기 전에 얼른 먹으렴. 식기 전에 얼른 먹으렴. 식기 전에 얼른…", "소희|엄마…?" };
+        public static readonly string[] wallDad = { "|아빠가 창밖을 보고 서 있다.", "소희|아빠…!", "아빠|급한 메일이 좀 와서. 급한 메일이 좀 와서. 급한 메일이…", "소희|아빠까지… 왜 이래…" };
         public static readonly string[] livEye = { "|거실 창밖도 온통 검다.", "|붉은 눈이 이쪽을 보고 있다.", "소희|여기도…!" };
         public static readonly string[] wallsEnd = { "소희|다들 왜 이래… 왜…", "소희|나가야 해. 여기서… 나가야 해." };
         public static readonly string[] locked = { "소희|…잠겼어? 왜…", "|문이 열리지 않는다." };

@@ -37,7 +37,7 @@ namespace Liminal.Demo
 
         // 목업의 STORY 값들
         int bf, hiDad, hiMihee, fruit, pic, ward, glMom;
-        bool sawFeast, ate, sawEmpty, flick, dz, wall, wM, wMom, wDad, wWin, brDoor, doneB, seenStudy, seenGuest, agMom, glFood, glLiv, voidOn, picsRealOn, phoneOpen;
+        bool sawFeast, ate, sawEmpty, flick, dz, wall, wM, wMom, wDad, wWin, brDoor, doneB, seenStudy, seenGuest, agMom, glFood, glLiv, voidOn, picsRealOn, phoneOpen, gridOut, gridBack;
         int loopCount;
         float gaze;
         Material glass0;
@@ -167,7 +167,7 @@ namespace Liminal.Demo
         {
             if (spMom == null) FrontInit();
             bf = hiDad = hiMihee = fruit = pic = ward = glMom = loopCount = 0; gaze = 0; statBase = 0;
-            sawFeast = ate = sawEmpty = flick = dz = wall = wM = wMom = wDad = wWin = brDoor = doneB = seenStudy = seenGuest = agMom = glFood = glLiv = phoneOpen = false;
+            sawFeast = ate = sawEmpty = flick = dz = wall = wM = wMom = wDad = wWin = brDoor = doneB = seenStudy = seenGuest = agMom = glFood = glLiv = phoneOpen = gridOut = gridBack = false;
             if (overText) overText.gameObject.SetActive(false);
             GlitchAll(false); SetEmpty(false); VoidSet(false); PicsReal(false);
             if (gridWorld) gridWorld.SetActive(false);
@@ -329,6 +329,7 @@ namespace Liminal.Demo
                     break;
                 case FrontStage.Search:
                     if (monster && monster.Caught(p)) { StartCoroutine(CaughtAndBack()); break; }
+                    if (Front == FrontStage.Search && p.x > 20.3f) { StartCoroutine(StGrid()); break; }   // 헤매는 중에도 현관 밖으로 나가면 다시 그리드 세계
                     if (p.y > -0.5f && p.x > 7.9f && p.x < 9.1f && mz > -1.0f && mz < -0.4f) StartCoroutine(EvLoopA());
                     else if (zone.StartsWith("서재")) StartCoroutine(StFlesh());   // 문이 이미 열려 있어 그냥 들어온 경우 (2026-12-31: 살덩이 방으로 가는 문 = 서재 문. 식당·손님방은 없앰)
                     break;
@@ -592,8 +593,7 @@ namespace Liminal.Demo
             rig.GetComponent<UnityEngine.Camera>().backgroundColor = Color.black;   // 선으로 그린 세계의 바탕은 순수 검정
             yield return Wait(0.3f);
             yield return Fade(1, 0, 0.6f);
-            yield return Wait(0.4f);
-            yield return SayAndWait(Lines.grid);
+            if (!gridOut) { gridOut = true; yield return Wait(0.4f); yield return SayAndWait(Lines.grid); }   // 대사는 처음 나갔을 때만
             SetGoal("문 안으로 돌아가자");
             Busy = false;
         }
@@ -604,15 +604,13 @@ namespace Liminal.Demo
             Busy = true; SetGoal("");
             yield return Fade(0, 1, 0.35f);
             Put(19.0f, Y1, FDZ, -Mathf.PI / 2); rig.Refresh();
-            DoorSet("front", 0, true); Lock("front", "|더는 열리지 않는다.");
+            DoorSet("front", 0, true); Unlock("front");   // 2026-12-31: 돌아온 뒤에도 잠기지 않는다 — 헤매는 동안 몇 번이고 그리드로 나갔다 올 수 있음
             rig.GetComponent<UnityEngine.Camera>().backgroundColor = skyEmpty;
             yield return Wait(0.3f);
             yield return Fade(1, 0, 0.6f);
             yield return Wait(0.3f);
             if (sfx) sfx.Slam();
-            yield return SayAndWait(Lines.back);
-            yield return Wait(0.4f);
-            yield return SayAndWait(Lines.search);
+            if (!gridBack) { gridBack = true; yield return SayAndWait(Lines.back); yield return Wait(0.4f); yield return SayAndWait(Lines.search); }
             Unlock("hallA");
             Front = FrontStage.Search; SetGoal("문을 열어 보자 — 엄마 아빠를 찾자");
             Busy = false;
