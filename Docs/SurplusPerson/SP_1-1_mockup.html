@@ -3288,14 +3288,17 @@ function brBuild(){ // 집의 메쉬를 모아 종류(바닥·천장·벽)와 �
     let kind='wall';if(m.geometry.type==='PlaneGeometry')kind=m.rotation.x<-.5?'floor':m.rotation.x>.5?'ceil':'wall';else if(onStairs||m.userData.stair||sz.y<.1||(sz.y<.5&&sz.x>.6&&sz.z>.6))kind='floor';
     const w=Math.max(sz.x,sz.z),h=kind==='wall'?sz.y:Math.min(sz.x,sz.z);list.push({m,mat0:m.material,mat1:brMat(kind,w,h)});});
   BR.list=list;
-  const pr=root;root=S;BR.fill=[boxMM(brMat('wall',1.5,1.5),wx0,wy0,6,wx1,wy1,6+TT),boxMM(brMat('wall',WIN_HW*2,3.6),20,Y1+1,LWZ-WIN_HW,20.15,Y1+4.6,LWZ+WIN_HW)];root=pr; // 창 구멍 메우기 (창문은 가구처럼 숨겨짐)
+  // 창 구멍: 텅 빈 집에서는 창문이 가구처럼 숨겨지므로, 뚫린 자리를 검은 판으로 막는다 — 창밖이 새까맣게 보임 (2026-12-31 사용자 요청. 전에는 벽지로 메워 환한 벽처럼 보였다)
+  const pr=root,blk=new THREE.MeshBasicMaterial({color:0x000000});root=S;BR.fill=[boxMM(blk,wx0,wy0,6,wx1,wy1,6+TT),boxMM(blk,20,Y1+1,LWZ-WIN_HW,20.15,Y1+4.6,LWZ+WIN_HW)];root=pr;
+  {const f=BR.fill[0],n=TS.f(f.position.x,f.position.z);f.position.x=n[0];f.position.z=n[1];f.rotation.y=TS.th;}   // 소희 방 창은 방과 같이 옮김 (위 숫자는 방의 처음 자리)
+  BR.door=OBJS.find(o=>o.name==='거실/현관문');   // 현관문 위 채광창도 검게
   for(const f of BR.fill)f.visible=false;
   BR.lights=LIGHTS.filter(([l])=>l.isPointLight&&l.position.x<30).map(([l,b])=>({l,b,c:l.color.clone(),fl:Math.random()<.35?1+Math.random()*2:0})); // 몇 개는 깜빡이는 형광등
   BR.amb=S.children.find(o=>o.isAmbientLight);BR.ambC=BR.amb.color.clone();}
 function brApply(on){if(!BR.list)brBuild();STORY.br=on;STORY.dark=on;
   for(const e of BR.list)e.m.material=on?e.mat1:e.mat0;
   for(const o of OBJS)if(!o.struct&&!o.door&&o.g.position.x<30)o.g.visible=on?false:!o.removed; // 집 안 물건만 치움 (살덩이 방·연구소의 눈·기둥 등은 그대로)
-  for(const f of BR.fill)f.visible=on;sun.visible=!on;porchG.visible=!on;gridG.visible=on||mode==='edit';
+  for(const f of BR.fill)f.visible=on;if(BR.door)for(const m of glassOf(BR.door))m.material=on||STORY.void?VOIDM:m.userData.gl0;sun.visible=!on;porchG.visible=!on;gridG.visible=on||mode==='edit';
   for(const e of BR.lights)e.l.color.copy(on?new THREE.Color(0xf7f3e2):e.c);BR.amb.color.copy(on?new THREE.Color(0xddd6bd):BR.ambC);
   if(on)PIZZA.g.visible=false;rebuildSol();applyTone();} // rebuildSol: 숨긴 가구는 발에 안 걸리게
 function brFrame(){if(!STORY.br)return;const T=toneOf(toneZoneNow());for(const e of BR.lights)if(e.fl)e.l.intensity=e.b*T.bright*(Math.sin(T0*e.fl*7)+Math.sin(T0*e.fl*23)>1.2?.6:1);} // 형광등이 살짝만 깜빡임
