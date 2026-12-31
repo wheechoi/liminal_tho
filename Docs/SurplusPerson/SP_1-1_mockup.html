@@ -116,19 +116,19 @@ kbd{font-family:var(--f-text);font-size:12px;color:var(--ink);border:1px solid v
 .prompt{text-shadow:.2cqw .2cqw 0 #000}
 .prompt{border:.3cqw solid #efe3cf;box-shadow:inset 0 0 0 .25cqw #1a1313,inset 0 0 0 .45cqw #8d7a5c,.5cqw .5cqw 0 rgba(0,0,0,.7)}
 /* 구역 이름·목표 (2026-12-31 사용자 요청: 옛 비디오테이프 화면의 자막처럼) — 판·테두리 없이 글자만. 굵은 픽셀 글자 + 짙은 남색 외곽선 + 푸른 번짐, 목표는 고정폭 픽셀 글자 + 빨강·하늘색 어긋남. 밝은 방(흑백 호텔)에서도 읽히게 외곽선은 진하게 */
-.zone{position:absolute;left:2.8cqw;top:2.6cqh;font-size:3.3cqw;font-weight:700;letter-spacing:.05em;color:#fff;white-space:nowrap;line-height:1.3;filter:blur(.045cqw);
-  text-shadow:.28cqw 0 0 #1c1578,-.28cqw 0 0 #1c1578,0 .28cqw 0 #1c1578,0 -.28cqw 0 #1c1578,.28cqw .28cqw 0 #1c1578,-.28cqw .28cqw 0 #1c1578,.28cqw -.28cqw 0 #1c1578,-.28cqw -.28cqw 0 #1c1578,
-    0 0 .5cqw #120d4e,0 0 .9cqw #120d4e,0 0 1.4cqw rgba(84,62,255,.95),0 0 2.8cqw rgba(60,40,200,.7)} /* 소희가 서 있는 구역 이름 (화면 왼쪽 위). 목표 글은 그 아래 */
+.zone{position:absolute;left:2.8cqw;top:2.8cqh;font-size:2.4cqw;font-weight:400;letter-spacing:.06em;color:#fff;white-space:nowrap;line-height:1.3;filter:blur(.035cqw);   /* 2026-12-31 사용자 지적: 너무 두껍고 크다 → 보통 굵기, 작게, 외곽선 가늘게 */
+  text-shadow:.15cqw 0 0 #1c1578,-.15cqw 0 0 #1c1578,0 .15cqw 0 #1c1578,0 -.15cqw 0 #1c1578,.15cqw .15cqw 0 #1c1578,-.15cqw .15cqw 0 #1c1578,.15cqw -.15cqw 0 #1c1578,-.15cqw -.15cqw 0 #1c1578,
+    0 0 .45cqw #120d4e,0 0 .9cqw rgba(84,62,255,.9),0 0 1.8cqw rgba(60,40,200,.55)} /* 소희가 서 있는 구역 이름 (화면 왼쪽 위). 목표 글은 그 아래 */
 .zone.pop{animation:zonePop .32s steps(4) both}
 /* 마우스로 이동: 누른 자리에 잠깐 뜨는 표시 */
 .gomark{position:absolute;width:2.6cqw;height:2.6cqw;margin:-1.3cqw 0 0 -1.3cqw;border:.45cqw solid #f6e7bd;box-shadow:0 0 0 .3cqw #1a1313,inset 0 0 0 .3cqw #1a1313;transform:rotate(45deg);pointer-events:none;animation:goMark .45s steps(5) both}
 .gomark.no{border-color:#b8574f}
 @keyframes goMark{from{transform:rotate(45deg) scale(1.6);opacity:1}to{transform:rotate(45deg) scale(.5);opacity:0}}
 @keyframes zonePop{from{transform:translateX(-2cqw);opacity:0}to{transform:none;opacity:1}}
-.goal{position:absolute;left:2.9cqw;top:10.2cqh;font-family:"GalmuriMono11",var(--f-pixel);font-size:2.3cqw;letter-spacing:.04em;color:#f6f0c2;max-width:62cqw;line-height:1.55;filter:blur(.04cqw);
-  text-shadow:-.16cqw 0 0 rgba(255,58,48,.8),.16cqw 0 0 rgba(40,205,255,.8),
-    .24cqw 0 0 #0c0a1e,-.24cqw 0 0 #0c0a1e,0 .24cqw 0 #0c0a1e,0 -.24cqw 0 #0c0a1e,.24cqw .24cqw 0 #0c0a1e,-.24cqw .24cqw 0 #0c0a1e,.24cqw -.24cqw 0 #0c0a1e,-.24cqw -.24cqw 0 #0c0a1e,
-    0 0 1cqw rgba(0,0,0,.95),0 0 2cqw rgba(0,0,0,.7)}
+.goal{position:absolute;left:2.9cqw;top:8.4cqh;font-family:"GalmuriMono11",var(--f-pixel);font-size:1.85cqw;letter-spacing:.04em;color:#f6f0c2;max-width:62cqw;line-height:1.55;filter:blur(.03cqw);
+  text-shadow:-.1cqw 0 0 rgba(255,58,48,.75),.1cqw 0 0 rgba(40,205,255,.75),
+    .13cqw 0 0 #0c0a1e,-.13cqw 0 0 #0c0a1e,0 .13cqw 0 #0c0a1e,0 -.13cqw 0 #0c0a1e,.13cqw .13cqw 0 #0c0a1e,-.13cqw .13cqw 0 #0c0a1e,.13cqw -.13cqw 0 #0c0a1e,-.13cqw -.13cqw 0 #0c0a1e,
+    0 0 .6cqw rgba(0,0,0,.95),0 0 1.4cqw rgba(0,0,0,.65)}
 .goal::before{content:'▶';display:inline-block;margin-right:1cqw;font-size:.8em;color:#f6e7bd;animation:goalBlink 1s steps(1) infinite}
 @keyframes goalBlink{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.zone.pop,.goal::before{animation:none}}
