@@ -51,6 +51,7 @@ Claude Code가 이 저장소에서 작업할 때 따르는 지침입니다.
 - 집: `export_house.sh` → `sp_house.py -- --dump …` (그늘 굽기 20분) → `SP_House.fbx`·`SP_HouseEmpty.fbx`·`SP_DemoActors.fbx`·`SP_House.json`
 - 방: `sp_room_*.py` (목업용 `.js`와 유니티용 `.fbx`·`.json`을 같이 뽑음), 호텔 괴물: `sp_hotel_monster.py -- --fbx`
 - 대사·액자 그림: `extract_story.py` (위 "게임 글" 참고)
+- 구역(범위)·카메라만 고쳤을 때: 집을 다시 굽지 않고 `export_house.sh <임시 폴더>` → `<블렌더 파이썬> -X utf8 Tools/MockupExport/update_zones.py <임시 폴더>/house_dump.html` (`SP_House.json`의 구역 목록만 갈아 끼움) → 씬 다시 만들기
 - 씬: 유니티 메뉴 `Surplus Person > Build Demo Rooms` (MCP `script-execute`로 `Liminal.Editor.SPDemoRoomsBuilder.Build()`)
 - 확인: 재생 중에 `Surplus Person > Auto Play Demo (test)` — 처음부터 끝 화면까지 스스로 진행, 기록·화면 그림은 `Logs/SPAutoPlay/`
 - 이야기 흐름은 `Scripts/Demo/DemoGame.Front.cs`(집)·`DemoGame.cs`(방들)가 목업의 연출 함수를 그대로 옮긴 것 — 목업의 연출을 고치면 여기도 같이 고친다. 좌표는 목업 숫자를 `M(x, y, z)`로 넣는다 (z 부호만 반대).
@@ -107,6 +108,7 @@ Claude Code가 이 저장소에서 작업할 때 따르는 지침입니다.
   - 방법 2: `LIB`에 넣고 `libObj(id,'방/이름',x,y,z,ry)`로 놓기
 - 유니티 파일 이름은 `SP_<물건>` (나중의 프리팹 이름). 맨 바닥·벽·천장 판처럼 옮길 일이 없는 것만 예외.
 - 문은 벽 구멍과 붙어 있어 옮기기·빼기를 막아 둔다 (`fixed`). 색·조사 범위·대사만 편집.
+- **구역 카메라**를 만들거나 고칠 때: 문 없이 이어지는 구역끼리는 카메라가 보는 쪽(위에서 본 방향)이 60° 넘게 차이 나지 않게 한다 (많이 틀어지면 컷이 바뀔 때 이동 방향이 어긋남 — 사용자 지적). 넓은 방은 같은 벽 쪽에서 보는 카메라를 부채꼴로 나누고, 구역 사이를 0.2m 띄운다. 브라우저에 저장된 옛 구역·카메라가 새 값을 가리므로 `sp11_mig_*` 식의 한 번짜리 정리 코드를 같이 넣을 것.
 - **다듬은 모양 (블렌더)**: 목업은 가구·소품·문·인물(엄마·미희·아빠·괴물)을 도형 코드로 먼저 만든 뒤 `models/sp_remake.js`의 다듬은 모양으로 갈아 끼운다 (유니티와 같은 모양, 규칙은 `Tools/Blender/sp_furniture.py`·`sp_actors.py`, 음식은 `sp_food.py` — 도형의 이름·색·둥근 정도로 무엇인지 알아보므로 목업 쪽 도형을 바꾸면 규칙도 같이 볼 것). 목업에서 물건 모양 코드를 고치거나 새 물건을 만들면 다시 뽑는다: 목업 서버 켜기 → `sh Tools/MockupExport/export_house.sh <임시 폴더>` → `blender -b --factory-startup --python Tools/Blender/sp_house.py -- --dump <임시 폴더>/house_dump.html --mockup`. 짝이 안 맞은 물건은 도형 그대로 남고 브라우저 콘솔의 `RMK_STAT.miss`에 이름이 나온다. 주소 끝에 `?plain`을 붙이면 다듬기 전 도형으로 본다.
 
 ## 게임 글 (대사·조사 글·목표·안내)

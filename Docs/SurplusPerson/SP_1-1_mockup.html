@@ -1123,9 +1123,9 @@ O('로비/큰 그림',()=>painting(tLand,14.5,1.9,3.94,1.2,.9,0));
 O('로비/콘솔',()=>{boxMM(tex(tWood,1,.5),13.6,.8,3.5,15.4,.85,3.95);boxMM(col(0x4a2f25),13.65,0,3.55,15.35,.8,3.9);solid(13.6,3.5,15.4,4,0);}); // 콘솔 (그림 아래)
 O('로비/화분',()=>plant(19.45,0,3.5,1.1));libObj('armchair','로비/안락의자',18.2,0,2.9,170);libObj('sideT','로비/둥근 탁자',19.2,0,2.3);
 pLight(0xffe2b0,.8,7,14.5,2.7,1.5);pLight(0xffe2b0,.6,6,18.5,2.7,1.5);
-zone('2층 로비',12,-1,20.2,4.2,-1,2,{p:[15.4,3.05,-5.6],t:[16.1,.4,1.4],fov:60});   // 2026-12-31: 거실 위 허공(남쪽)에서 로비를 마주 봄 — 동쪽 끝의 계단 입구와 복도 아치가 함께 보이고, 거실 카메라와 같은 쪽을 봐서 계단을 오르내릴 때 방향이 뒤집히지 않음
+zone('2층 로비',12,-1,20.2,4.2,-1,2,{p:[11.2,3.0,-5.6],t:[16.6,.5,.6],fov:60});   // 2026-12-31: 남서쪽 허공에서 북동쪽을 봄 — 복도 카메라(동쪽을 봄)·계단 카메라(북동쪽을 봄)와 보는 쪽이 비슷해, 컷이 바뀌어도 누르던 방향이 거의 그대로 (전: 정북을 봐서 복도에서 나오면 방향이 90° 틀어짐)   // 2026-12-31: 거실 위 허공(남쪽)에서 로비를 마주 봄 — 동쪽 끝의 계단 입구와 복도 아치가 함께 보이고, 거실 카메라와 같은 쪽을 봐서 계단을 오르내릴 때 방향이 뒤집히지 않음
 
-// ---- 계단: 18단, 단 높이 0.2 / 깊이 0.3. 동쪽 벽에 붙어 있음 (x 18~20). 따로 구역을 두지 않아 계단 위에서도 '거실 오른쪽' 카메라 그대로 (오르내릴 때 컷이 없음) ----
+// ---- 계단: 18단, 단 높이 0.2 / 깊이 0.3. 동쪽 벽에 붙어 있음 (x 18~20). 따로 구역을 두지 않아 계단 위에서도 '거실 오른쪽' 카메라 그대로 (오르내릴 때 컷이 없음). 로비 카메라도 비슷한 쪽을 봐서 꼭대기에서 컷이 바뀌어도 방향이 그대로 ----
 const stairY=(x,z)=>clamp(Y1*(-1-z)/5.4,Y1,0);
 walk(STX0,-6.4,STX1,-1,stairY);
 for(let i=0;i<18;i++){const zt=-1-.3*i,zb=-1-.3*(i+1),top=-.2*(i+1);
@@ -1224,7 +1224,11 @@ beginObj('거실/샹들리에');const bc=group(10,1.0,-6.5);boxMM(col(0x3a2a20),
 for(let i=0;i<10;i++){const a=i*Math.PI/5;cyl(col(0xf6efe4),Math.cos(a)*.62,.1,Math.sin(a)*.62,.03,.16,bc);ball(glow(0xffe7b0),Math.cos(a)*.62,.22,Math.sin(a)*.62,.08,.1,.08,bc);}endObj();
 pLight(0xffe2b0,1.1,14,10,.6,-6.5);pLight(0xf08a3c,.7,5,7,Y1+.8,-4);pLight(0xdcecff,.7,10,18.6,Y1+2.5,-9.3);
 zone('거실 오른쪽',15.5,-12.1,20.1,-.95,-4,.05,{p:[11.6,1.0,-11.6],t:[17.3,-2.6,-7.6],fov:66},'거실'); // 2026-12-31: 현관문·큰 창·계단(동쪽 벽)이 한 화면에 들어오게. 계단 위도 이 구역 // 2026-10-23 직접 조정 // 계단 오른쪽 끝(x 15.5)을 넘으면 이 카메라로 컷: 남동쪽 높은 모서리 (왼쪽 거실 카메라와 마주 보는 구도)
-zone('거실',6.24,-12.16,15.48,-1.01,-4,.05,{p:[15.37,-.3,-11.32],t:[11.89,-2.7,-8.65],fov:70}); // 2026-12-27 사용자 조정: 남동쪽에서 거실을 봄 // 2026-10-23 직접 조정 // 계단을 다 내려오면 이 카메라로 컷: 남서쪽 높은 모서리에서 계단 아래·거실을 마주 봄
+// 2026-12-31 (사용자: "카메라 바뀔 때 방향 때문에 움직이는 게 이상하다"): 거실 카메라 둘이 서로 엇갈려(북서쪽을 봄 ↔ 북동쪽을 봄, 107°) 방 한가운데에서 컷이 바뀌면 위·아래 방향이 뒤집혔다
+//   → 가운데에 북쪽을 보는 카메라를 하나 끼워 부채꼴로: 동쪽(북동 35°) → 가운데(북 90°) → 서쪽(북서 142°). 컷마다 50° 남짓만 돌고, 셋 다 남쪽 벽에서 보므로 화면의 왼쪽·오른쪽은 늘 같다 (동쪽 = 화면 왼쪽)
+//   구역 사이를 0.2m 띄워 둠 — 그 틈에서는 직전 구역을 유지하므로, 경계선을 따라 걸어도 카메라가 왔다 갔다 하지 않는다
+zone('거실 가운데',11.1,-12.16,15.3,-1.01,-4,.05,{p:[13.3,.7,-11.95],t:[13.2,-3.4,-6.6],fov:70},'거실');   // 남쪽 벽 가운데 위에서 북쪽(응접실 통로·로비 난간)을 봄. 계단은 화면 왼쪽 끝, 벽난로는 오른쪽 끝
+zone('거실',6.24,-12.16,10.9,-1.01,-4,.05,{p:[15.37,-.3,-11.32],t:[11.89,-2.7,-8.65],fov:70}); // 2026-12-27 사용자 조정: 남동쪽에서 거실을 봄 // 2026-10-23 직접 조정 // 계단을 다 내려오면 이 카메라로 컷: 남서쪽 높은 모서리에서 계단 아래·거실을 마주 봄
 
 // ---- 1층 방 3개 (이름은 임시) ----
 function roomBox(x0,x1,z0,z1,tint,floorTex){
@@ -1840,6 +1844,14 @@ try{if(!localStorage.getItem('sp11_mig_1231')){const zs=JSON.parse(localStorage.
     if(zs){for(const z of zs)if(z.name===out){z.z0+=FD_D;z.z1+=FD_D;if(z.cam){z.cam.p[2]+=FD_D;z.cam.t[2]+=FD_D;}}localStorage.setItem(ZONE_LS,JSON.stringify(zs.filter(z=>!old.has(z.name))));}
     const cs=JSON.parse(localStorage.getItem(CAM_LS)||'null');if(cs){for(const k of old)delete cs[k];if(cs[out]){cs[out].p[2]+=FD_D;cs[out].t[2]+=FD_D;}localStorage.setItem(CAM_LS,JSON.stringify(cs));}
     localStorage.setItem('sp11_mig_1231','1');}}catch(e){}
+// 한 번만: 2026-12-31에 거실을 세 칸(서쪽·가운데·동쪽)으로 나누고 로비 카메라를 돌리면서 — 저장된 '거실' 구역은 서쪽 칸 범위로 줄이고(구도·톤은 그대로), 새 '거실 가운데'는 거실의 톤을 물려받고, 로비 카메라는 손대지 않은 값(전 기본값)일 때만 지워 새 구도가 보이게
+try{if(!localStorage.getItem('sp11_mig_1231b')){const zs=JSON.parse(localStorage.getItem(ZONE_LS)||'null'),oldLobby=c=>c&&c.p&&Math.abs(c.p[0]-15.4)<.01&&Math.abs(c.p[2]+5.6)<.01,dL=ZONES_DEF.find(z=>z.name==='2층 로비');
+    if(zs){const lv=zs.find(z=>z.name==='거실'&&!z.user),md=ZONES_DEF.find(z=>z.name==='거실 가운데'),lb=zs.find(z=>z.name==='2층 로비'&&!z.user);
+      if(lv&&lv.x1>11){lv.x1=10.9;if(md&&!zs.some(z=>z.name===md.name))zs.push(Object.assign(jcopy(md),{tone:lv.tone?Object.assign({},lv.tone):null}));}
+      if(lb&&oldLobby(lb.cam)&&dL)lb.cam=jcopy(dL.cam);
+      localStorage.setItem(ZONE_LS,JSON.stringify(zs));}
+    const cs=JSON.parse(localStorage.getItem(CAM_LS)||'null');if(cs&&oldLobby(cs['2층 로비'])){delete cs['2층 로비'];localStorage.setItem(CAM_LS,JSON.stringify(cs));}
+    localStorage.setItem('sp11_mig_1231b','1');}}catch(e){}
 try{const zs=JSON.parse(localStorage.getItem(ZONE_LS)||'null');if(zs&&zs.length)setZones(zs);}catch(e){}
 {const z=ZONES.find(z=>z.name==='2층 로비');if(z&&z.x1<20)z.x1=20.2;}   // 저장된 옛 로비 구역(x~17.2)을 넓힌 범위로
 {const z=ZONES.find(z=>z.name==='미희의 방'),d=ZONES_DEF.find(z=>z.name==='미희의 방');if(z&&d&&z.x1<11){z.x1=d.x1;z.z1=d.z1;z.cam=jcopy(d.cam);}}   // 저장된 옛 언니 방 구역(좁았을 때)을 넓힌 범위·구도로
