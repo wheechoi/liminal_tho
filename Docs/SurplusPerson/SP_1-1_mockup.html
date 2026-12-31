@@ -1857,6 +1857,10 @@ try{const zs=JSON.parse(localStorage.getItem(ZONE_LS)||'null');if(zs&&zs.length)
 {const z=ZONES.find(z=>z.name==='미희의 방'),d=ZONES_DEF.find(z=>z.name==='미희의 방');if(z&&d&&z.x1<11){z.x1=d.x1;z.z1=d.z1;z.cam=jcopy(d.cam);}}   // 저장된 옛 언니 방 구역(좁았을 때)을 넓힌 범위·구도로
 rebuildCams();
 try{const s=JSON.parse(localStorage.getItem(CAM_LS)||'{}');for(const c of CAMS)if(s[c.name])Object.assign(c.ref,{p:s[c.name].p.slice(),t:s[c.name].t.slice(),fov:s[c.name].fov});}catch(e){}
+// 저장된 소희 방 카메라가 방 밖에 있으면(오프닝의 창밖 컷 자리가 방 카메라로 저장된 경우 — 2026-12-31 사용자 화면: 게임이 시작되자 커튼 뒤에서 봄) 기본 구도로 되돌리고 저장된 값도 지운다
+{const z=ZONES.find(z=>z.name==='소희의 방, 아침'),bad=c=>!!(z&&c&&c.p&&(c.p[0]<z.x0-.3||c.p[0]>z.x1+.3||c.p[2]<z.z0-.3||c.p[2]>z.z1+.3));
+  if(bad(SH.corner)){Object.assign(SH.corner,jcopy(SH_DEF.corner));try{const s=JSON.parse(localStorage.getItem(CAM_LS)||'null');if(s&&s['소희의 방']){delete s['소희의 방'];localStorage.setItem(CAM_LS,JSON.stringify(s));}}catch(e){}}
+  if(z&&bad(z.cam)){z.cam=null;z.camDef=null;rebuildCams();try{const zs=JSON.parse(localStorage.getItem(ZONE_LS)||'null');if(zs){for(const v of zs)if(v.name===z.name)v.cam=null;localStorage.setItem(ZONE_LS,JSON.stringify(zs));}}catch(e){}}}
 const camAng=c=>{const d=[c.t[0]-c.p[0],c.t[1]-c.p[1],c.t[2]-c.p[2]],l=Math.hypot(...d)||1;return{yaw:Math.atan2(d[0],d[2]),pitch:Math.asin(clamp(d[1]/l,-1,1))};};
 function camSetAng(c,yaw,pitch){pitch=clamp(pitch,-1.5,.6);c.t=[c.p[0]+Math.sin(yaw)*Math.cos(pitch)*5,c.p[1]+Math.sin(pitch)*5,c.p[2]+Math.cos(yaw)*Math.cos(pitch)*5];}
 function slider(parent,label,mn,mx,st,onInput){const l=document.createElement('label');l.innerHTML=`<span>${label}</span><input type="range" min="${mn}" max="${mx}" step="${st}"><output></output>`;
