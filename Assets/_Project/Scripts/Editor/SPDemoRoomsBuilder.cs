@@ -519,10 +519,10 @@ namespace Liminal.Editor
                     break;
                 case "SP_Room_MonoHotel":   // 복도는 10m씩 구역 5개 (뒤에서 앞을 내려다봄) + 열린 객실 3개는 방마다 고정 카메라
                     float hw = F(meta["size"][0]), hx = hw / 2 + .47f, hcx = hw * .3f, hL = F(meta["size"][2]);   // 복도 폭 → 반 폭 + 문 벽감 · 카메라가 서는 옆자리
-                    for (int i = 0; i < 5; i++)
+                    for (int i = 0; i * 10 < hL - .5f; i++)
                     {
                         float za = -i * 10;
-                        Zone($"흑백 호텔 · 복도 {i + 1}", "흑백 호텔 복도", -hx, hx, za, za - 10, new[] { hcx, 2.3f, Mathf.Min(za + 2.4f, -.3f) }, new[] { -.3f, 1.1f, za - 6 }, 68);
+                        Zone($"흑백 호텔 · 복도 {i + 1}", "흑백 호텔 복도", -hx, hx, za, Mathf.Max(za - 10, -hL), new[] { hcx, 2.3f, Mathf.Min(za + 2.4f, -.3f) }, new[] { -.3f, 1.1f, za - 6 }, 68);
                         RoomLight(ox, 2.3f, oz + za - 5, 9, .8f);
                     }
                     string[] organ = { "심장", "눈", "간" };
@@ -530,7 +530,7 @@ namespace Liminal.Editor
                     foreach (var q in meta["zones"])
                     {
                         var r = q["rect"]; var c = q["cam"];
-                        w.zones.Add(new CamZone { name = $"흑백 호텔 · {organ[n++]} 방", label = "흑백 호텔 객실", x0 = ox + F(r[0]), x1 = ox + F(r[2]), z0 = -(oz + F(r[3])), z1 = -(oz + F(r[1])),
+                        w.zones.Add(new CamZone { name = "흑백 호텔 · " + ((string)q["name"] ?? $"객실 {n + 1}"), label = "흑백 호텔 객실", x0 = ox + F(r[0]), x1 = ox + F(r[2]), z0 = -(oz + F(r[3])), z1 = -(oz + F(r[1])),
                                                   pos = P(c["p"]), look = P(c["t"]), fov = F(c["fov"]) });
                         RoomLight(ox + (F(r[0]) + F(r[2])) / 2, 2.1f, oz + (F(r[1]) + F(r[3])) / 2, 7, .7f);
                     }
